@@ -9,6 +9,7 @@ on:
       - ".github/workflows/docs_builder.yml"
       - "dicogis/**/*.py"
       - "pyproject.toml"
+      - "requirements/docs_credits.txt"
       # included by docs/development/contribute.md
       - "CONTRIBUTING.md"
 
@@ -24,6 +25,7 @@ on:
       # documented by autodoc
       - "dicogis/**/*.py"
       - "pyproject.toml"
+      - "requirements/docs_credits.txt"
       # included by docs/development/contribute.md
       - "CONTRIBUTING.md"
 
@@ -93,7 +95,7 @@ jobs:
       - name: Generate dependencies graph and licenses pages
         run: |
           python3 -m venv /opt/tools
-          /opt/tools/bin/python -m pip install "pipdeptree<3" "pip-licenses>=5,<6"
+          /opt/tools/bin/python -m pip install --only-binary :all: --require-hashes -r requirements/docs_credits.txt
           echo '```{mermaid}' > docs/misc/dependencies.md
           /opt/tools/bin/pipdeptree --python /opt/venv/bin/python --packages dicogis,GDAL,PyQt6 --mermaid >> docs/misc/dependencies.md
           echo '```' >> docs/misc/dependencies.md
