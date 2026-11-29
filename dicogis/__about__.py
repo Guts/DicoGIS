@@ -37,8 +37,8 @@ __keywords__ = ["GIS", "metadata", "INSPIRE", "GDAL", "OGR", "data management"]
 __license__ = "Apache-2.0"
 __notification_sound_path__ = Path("bin/audio/notification_sound_microwave_bell.wav")
 __summary__ = (
-    "Create Excel spreadsheet describing geographical data from a PostGIS "
-    "Database or a file tree structure."
+    "Describe the geospatial datasets of a folder tree or a PostGIS database in an "
+    "Excel workbook, JSON or ISO 19139 files, and publish them to a catalog."
 )
 __title__ = "DicoGIS"
 __title_clean__ = "".join(e for e in __title__ if e.isalnum())
