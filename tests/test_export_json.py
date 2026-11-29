@@ -140,6 +140,19 @@ class TestAsUdata(unittest.TestCase):
 
             self.assertIn("srs_undefined", result["tags"])
 
+    def test_empty_format_names_are_left_out_of_tags(self):
+        """A dataset GDAL couldn't read has no format names: uData answers a null
+        tag with an HTTP 500, so none must be sent."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            serializer = _make_serializer(output_path=Path(tmpdirname))
+            metadataset = self._metadataset(
+                format_gdal_long_name=None, format_gdal_short_name="", crs_name=None
+            )
+
+            result = serializer.as_udata(metadataset)
+
+            self.assertEqual(result["tags"], ["srs_undefined"])
+
     def test_organization_added_from_environment_variable(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
             serializer = _make_serializer(output_path=Path(tmpdirname))
