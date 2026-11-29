@@ -37,6 +37,10 @@ Without `--output-path`, the output is named after the services and the date.
 
 ## Graphical interface
 
-In the `PostGIS` tab, pick the service. `+` creates a new one from a form and writes it into `pg_service.conf`, password included.
+In the `Database` tab, pick the service.
+
+![DicoGIS GUI - Database tab](../static/img/dicogis_gui_postgis.png)
+
+The `PG service` dropdown lists the services of `pg_service.conf`. `+` creates a new one from a form and writes it into `pg_service.conf`, password included.
 
 The `See views?` checkbox includes the views or not (GDAL >= 3.7). From the command line, views are always included.

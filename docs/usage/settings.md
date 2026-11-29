@@ -6,7 +6,7 @@ The GUI saves its choices in `options.ini`, at each launch and when closing, and
 
 ## Using environment variables
 
-Some options and arguments can be set with environment variables. When a GUI widget exists for one of them (`Options` and `Publish` tabs), the environment variable only sets its initial value: the widget can override it, and the choice persists across runs in `options.ini`.
+Some options and arguments can be set with environment variables. When a GUI widget exists for one of them (`Settings` and `Publish` tabs), the environment variable only sets its initial value: the widget can override it, and the choice persists across runs in `options.ini`.
 
 ### Shared (CLI and GUI)
 
