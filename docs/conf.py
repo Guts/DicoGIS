@@ -78,10 +78,6 @@ extensions = [
     "sphinx.ext.napoleon",
     # 3rd party
     "myst_parser",
-    # must stay before sphinx_autodoc_typehints: once the latter is imported,
-    # "from sphinx.ext.autodoc import mock" gives sphinx_click the module and not the
-    # function (https://github.com/sphinx-doc/sphinx/issues/14333)
-    "sphinx_click",
     "sphinx_autodoc_typehints",
     "sphinx_copybutton",
     "sphinx_design",
@@ -296,6 +292,30 @@ def run_apidoc(_):
             write_if_changed(output_path / name, page.read_text(encoding="utf-8"))
 
 
+def generate_cli_reference(_):
+    """Generate the reference of the command-line interface with Typer, included by
+    usage/cli.md.
+
+    Not with sphinx-click: Typer ships its own copy of Click, which sphinx-click
+    doesn't recognize.
+    """
+    reference = check_output(  # noqa: S603
+        [
+            sys.executable,
+            "-m",
+            "typer",
+            "dicogis.cli.main",
+            "utils",
+            "docs",
+            "--name",
+            "dicogis-cli",
+        ],
+        cwd=Path(__file__).parent.parent,
+        text=True,
+    )
+    write_if_changed(Path(__file__).parent / "usage/_cli_reference.md", reference)
+
+
 def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):
     """Remove the generic docstring PyQt gives to signals without their own.
 
@@ -308,4 +328,5 @@ def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):
 # launch setup
 def setup(app):
     app.connect("builder-inited", run_apidoc)
+    app.connect("builder-inited", generate_cli_reference)
     app.connect("autodoc-process-docstring", drop_pyqt_signal_docstring)

@@ -50,7 +50,6 @@ doc = [
     "myst-parser[linkify]>=2",
     "sphinx-autobuild>=2021",
     "sphinx-autodoc-typehints>=2.2.2,<3.7",
-    "sphinx-click>=5",
     "sphinx-copybutton<1",
     "sphinx-design>=0.5,<1",
     "sphinx-sitemap>=2.4,<3",
