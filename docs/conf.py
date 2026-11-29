@@ -11,6 +11,7 @@ from os import environ
 from pathlib import Path
 from shutil import which
 from subprocess import DEVNULL, CalledProcessError, check_output
+from tempfile import TemporaryDirectory
 
 
 sys.path.insert(0, str(Path.cwd().parent))
@@ -71,7 +72,6 @@ release = get_latest_release()
 extensions = [
     # Sphinx included
     "sphinx.ext.autodoc",
-    "sphinx.ext.autosectionlabel",
     "sphinx.ext.extlinks",
     "sphinx.ext.githubpages",
     "sphinx.ext.intersphinx",
@@ -89,9 +89,6 @@ extensions = [
     "sphinxext.opengraph",
     "sphinx_sitemap",
 ]
-
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ["_templates"]
 
 # The suffix(es) of source filenames.
 # You can specify multiple suffix as a list of string:
@@ -186,8 +183,18 @@ intersphinx_mapping = {
 # -- Extension configuration -------------------------------------------------
 
 autodoc_default_options = {
+    # members re-exported through __all__ (dicogis.utils.http) are documented in
+    # their own module only, not twice
+    "ignore-module-all": True,
     "special-members": "__init__",
 }
+# QGIS is not installed on the build environment: only dicogis.publishing.qgis_task
+# imports it outside of a TYPE_CHECKING block
+autodoc_mock_imports = ["qgis"]
+
+# napoleon: "Attributes" sections as fields of the class, otherwise the attributes of
+# dataclasses are described twice (by the section and by autodoc)
+napoleon_use_ivar = True
 
 # mermaid
 mermaid_params = [
@@ -201,6 +208,7 @@ mermaid_params = [
 mermaid_d3_zoom = True
 
 # MyST Parser
+myst_heading_anchors = 3
 myst_enable_extensions = [
     "colon_fence",
     "html_admonition",
@@ -224,6 +232,18 @@ myst_substitutions = {
     "version": version,
 }
 
+# linkcheck
+linkcheck_ignore = [
+    # examples and local servers
+    r"https?://localhost",
+    r"https://catalogue\.example",
+    # API base URL (default value of an option), nothing at its root
+    r"https://demo\.data\.gouv\.fr/api/",
+    # refuse robots (403)
+    r"https://liberapay\.com/",
+    r"https?://(gis\.)?stack(overflow|exchange)\.com/",
+]
+
 # OpenGraph
 ogp_site_name = f"{project} - Documentation"
 ogp_site_url = __about__.__uri_homepage__
@@ -240,16 +260,40 @@ ogp_custom_meta_tags = [
 sitemap_url_scheme = "{link}"
 
 
-# -- Options for Sphinx API doc ----------------------------------------------
-# run api doc
+# -- Generated pages ---------------------------------------------------------
+# Written only when their content changes: sphinx-autobuild would otherwise rebuild
+# them in a loop.
+def write_if_changed(path: Path, content: str) -> None:
+    """Write a file only if its content changes.
+
+    Args:
+        path: file to write
+        content: expected content
+    """
+    if not path.is_file() or path.read_text(encoding="utf-8") != content:
+        path.write_text(content, encoding="utf-8")
+
+
 def run_apidoc(_):
+    """Generate the pages of the API documentation into _apidoc, removing those of
+    the modules which no longer exist."""
     from sphinx.ext.apidoc import main
 
     cur_dir = Path(__file__).parent
     output_path = cur_dir / "_apidoc"
     modules = cur_dir.parent / "dicogis"
     exclusions = ["../input", "../output", "/tests"]
-    main(["-e", "-f", "-M", "-o", str(output_path), str(modules)] + exclusions)
+
+    with TemporaryDirectory() as tmp_dir:
+        main(["-e", "-f", "-M", "-q", "-o", tmp_dir, str(modules)] + exclusions)
+        generated = {page.name: page for page in Path(tmp_dir).iterdir()}
+
+        output_path.mkdir(exist_ok=True)
+        for page in output_path.iterdir():
+            if page.name not in generated:
+                page.unlink()
+        for name, page in generated.items():
+            write_if_changed(output_path / name, page.read_text(encoding="utf-8"))
 
 
 def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):

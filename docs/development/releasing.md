@@ -38,7 +38,7 @@ One-time setup, before the first release:
 
 The first successful publication turns the pending publisher into a regular one.
 
-> A version can be published only once on PyPI: even deleted, a file can't be uploaded again under the same name, so moving the tag and re-running the workflow doesn't fix a faulty release. [Yank it](https://pypi.org/help/#yanked) and publish a new version.
+> A version can be published only once on PyPI: even deleted, a file can't be uploaded again under the same name, so moving the tag and re-running the workflow doesn't fix a faulty release. [Yank it](https://docs.pypi.org/project-management/yanking/) and publish a new version.
 
 ## Unpublish a tag
 

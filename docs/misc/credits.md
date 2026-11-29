@@ -2,7 +2,7 @@
 
 ## Audio
 
-The notification sound is a work of [Joseph SARDIN](https://josephsardin.fr/) under [Creative Commons CC0 1.0 Universal](https://bigsoundbank.com/right.html): [Microwave Bell](https://bigsoundbank.com/sound-1631-microwave-bell.html).
+The notification sound is a work of [Joseph SARDIN](https://josephsardin.fr/) under [Creative Commons CC0 1.0 Universal](https://bigsoundbank.com/licences.html): [Microwave Bell](https://bigsoundbank.com/microwave-bell-s1631.html).
 
 ----
 

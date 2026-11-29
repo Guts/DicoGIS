@@ -1,12 +1,12 @@
 # Packaging into an executable
 
-The project takes advantage of [PyInstaller](https://pyinstaller.readthedocs.io/) to package the application into an executable.
+The project takes advantage of [PyInstaller](https://pyinstaller.org/) to package the application into an executable.
 
 The output binary and all embedded dependencies is located into a subfolder named: `dist/DicoGIS_{version}_{operating-system}_Python{python-version}`.
 
 ## Windows
 
-> Comply with [development requirements](windows) before to run.
+> Comply with [development requirements](./windows.md) before to run.
 
 ```powershell
 # Generates MS Executable for CLI
@@ -22,7 +22,7 @@ To run it, double-click on the executable file (*.exe).
 
 ## Ubuntu
 
-> Comply with [development requirements](ubuntu) before to run.
+> Comply with [development requirements](./ubuntu.md) before to run.
 
 ```bash
 # Generates binary executable
