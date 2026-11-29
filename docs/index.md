@@ -120,8 +120,8 @@ maxdepth: 1
 caption: Contribute
 ---
 development/contribute
-development/windows
-development/ubuntu
+development/environment
+development/architecture
 development/tests
 development/documentation
 development/translation
