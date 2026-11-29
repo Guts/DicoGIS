@@ -54,7 +54,7 @@ jobs:
       matrix:
         include:
           - udata_label: "17.x (current major)"
-            udata_version: "17.14.0"
+            udata_version: "17.30.0"
 
     env:
       # every `docker compose` invocation re-interpolates the compose file,
