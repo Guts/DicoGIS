@@ -10,12 +10,10 @@ on:
       - master
     paths:
       - ".github/workflows/tester_geonetwork_publish.yml"
-      - "dicogis/cli/cmd_publish.py"
-      - "dicogis/constants.py"
-      - "dicogis/export/catalog_record.py"
-      - "dicogis/export/to_iso19139.py"
-      - "dicogis/publishing/**"
-      - "dicogis/utils/http/**"
+      # the workflow runs `dicogis-cli inventory` then `publish`: everything but
+      # the GUI. A negative pattern only excludes what a pattern above matched.
+      - "dicogis/**"
+      - "!dicogis/ui/**"
       - "tests/container/docker-compose.ci-geonetwork.yml"
       - "tests/fixtures/geonetwork_setup.py"
       - "tests/integration/**"
@@ -27,16 +25,16 @@ on:
       - feature/*
     paths:
       - ".github/workflows/tester_geonetwork_publish.yml"
-      - "dicogis/cli/cmd_publish.py"
-      - "dicogis/constants.py"
-      - "dicogis/export/catalog_record.py"
-      - "dicogis/export/to_iso19139.py"
-      - "dicogis/publishing/**"
-      - "dicogis/utils/http/**"
+      # the workflow runs `dicogis-cli inventory` then `publish`: everything but
+      # the GUI. A negative pattern only excludes what a pattern above matched.
+      - "dicogis/**"
+      - "!dicogis/ui/**"
       - "tests/container/docker-compose.ci-geonetwork.yml"
       - "tests/fixtures/geonetwork_setup.py"
       - "tests/integration/**"
       - "pyproject.toml"
+
+  workflow_dispatch:
 
 permissions:
   contents: read

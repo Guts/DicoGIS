@@ -11,12 +11,10 @@ on:
       - master
     paths:
       - ".github/workflows/tester_udata_publish.yml"
-      - "dicogis/cli/cmd_publish.py"
-      - "dicogis/cli/cmd_inventory.py"
-      - "dicogis/export/to_json.py"
-      - "dicogis/export/base_serializer.py"
-      - "dicogis/publishing/**"
-      - "dicogis/utils/http/**"
+      # the workflow runs `dicogis-cli inventory` then `publish`: everything but
+      # the GUI. A negative pattern only excludes what a pattern above matched.
+      - "dicogis/**"
+      - "!dicogis/ui/**"
       - "tests/container/docker-compose.ci-udata.yml"
       - "tests/container/udata-pinned/**"
       - "pyproject.toml"
@@ -27,15 +25,15 @@ on:
       - feature/*
     paths:
       - ".github/workflows/tester_udata_publish.yml"
-      - "dicogis/cli/cmd_publish.py"
-      - "dicogis/cli/cmd_inventory.py"
-      - "dicogis/export/to_json.py"
-      - "dicogis/export/base_serializer.py"
-      - "dicogis/publishing/**"
-      - "dicogis/utils/http/**"
+      # the workflow runs `dicogis-cli inventory` then `publish`: everything but
+      # the GUI. A negative pattern only excludes what a pattern above matched.
+      - "dicogis/**"
+      - "!dicogis/ui/**"
       - "tests/container/docker-compose.ci-udata.yml"
       - "tests/container/udata-pinned/**"
       - "pyproject.toml"
+
+  workflow_dispatch:
 
 env:
   GDAL_VERSION: 3.*

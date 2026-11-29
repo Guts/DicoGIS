@@ -21,6 +21,9 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - ".github/workflows/docker_builder.yml"
+      # a runtime dependency added there without its pin in the Dockerfile
+      # breaks the image (installed with --no-deps)
+      - "pyproject.toml"
 
   workflow_dispatch:
 
