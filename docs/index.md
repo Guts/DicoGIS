@@ -75,6 +75,7 @@ maxdepth: 1
 caption: Get started
 ---
 usage/installation
+usage/quickstart
 ```
 
 ```{toctree}
@@ -82,6 +83,10 @@ usage/installation
 maxdepth: 1
 caption: Guides
 ---
+usage/inventory_files
+usage/inventory_postgis
+usage/gui
+usage/publish_udata
 usage/publish_geonetwork
 ```
 

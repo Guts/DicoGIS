@@ -95,7 +95,7 @@ Strings written to the output file or printed by the command line live in `dicog
 <nomfic>Filename</nomfic>
 ```
 
-`TextsManager.load_texts()` reads the file matching the requested language into a `localized_strings` dictionary, which is passed explicitly down the pipeline — to `ProcessingFiles` and to the serializers. Adding a string means adding the same key to the **three** files: a key missing from one of them silently serializes as an empty cell, since lookups go through `dict.get()`.
+`TextsManager.load_texts()` reads the file matching the requested language into a `localized_strings` dictionary, which is passed explicitly down the pipeline, to `ProcessingFiles` and to the serializers. Adding a string means adding the same key to the **three** files: a key missing from one of them silently serializes as an empty cell, since lookups go through `dict.get()`.
 
 ## Add a new language
 

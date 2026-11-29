@@ -1,0 +1,42 @@
+# Inventory of PostGIS databases
+
+DicoGIS connects to a database through a [PostgreSQL connection service](https://www.postgresql.org/docs/current/libpq-pgservice.html), lists the layers GDAL sees in it (tables and views with a geometry column) and reads their metadata like for the files: CRS, geometry type, fields, extent, number of features, and the comment of the table (`COMMENT ON`).
+
+## Services
+
+The services are read from the `pg_service.conf` file used by libpq, QGIS and others:
+
+1. the file given by the `PGSERVICEFILE` environment variable
+1. else, `pg_service.conf` in the folder given by `PGSYSCONFDIR`
+1. else, `~/.pg_service.conf` on Linux and macOS, `%APPDATA%\postgresql\.pg_service.conf` on Windows
+
+For example:
+
+```ini
+[my_database]
+host=localhost
+port=5432
+dbname=gis
+user=reader
+password=xxx
+```
+
+The password can be left out of the file and stored in the [password file](https://www.postgresql.org/docs/current/libpq-pgpass.html) (`.pgpass`) instead.
+
+## Command line
+
+`--pg-services` takes a service name, and can be repeated:
+
+```sh
+dicogis-cli inventory --pg-services my_database --pg-services another_one
+```
+
+A service missing from `pg_service.conf` is skipped with a warning.
+
+Without `--output-path`, the output is named after the services and the date.
+
+## Graphical interface
+
+In the `PostGIS` tab, pick the service. `+` creates a new one from a form and writes it into `pg_service.conf`, password included.
+
+The `See views?` checkbox includes the views or not (GDAL >= 3.7). From the command line, views are always included.
