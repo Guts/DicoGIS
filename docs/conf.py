@@ -5,6 +5,7 @@ Configuration for project documentation using Sphinx.
 """
 
 # standard
+import re
 import sys
 from datetime import datetime
 from os import environ
@@ -204,7 +205,7 @@ mermaid_params = [
 mermaid_d3_zoom = True
 
 # MyST Parser
-myst_heading_anchors = 3
+myst_heading_anchors = 4
 myst_enable_extensions = [
     "colon_fence",
     "html_admonition",
@@ -297,7 +298,9 @@ def generate_cli_reference(_):
     usage/cli.md.
 
     Not with sphinx-click: Typer ships its own copy of Click, which sphinx-click
-    doesn't recognize.
+    doesn't recognize. Typer doesn't stop the help of a command at "\\f" like
+    --help does: the "Args:" section of the docstrings, written for the API
+    documentation, is removed.
     """
     reference = check_output(  # noqa: S603
         [
@@ -313,6 +316,7 @@ def generate_cli_reference(_):
         cwd=Path(__file__).parent.parent,
         text=True,
     )
+    reference = re.sub(r"^Args:\n(?:    .*\n)+\n", "", reference, flags=re.MULTILINE)
     write_if_changed(Path(__file__).parent / "usage/_cli_reference.md", reference)
 
 
