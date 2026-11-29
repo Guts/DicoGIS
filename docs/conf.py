@@ -16,6 +16,8 @@ from tempfile import TemporaryDirectory
 
 
 sys.path.insert(0, str(Path.cwd().parent))
+# generators of the reference pages, next to this file
+sys.path.insert(0, str(Path(__file__).parent))
 
 # 3rd party
 from dicogis import __about__
@@ -119,6 +121,8 @@ exclude_patterns = [
     "*.xml",
     "input/*",
     "output/*",
+    # generated, only included by other pages
+    "usage/_*.md",
 ]
 
 # The name of the Pygments (syntax highlighting) style to use.
@@ -320,6 +324,15 @@ def generate_cli_reference(_):
     write_if_changed(Path(__file__).parent / "usage/_cli_reference.md", reference)
 
 
+def generate_outputs_tables(_):
+    """Generate the tables of the outputs reference, included by usage/outputs.md."""
+    from reference_tables import iso19139_fields_table, xlsx_columns_tables
+
+    docs_dir = Path(__file__).parent
+    write_if_changed(docs_dir / "usage/_xlsx_columns.md", xlsx_columns_tables())
+    write_if_changed(docs_dir / "usage/_iso19139_fields.md", iso19139_fields_table())
+
+
 def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):
     """Remove the generic docstring PyQt gives to signals without their own.
 
@@ -333,4 +346,5 @@ def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):
 def setup(app):
     app.connect("builder-inited", run_apidoc)
     app.connect("builder-inited", generate_cli_reference)
+    app.connect("builder-inited", generate_outputs_tables)
     app.connect("autodoc-process-docstring", drop_pyqt_signal_docstring)
