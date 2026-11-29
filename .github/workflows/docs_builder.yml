@@ -8,6 +8,8 @@ on:
       - "docs/**/*"
       - ".github/workflows/docs_builder.yml"
       - "dicogis/**/*.py"
+      # labels of the workbook columns (usage/outputs.md)
+      - "dicogis/locale/*.xml"
       - "pyproject.toml"
       - "requirements/docs_credits.txt"
       # included by docs/development/contribute.md
@@ -24,6 +26,8 @@ on:
       - "docs/**/*"
       # documented by autodoc
       - "dicogis/**/*.py"
+      # labels of the workbook columns (usage/outputs.md)
+      - "dicogis/locale/*.xml"
       - "pyproject.toml"
       - "requirements/docs_credits.txt"
       # included by docs/development/contribute.md

@@ -19,7 +19,7 @@ _DicoGIS CLI and GUI side by side_
 
 A self-porting utility that lists the geospatial datasets of a folder tree or of PostGIS databases, and describes them with their technical metadata. Features:
 
-- supports the main GIS file formats ([list](./misc/formats_matrix.md)) and PostGIS databases, through `pg_service.conf`
+- supports the main GIS file formats ([list](./usage/inventory_files.md#formats)) and PostGIS databases, through `pg_service.conf`
 - serializes results as an Excel workbook (`.xlsx`), JSON files or ISO 19139 XML files
 - publishes metadata to a [uData](https://github.com/opendatateam/udata) catalog (the one behind <https://www.data.gouv.fr>) or to a [GeoNetwork](https://geonetwork-opensource.org/) 4.4 catalog
 - usable through a minimalist graphical interface (GUI) or as command-line (CLI)
@@ -97,7 +97,7 @@ caption: Reference
 ---
 usage/cli
 usage/settings
-misc/formats_matrix
+usage/outputs
 ```
 
 ```{toctree}
