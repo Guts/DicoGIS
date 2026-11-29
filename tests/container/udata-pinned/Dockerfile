@@ -12,7 +12,9 @@
 # It intentionally skips uwsgi/static assets/themes (front, gouvfr...): the
 # CI test only exercises the core REST API (dataset creation/listing), for
 # which the plain `udata serve` dev server is enough.
-ARG PYTHON_BASE_TAG=py3.11
+# udata requires Python >= 3.11.5 since 17.28.0: the py3.11 tag ships 3.11.4,
+# py3.11-bookworm 3.11.8
+ARG PYTHON_BASE_TAG=py3.11-bookworm
 FROM udata/system:${PYTHON_BASE_TAG}
 
 ARG UDATA_VERSION
