@@ -1,24 +1,12 @@
-# Configuration
+# Settings
 
-## Using graphical interface
+## Options file
 
-Options are accessible through the `Settings` tab:
-
-![DicoGIS GUI settings tags](../static/img/dicogis_gui_settings.webp)
-
-The output format is picked in the `Output file` group, under the tabs: an Excel workbook (`.xlsx` file), JSON files, or JSON files for uData (a folder of JSON files in both cases). Switching format adapts the output name accordingly.
-
-Publishing previously exported metadata (JSON files) to a uData catalog is done
-through the `Publish` tab: pick the folder containing the JSON files, fill in the
-uData catalog connection (API URL, version, key, and optionally an organization ID),
-then use the `Launch` button. After an export with the "JSON files for uData" format, the tab's folder is set to the exported one.
+The GUI saves its choices in `options.ini`, at each launch and when closing, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
 
 ## Using environment variables
 
-Some options and arguments can be set with environment variables. When a
-GUI widget exists for one of them (see the `Settings` tab above), the
-environment variable only sets its initial value: the widget can override it,
-and the choice persists across runs in `options.ini`.
+Some options and arguments can be set with environment variables. When a GUI widget exists for one of them (`Options` and `Publish` tabs), the environment variable only sets its initial value: the widget can override it, and the choice persists across runs in `options.ini`.
 
 ### Shared (CLI and GUI)
 
@@ -35,20 +23,9 @@ and the choice persists across runs in `options.ini`.
 
 #### About the parallel folder scan
 
-`DICOGIS_LISTING_PARALLEL_SCAN` scans the top-level subfolders of the target
-folder in parallel worker threads instead of a single sequential walk. **It is
-off by default, and enabling it is not always a win**: the per-file work is
-mostly CPU-bound Python, so on local or otherwise fast storage the threads
-mainly contend for the GIL and the scan gets *slower* (benchmarked at ~11x
-slower on a local disk). It pays off on high-latency storage — typically a
-network-mounted share — and the deeper the folder tree, the more it helps
-(~5x faster on a 32-folder tree over a simulated 3 ms/`scandir()` link).
+`DICOGIS_LISTING_PARALLEL_SCAN` scans the top-level subfolders of the target folder in parallel worker threads instead of a single sequential walk. **It is off by default, and enabling it is not always a win**: the per-file work is mostly CPU-bound Python, so on local or otherwise fast storage the threads mainly contend for the GIL and the scan gets *slower* (benchmarked at ~11x slower on a local disk). It pays off on high-latency storage, typically a network-mounted share, and the deeper the folder tree, the more it helps (~5x faster on a 32-folder tree over a simulated 3 ms/`scandir()` link).
 
-Rule of thumb: leave it off, and turn it on only when scanning a location you
-know is slow to browse. `DICOGIS_LISTING_MAX_WORKERS` caps the number of worker
-threads used when it's enabled (it is ignored otherwise); leave it unset to let
-Python size the pool from the CPU count. In the GUI, the equivalent spinbox uses
-`0` to mean "auto".
+Rule of thumb: leave it off, and turn it on only when scanning a location you know is slow to browse. `DICOGIS_LISTING_MAX_WORKERS` caps the number of worker threads used when it's enabled (it is ignored otherwise); leave it unset to let Python size the pool from the CPU count. In the GUI, the equivalent spinbox uses `0` to mean "auto".
 
 #### About the end of processing notification
 
@@ -64,12 +41,12 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_UI_STYLE` | UI style. Can be any Qt style available on the running platform (e.g. `Fusion`, `Windows`) | unset (uses the Qt platform default) |
 | `DICOGIS_QT_API` | Qt binding used by the GUI: `auto` uses `qgis.PyQt` when running inside QGIS and PyQt6 otherwise, `qgis` or `pyqt6` force one. Only useful for development and troubleshooting. | `auto` |
 
-### CLI only — `inventory` subcommand
+### CLI only: `inventory` subcommand
 
 | Variable name                       | Corresponding CLI argument                       | Default value      |
 | :---------------------------------- | :----------------------------------------------: | :----------------: |
-| `DICOGIS_DEFAULT_LANGUAGE`          | `--language`                                     | `None`             |
-| `DICOGIS_FORMATS_LIST`              | `--formats`                                      | `dxf,esri_shapefile,geojson,gml,kml,mapinfo_tab,sqlite,ecw,geotiff,jpeg` |
+| `DICOGIS_DEFAULT_LANGUAGE`          | `--language` (`en`, `fr` or `es`)                | `None` (current locale) |
+| `DICOGIS_FORMATS_LIST`              | `--formats`                                      | every supported format, see [Inventory of files](./inventory_files.md#formats) |
 | `DICOGIS_OPEN_OUTPUT`               | `--opt-open-output` / `--no-opt-open-output`     | `true`             |
 | `DICOGIS_OUTPUT_FILEPATH`           | `--output-path`                                  | `None`             |
 | `DICOGIS_POSTGRES_SERVICES`         | `--pg-services`                                  | `None`             |
@@ -92,11 +69,7 @@ The location of the datasets stays out of the records unless asked for, since th
 
 ### Shared (CLI `publish` subcommand and GUI `Publish` tab)
 
-These set the initial value of their `Publish` tab widget, same as the "Shared"
-table above, except `DICOGIS_UDATA_API_KEY` and `DICOGIS_GEONETWORK_PASSWORD`: for
-security, the API key and the password typed into the GUI are never written to
-`options.ini`, so they must be re-entered (or re-exposed through the environment
-variable) on every run.
+These set the initial value of their `Publish` tab widget, same as the "Shared" table above, except `DICOGIS_UDATA_API_KEY` and `DICOGIS_GEONETWORK_PASSWORD`: for security, the API key and the password typed into the GUI are never written to `options.ini`, so they must be re-entered (or re-exposed through the environment variable) on every run.
 
 | Variable name                    | Corresponding CLI argument    | Default value                    |
 | :------------------------------- | :---------------------------: | :------------------------------: |
@@ -119,4 +92,4 @@ variable) on every run.
 | `DICOGIS_GEONETWORK_AUTHCFG`     |                               | `None` (QGIS only, replaces the username and the password) |
 | `DICOGIS_HTTP_BACKEND`           |                               | `auto`: the network stack of QGIS when running inside QGIS, `requests` otherwise. `requests` or `qgis` force one: only useful for development and troubleshooting. |
 
-See [Publishing to GeoNetwork](./publish_geonetwork.md).
+See [Publishing to uData](./publish_udata.md) and [Publishing to GeoNetwork](./publish_geonetwork.md).
