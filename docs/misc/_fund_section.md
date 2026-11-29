@@ -45,7 +45,6 @@ Pay for a feature, a bug fix, give us a one-time tip or, best of all, a regular 
 {material-regular}`mail;1.5em` Contact us by email
 ```
 
-:::{grid-item}
 :::
 
 ::::

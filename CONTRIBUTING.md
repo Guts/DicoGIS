@@ -17,7 +17,7 @@ See the relevant configuration file: `.pre-commit-config.yaml`.
 
 ## Code Style
 
-Make sure your code *roughly* follows [PEP-8](https://www.python.org/dev/peps/pep-0008/) and keeps things consistent with the rest of the code:
+Make sure your code *roughly* follows [PEP-8](https://peps.python.org/pep-0008/) and keeps things consistent with the rest of the code:
 
 - docstrings: [google-style](https://sphinxcontrib-napoleon.readthedocs.io/en/latest/example_google.html) is used to write technical documentation right into the code.
 - formatting, imports and static analisis: [ruff](https://docs.astral.sh/ruff/) is used to automatically format the code without debate, sort imports and run a bunch of flake8 lint checks. The rules are set in `pyproject.toml` (`[tool.ruff]`) and enforced: the pre-commit hook applies safe fixes, then fails on any violation left, locally and on pull requests. When a rule must be bypassed on purpose, add a `# noqa: <rule>` comment on the line with the reason; rules that only make noise in tests are exempted there through `per-file-ignores`.
@@ -133,7 +133,7 @@ article for the full description of each level.
 
 ## Pull requests
 
-Please fill out the [pull request template](/.github/PULL_REQUEST_TEMPLATE.md) - it's pre-filled when you open a PR on GitHub.
+Please fill out the [pull request template](https://github.com/Guts/DicoGIS/blob/master/.github/PULL_REQUEST_TEMPLATE.md) - it's pre-filled when you open a PR on GitHub.
 
 Labels are applied automatically based on your branch name and changed files (see `.github/labeler.yml`), which also drives the release notes categorization (`.github/release.yml`). Prefixing your branch name accordingly helps:
 
@@ -152,4 +152,4 @@ Feel free to use the IDE you love. Here come configurations for some popular IDE
 
 It's the IDE used by the main developer, so the configuration is tracked on this repository until new contributors with other IDEs are joining the project.
 
-Configuration is under: [.vscode/settings.json](/.vscode/settings.json)
+Configuration is under: [.vscode/settings.json](https://github.com/Guts/DicoGIS/blob/master/.vscode/settings.json)

@@ -83,9 +83,6 @@ def main(
 dicogis_cli.command()(inventory)
 dicogis_cli.command()(publish)
 
-# exposed for documentation
-click_object = typer.main.get_command(dicogis_cli)
-
 # ############################################################################
 # #### Stand alone program ########
 # #################################

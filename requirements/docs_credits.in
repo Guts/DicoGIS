@@ -1,0 +1,5 @@
+# Tools listing the dependencies and their licenses on the credits page of the
+# documentation (.github/workflows/docs_builder.yml). Lock with:
+# pip-compile --generate-hashes --strip-extras --allow-unsafe requirements/docs_credits.in
+pip-licenses>=5,<6
+pipdeptree<3

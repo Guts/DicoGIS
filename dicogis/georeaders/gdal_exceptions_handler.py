@@ -32,7 +32,7 @@ class GdalErrorHandler:
 
     See:
 
-    - https://gdal.org/api/python_gotchas.html
+    - https://gdal.org/en/stable/api/python/python_gotchas.html
     - http://pcjericks.github.io/py-gdalogr-cookbook/gdal_general.html#install-gdal-ogr-error-handler
     - https://gis.stackexchange.com/a/91393
     """
