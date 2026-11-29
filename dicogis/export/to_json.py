@@ -100,10 +100,16 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
                 "dicogis_signature": metadataset.signature(),
                 "dicogis_version": __version__,
             },
+            # empty values are dropped: the format names are None when GDAL couldn't
+            # read the dataset, and uData answers a null tag with an HTTP 500
             "tags": [
-                metadataset.format_gdal_long_name,
-                metadataset.format_gdal_short_name,
-                metadataset.crs_name if metadataset.crs_name else "srs_undefined",
+                tag
+                for tag in (
+                    metadataset.format_gdal_long_name,
+                    metadataset.format_gdal_short_name,
+                    metadataset.crs_name if metadataset.crs_name else "srs_undefined",
+                )
+                if tag
             ],
         }
 
