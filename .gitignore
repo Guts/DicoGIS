@@ -219,3 +219,6 @@ dicogis/ui/*.db
 
 # compiled Qt translations: generated from the .ts files by lrelease in the CI
 dicogis/ui/i18n/*.qm
+
+# version written by setuptools-scm at build/install time
+dicogis/_version.py

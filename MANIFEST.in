@@ -1,3 +1,16 @@
+# setuptools-scm adds every git-tracked file to the sdist: keep it to the package,
+# its tests and what the build needs
+exclude *
+include LICENSE MANIFEST.in README.md pyproject.toml
+prune .github
+prune .vscode
+prune builder
+prune docs
+prune requirements
+prune tests/_wip
+prune tests/container
+prune tests/dev
+
 recursive-include dicogis/locale *
 recursive-include dicogis/bin/img *
 recursive-include dicogis/bin/audio *

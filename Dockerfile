@@ -20,6 +20,12 @@ RUN apt-get update \
 RUN python3 -m venv --system-site-packages /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 
+# .git is not sent to the build context (.dockerignore): setuptools-scm can't
+# derive the version from the tags, so it's given here. docker_builder.yml passes
+# the one setuptools-scm computes from the checkout.
+ARG DICOGIS_VERSION=0.0.0.dev0
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DICOGIS=${DICOGIS_VERSION}
+
 # Runtime dependency versions below are pinned exactly (matching what pip
 # resolves from pyproject.toml's ranges at the time of writing) so the image
 # is reproducible instead of re-resolving floating ranges on every build.

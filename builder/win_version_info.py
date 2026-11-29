@@ -23,6 +23,7 @@ See:
 from pathlib import Path
 
 # 3rd party
+from packaging.version import Version
 from PyInstaller.utils.win32.versioninfo import (
     FixedFileInfo,
     StringFileInfo,
@@ -51,17 +52,20 @@ def build_version_info(executable_name: str) -> VSVersionInfo:
     Returns:
         the version resource, as PyInstaller expects it
     """
-    # Windows wants 4 integers: major, minor, patch, then 0 for pre-releases too
-    # (4.0.0-beta12 -> 4.0.0.0), the full version being in the string fields
-    version_tuple = (*__about__.__version_info__[:3], 0)
+    # Windows wants 4 integers: major, minor, patch, then 0 for pre-releases and
+    # development versions too (4.0.0b12, 4.1.1.dev3+g23e24de -> 4.x.x.0), the full
+    # version being in the string fields. Parsed as PEP 440, the form setuptools-scm
+    # gives: the third part of 4.0.0b12 isn't an integer.
+    version = Version(__about__.__version__)
+    version_tuple = (*(version.release + (0, 0, 0))[:3], 0)
 
     return VSVersionInfo(
         ffi=FixedFileInfo(
             filevers=version_tuple,
             prodvers=version_tuple,
-            # VS_FF_* flags: all valid, none set (not a debug or pre-release build)
+            # VS_FF_* flags: all valid, only VS_FF_PRERELEASE may be set
             mask=0x3F,
-            flags=0x0,
+            flags=0x2 if version.is_prerelease else 0x0,
             # VOS_NT_WINDOWS32
             OS=0x40004,
             # VFT_APP

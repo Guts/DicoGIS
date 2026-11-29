@@ -44,6 +44,15 @@ jobs:
     steps:
       - name: Get source code
         uses: actions/checkout@v7
+        with:
+          # full history and tags: setuptools-scm derives the version from them
+          fetch-depth: 0
+
+      # .git is not sent to the build context (.dockerignore): the version is
+      # computed here and passed as a build argument
+      - name: Compute the package version from git tags
+        id: version
+        run: echo "version=$(pipx run setuptools-scm)" >> "$GITHUB_OUTPUT"
 
       - name: Normalize image name to lowercase (required by container registries)
         run: echo "IMAGE_NAME=$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
@@ -83,6 +92,7 @@ jobs:
           # both for this local-only smoke-test build.
           provenance: false
           sbom: false
+          build-args: DICOGIS_VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -101,6 +111,7 @@ jobs:
         with:
           context: .
           push: true
+          build-args: DICOGIS_VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
