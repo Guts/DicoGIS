@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# filled by git archive (GitHub source zip/tarball) so setuptools-scm finds the
+# version without the .git folder
+.git_archival.txt  export-subst

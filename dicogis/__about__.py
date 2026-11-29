@@ -8,6 +8,7 @@ See: https://packaging.python.org/guides/single-sourcing-package-version/
 
 # standard lib
 from datetime import date
+from importlib import metadata
 from pathlib import Path
 
 
@@ -22,6 +23,7 @@ __all__ = [
     "__title_clean__",
     "__uri__",
     "__version__",
+    "__version_clean__",
     "__version_info__",
 ]
 
@@ -46,7 +48,19 @@ __uri_tracker__ = f"{__uri_repository__}issues/"
 __uri__ = __uri_repository__
 
 
-__version__ = "4.1.0"
+# version derived from git tags by setuptools-scm, which writes it to _version.py
+# at build/install time (see [tool.setuptools_scm] in pyproject.toml)
+try:
+    from dicogis._version import version as __version__
+except ImportError:
+    # not built nor installed from a git checkout: installed metadata if any
+    try:
+        __version__ = metadata.version(__package_name__)
+    except metadata.PackageNotFoundError:
+        __version__ = "0.0.0.dev0"
+
+# without the development and local parts: 4.1.1.dev3+g23e24de -> 4.1.1
+__version_clean__: str = __version__.split(".dev")[0].split("+")[0]
 __version_info__ = tuple(
     [
         int(num) if num.isdigit() else num

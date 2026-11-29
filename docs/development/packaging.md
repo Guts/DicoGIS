@@ -16,7 +16,7 @@ python -O .\builder\pyinstaller_build_windows_cli.py
 python -O .\builder\pyinstaller_build_windows_gui.py
 ```
 
-Both scripts embed a version resource in the executable (its file properties in Windows: version, author, description…), built from `dicogis/__about__.py` by `builder/win_version_info.py`.
+Both scripts embed a version resource in the executable (its file properties in Windows: version, author, description…), built from `dicogis/__about__.py` by `builder/win_version_info.py`. The version comes from the git tags (see [the release workflow](./releasing.md)): build from a git clone, after installing the package.
 
 To run it, double-click on the executable file (*.exe).
 

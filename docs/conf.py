@@ -9,6 +9,8 @@ import sys
 from datetime import datetime
 from os import environ
 from pathlib import Path
+from shutil import which
+from subprocess import DEVNULL, CalledProcessError, check_output
 
 
 sys.path.insert(0, str(Path.cwd().parent))
@@ -26,7 +28,36 @@ author = __about__.__author__
 copyright = __about__.__copyright__
 description = __about__.__summary__
 project = __about__.__title__
-version = release = __about__.__version__
+# version: the documented one, i.e. in development (4.1.1.dev3+g23e24de) between
+# two releases; release: the latest published one, i.e. the latest git tag
+version = __about__.__version__
+
+
+def get_latest_release() -> str:
+    """Latest published version: the git tag being built on GitHub Actions, else the
+    latest tag reachable from HEAD, else the current version.
+
+    Returns:
+        latest published version
+    """
+    if environ.get("GITHUB_REF_TYPE") == "tag" and environ.get("GITHUB_REF_NAME"):
+        return environ["GITHUB_REF_NAME"]
+
+    if git_path := which("git"):
+        try:
+            return check_output(  # noqa: S603
+                [git_path, "describe", "--tags", "--abbrev=0"],
+                cwd=Path(__file__).parent,
+                stderr=DEVNULL,
+                text=True,
+            ).strip()
+        except (CalledProcessError, OSError) as err:
+            print(f"Latest git tag not found, fallback to {version}: {err}")
+
+    return version
+
+
+release = get_latest_release()
 
 # -- General configuration ---------------------------------------------------
 
@@ -187,6 +218,7 @@ myst_substitutions = {
     "date_update": datetime.now().strftime("%d %B %Y"),
     "description": description,
     "license": __about__.__license__,
+    "release": release,
     "repo_url": __about__.__uri__,
     "title": project,
     "version": version,

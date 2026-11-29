@@ -286,22 +286,35 @@ is involved:
 both the CLI and GUI executables. The Windows scripts embed a version resource
 (file properties: version, author, description…) built from `dicogis/__about__.py`
 by `builder/win_version_info.py`. CI's
-`builder_releaser.yml` workflow builds and publishes these. Version is
-single-sourced from `dicogis/__about__.py::__version__` (`pyproject.toml` reads
-it via `[tool.setuptools.dynamic]`).
+`builder_releaser.yml` workflow builds and publishes these. The version is
+derived from the git tags by setuptools-scm (`[tool.setuptools_scm]` in
+`pyproject.toml`), which writes it to `dicogis/_version.py` (gitignored) at
+build/install time; `dicogis/__about__.py::__version__` reads it, falling back
+to the installed metadata, then `0.0.0.dev0`. Never hardcode a version: a release
+is a tag, not a commit. Versions are PEP 440 (`4.2.0b1`, `4.1.1.dev3+g23e24de`),
+so don't assume `__version_info__` holds three integers (parse with
+`packaging.version.Version`, like `win_version_info.py`). Any CI job that builds
+or installs the package and needs the right version checks out with
+`fetch-depth: 0`; the Docker build context has no `.git` (`.dockerignore`), so
+`docker_builder.yml` computes the version and passes it as the `DICOGIS_VERSION`
+build argument. `docs/conf.py` sets `version` to the current (development)
+version and `release` to the latest git tag (last published version), both
+available as MyST substitutions.
 
 The same workflow publishes the package to PyPI: its `build-python-package` job
 builds the sdist and the wheel, runs `twine check --strict` and, on a tag,
-refuses a tag that doesn't match `__version__`; its `release-pypi` job (Trusted
+refuses a tag that doesn't match the built version; its `release-pypi` job (Trusted
 Publishing, `pypi` GitHub environment, no API token) then uploads them, and the
 `release` job attaches them to the GitHub release. `tests/test_packaging.py`
 fails when a `.ui` or `.qm` file isn't covered by
 `[tool.setuptools.package-data]`: add the pattern there when introducing a new
-UI subfolder or kind of data file. Don't add
-`setuptools-scm` to `build-system.requires`: it is not configured here, but as
-a build-time file finder it would make the sdist ship every git-tracked file
-(docs, images…) and the wheel the `.ts` translation sources. The release
-procedure is in `docs/development/releasing.md`.
+UI subfolder or kind of data file. setuptools-scm is also a build-time file
+finder, adding every git-tracked file to the distributions: the wheel is kept to
+the `package-data` patterns by `include-package-data = false` (otherwise it ships
+the `.ts` translation sources; `tests/test_packaging.py` checks it), and the
+sdist to the package and its tests by `MANIFEST.in`, a whitelist (`exclude *` at
+the root, `prune` of the dev folders): prune any new top-level folder there. The
+release procedure is in `docs/development/releasing.md`.
 
 A root-level `Dockerfile` (multi-stage, based on the official
 `ghcr.io/osgeo/gdal:ubuntu-small-*` image so GDAL's Python bindings are

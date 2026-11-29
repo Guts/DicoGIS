@@ -76,6 +76,16 @@ class TestPackaging(unittest.TestCase):
         )
         self.assertEqual(missing, [], "Not declared in [tool.setuptools.package-data]")
 
+    def test_package_data_limited_to_patterns(self) -> None:
+        """setuptools-scm, required to build, also lists the git-tracked files: with
+        package data included from them (setuptools' default), every tracked file
+        under dicogis/ would go into the wheel, the .ts translation sources for
+        instance. Only the package-data patterns must be packaged.
+        """
+        self.assertFalse(
+            self.pyproject["tool"]["setuptools"].get("include-package-data", True)
+        )
+
     def test_build_requires_setuptools_supports_spdx_license(self) -> None:
         """An SPDX `license` expression (PEP 639) is only understood by setuptools
         >= 77: with a lower floor, builds without isolation fail.

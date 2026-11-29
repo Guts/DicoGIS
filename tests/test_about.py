@@ -48,6 +48,7 @@ class TestAbout(unittest.TestCase):
         self.assertIsInstance(__about__.__uri_tracker__, str)
         self.assertIsInstance(__about__.__uri__, str)
         self.assertIsInstance(__about__.__version__, str)
+        self.assertIsInstance(__about__.__version_clean__, str)
         self.assertIsInstance(__about__.__version_info__, tuple)
 
         # misc
@@ -59,15 +60,21 @@ class TestAbout(unittest.TestCase):
         self.assertTrue(url(__about__.__uri_tracker__))
         self.assertTrue(url(__about__.__uri__))
 
+    def test_version_clean(self):
+        """The clean version has neither development nor local part."""
+        self.assertNotIn(".dev", __about__.__version_clean__)
+        self.assertNotIn("+", __about__.__version_clean__)
+        self.assertTrue(__about__.__version__.startswith(__about__.__version_clean__))
+
     def test_version_semver(self):
         """Test if version comply with semantic versioning."""
         self.assertTrue(parse(__about__.__version__))
 
     def test_version_matches_distribution_metadata(self):
-        """The built distribution must report the version single-sourced from
-        __about__, not a stale copy: pyproject.toml declares it as dynamic, so a
-        static `version` re-added to [project] would silently shadow it and ship
-        packages labelled with the wrong version.
+        """The built distribution must report the version __about__ exposes, both
+        derived from the git tags by setuptools-scm: pyproject.toml declares it as
+        dynamic, so a static `version` re-added to [project] would silently shadow
+        it and ship packages labelled with the wrong version.
         """
         try:
             dist_version = installed_version(__about__.__package_name__)
@@ -75,7 +82,7 @@ class TestAbout(unittest.TestCase):
             self.skipTest("dicogis is not installed: no distribution metadata to check")
 
         # compared as PEP 440 versions: metadata stores the normalized form
-        # ("4.0.0b12") of what __about__ spells "4.0.0-beta12"
+        # ("4.0.0b12") of what a tag may spell "4.0.0-beta12"
         self.assertEqual(Version(dist_version), Version(__about__.__version__))
 
 

@@ -2,7 +2,8 @@
 
 > **Description:** {{ description }}  
 > **Author and contributors:** {{ author }}  
-> **Version:** {{ version }}  
+> **Last released version:** {{ release }}  
+> **Documented version:** {{ version }}  
 > **Source code:** {{ repo_url }}  
 > **License:** {{ license }}  
 > **Last documentation build:** {{ date_update }}

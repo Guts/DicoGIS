@@ -45,6 +45,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # full history and tags: setuptools-scm derives the version from them
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -73,7 +75,9 @@ jobs:
         run: python -m twine check --strict dist/*
 
       # PyPI never accepts the same version twice: refuse to publish a tag
-      # which doesn't match the version declared in dicogis/__about__.py
+      # which doesn't match the built version. setuptools-scm derives the latter
+      # from the tag, so a mismatch means the tag wasn't seen (shallow checkout)
+      # or isn't a PEP 440 version.
       - name: Check that the git tag matches the package version
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -93,7 +97,7 @@ jobs:
           if tag_version != built_version:
               sys.exit(
                   f"Tag {tag_version} does not match the built version "
-                  f"{built_version}: fix dicogis/__about__.py or the tag."
+                  f"{built_version}: check the tag and the checkout's fetch-depth."
               )
           print(f"Tag and built version match: {built_version}")
           EOF
@@ -121,6 +125,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # full history and tags: setuptools-scm derives the version from them
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -234,6 +240,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # full history and tags: setuptools-scm derives the version from them
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v7

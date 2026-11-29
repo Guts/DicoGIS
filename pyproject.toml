@@ -1,6 +1,7 @@
 [build-system]
 # setuptools>=77 is needed for the SPDX `license` expression (PEP 639)
-requires = ["setuptools>=77"]
+# setuptools-scm derives the version from the git tags (see [tool.setuptools_scm])
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -201,8 +202,12 @@ convention = "google"
 ]
 
 
-[tool.setuptools.dynamic]
-version = { attr = "dicogis.__about__.__version__" }
+[tool.setuptools]
+# setuptools-scm is also a file finder: with package data included from the
+# MANIFEST (setuptools' default), every git-tracked file under dicogis/ would go
+# into the wheel (the .ts translation sources for instance). Only the patterns
+# below are packaged.
+include-package-data = false
 
 [tool.setuptools.package-data]
 dicogis = [
@@ -217,3 +222,10 @@ dicogis = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["dicogis", "dicogis.*"]
+
+[tool.setuptools_scm]
+# version derived from the latest git tag: X.Y.Z on a tag, X.Y.(Z+1).devN+gHASH
+# after it. Written at build/install time, not versioned.
+version_file = "dicogis/_version.py"
+# used when neither git metadata nor SETUPTOOLS_SCM_PRETEND_VERSION are available
+fallback_version = "0.0.0.dev0"
