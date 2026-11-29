@@ -8,6 +8,8 @@ on:
       - "docs/**/*"
       - ".github/workflows/docs_builder.yml"
       - "dicogis/**/*.py"
+      # included by docs/development/contribute.md
+      - "CONTRIBUTING.md"
 
     tags:
       - "*"
@@ -18,6 +20,8 @@ on:
     paths:
       - ".github/workflows/docs_builder.yml"
       - docs/**/*
+      # included by docs/development/contribute.md
+      - "CONTRIBUTING.md"
 
   workflow_dispatch:
 

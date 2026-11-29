@@ -9,6 +9,11 @@ on:
       - ".github/workflows/builder_releaser.yml"
       - "builder/**/*"
       - "dicogis/**/*.py"
+      # data files bundled by PyInstaller (--add-data)
+      - "dicogis/**/*.ui"
+      - "dicogis/locale/*"
+      - "dicogis/ui/i18n/*.ts"
+      - "options_TPL.ini"
       - "MANIFEST.in"
       - "pyproject.toml"
     tags:
@@ -19,7 +24,12 @@ on:
       - master
     paths:
       - ".github/workflows/builder_releaser.yml"
-      - "builder/"
+      - "builder/**/*"
+      # data files bundled by PyInstaller (--add-data)
+      - "dicogis/**/*.ui"
+      - "dicogis/locale/*"
+      - "dicogis/ui/i18n/*.ts"
+      - "options_TPL.ini"
       - "MANIFEST.in"
       - "pyproject.toml"
 

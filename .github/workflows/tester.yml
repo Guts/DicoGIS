@@ -11,6 +11,8 @@ on:
     paths:
       - ".github/workflows/tester.yml"
       - "**/*.py"
+      - "dicogis/**/*.ui"
+      - "dicogis/locale/*"
       - "dicogis/ui/i18n/*"
       - pyproject.toml
 
@@ -21,7 +23,12 @@ on:
     paths:
       - ".github/workflows/tester.yml"
       - "**/*.py"
+      - "dicogis/**/*.ui"
+      - "dicogis/locale/*"
+      - "dicogis/ui/i18n/*"
       - pyproject.toml
+
+  workflow_dispatch:
 
 permissions:
   contents: read
