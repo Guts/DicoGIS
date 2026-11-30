@@ -83,9 +83,6 @@ jobs:
           export C_INCLUDE_PATH=/usr/include/gdal
           gdal-config --version
 
-      - name: Install complementary tools
-        run: sudo apt install python3-tk
-
       - name: Install project requirements
         run: |
           python -m pip install "pip==26.2.1" "setuptools==84.0.0" "wheel==0.48.0"
