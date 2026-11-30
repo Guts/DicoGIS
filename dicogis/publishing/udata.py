@@ -29,6 +29,9 @@ from dicogis.utils.progress import ProgressReporter
 
 logger = logging.getLogger(__name__)
 
+# datasets per page when listing those of an organization
+UDATA_PAGE_SIZE: int = 100
+
 # ############################################################################
 # ########## Classes ###############
 # ##################################
@@ -91,6 +94,37 @@ def _dicogis_extras(dataset_payload: object) -> dict:
     return extras if isinstance(extras, dict) else {}
 
 
+def _fetch_organization_datasets(api: _UdataApi) -> list:
+    """Retrieve every dataset of the organization, page after page.
+
+    Args:
+        api: uData instance, with an organization
+
+    Returns:
+        datasets of the organization
+    """
+    datasets: list = []
+    page = 1
+    while True:
+        response = api.http_client.request(
+            "GET",
+            api.url(f"organizations/{api.organization_id}/datasets/"),
+            params={"page": str(page), "page_size": str(UDATA_PAGE_SIZE)},
+            headers=api.headers,
+            timeout=api.timeout,
+        )
+        response.raise_for_status()
+        # a page: datasets in 'data', URL of the next one in 'next_page'
+        body = response.json()
+        page_datasets = body.get("data") if isinstance(body, dict) else None
+        if not page_datasets:
+            return datasets
+        datasets.extend(page_datasets)
+        if not body.get("next_page"):
+            return datasets
+        page += 1
+
+
 def _fetch_already_published(api: _UdataApi) -> tuple[tuple, tuple]:
     """Retrieve slugs and DicoGIS signatures already published to the target
     catalog, to avoid publishing duplicates.
@@ -102,23 +136,17 @@ def _fetch_already_published(api: _UdataApi) -> tuple[tuple, tuple]:
     Returns:
         already published slugs, already published DicoGIS signatures.
     """
-    route = (
-        f"organizations/{api.organization_id}/datasets/"
-        if api.organization_id
-        else "me/datasets/"
-    )
-    response = api.http_client.request(
-        "GET",
-        api.url(route),
-        params={"page_size": "100"},
-        headers=api.headers,
-        timeout=api.timeout,
-    )
-    response.raise_for_status()
     if api.organization_id:
-        # be careful: this route stores the list in a 'data' attribute key
-        already_published_datasets = response.json().get("data")
+        already_published_datasets = _fetch_organization_datasets(api)
     else:
+        # not paginated: every dataset of the account at once
+        response = api.http_client.request(
+            "GET",
+            api.url("me/datasets/"),
+            headers=api.headers,
+            timeout=api.timeout,
+        )
+        response.raise_for_status()
         already_published_datasets = response.json()
 
     # empty values are dropped: kept in, a missing slug/signature on the catalog

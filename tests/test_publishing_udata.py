@@ -199,6 +199,43 @@ def test_every_request_has_a_timeout(
 
 
 @responses.activate
+def test_every_page_of_the_organization_datasets_is_read(tmp_path: Path) -> None:
+    """Regression: only the first page was read, so a dataset published beyond
+    it was published again."""
+    organization_id = "666f6f2d6261722d71757578"
+    datasets_url = (
+        f"{UDATA_API_URL_BASE}{UDATA_API_VERSION}/organizations/"
+        f"{organization_id}/datasets/"
+    )
+    _write_json(tmp_path, "on_page_2.json", _dicogis_metadata("on-page-2"))
+    _write_json(tmp_path, "new.json", _dicogis_metadata("brand-new"))
+    responses.get(
+        datasets_url,
+        json={"data": [{"slug": "on-page-1"}], "next_page": f"{datasets_url}?page=2"},
+        match=[matchers.query_param_matcher({"page": "1", "page_size": "100"})],
+    )
+    responses.get(
+        datasets_url,
+        json={"data": [{"slug": "on-page-2"}], "next_page": None},
+        match=[matchers.query_param_matcher({"page": "2", "page_size": "100"})],
+    )
+    responses.post(
+        f"{UDATA_API_URL_BASE}{UDATA_API_VERSION}/datasets", json={}, status=201
+    )
+
+    report = publish_metadata_folder(
+        input_folder=tmp_path,
+        udata_api_key="fake-api-key",
+        udata_api_url_base=UDATA_API_URL_BASE,
+        udata_api_version=UDATA_API_VERSION,
+        udata_organization_id=organization_id,
+    )
+
+    assert (report.published, report.ignored, report.failed) == (1, 1, 0)
+    assert len(responses.calls) == 3
+
+
+@responses.activate
 def test_failed_post_is_counted_as_failed(tmp_path: Path) -> None:
     _write_json(tmp_path, "new.json", _dicogis_metadata("brand-new"))
     responses.get(
