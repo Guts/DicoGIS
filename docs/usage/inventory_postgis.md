@@ -33,7 +33,9 @@ dicogis-cli inventory --pg-services my_database --pg-services another_one
 
 A service missing from `pg_service.conf` is skipped with a warning.
 
-Without `--output-path`, the output is named after the services and the date.
+With `--input-folder` too, the tables go into the same output as the files.
+
+Without `--output-path`, the output is named after the services (or the folder, if any) and the date.
 
 ## Graphical interface
 

@@ -82,6 +82,61 @@ def serialize_pg_service_layers(
     return layers_count
 
 
+def serialize_pg_services(
+    pg_services: list[str],
+    output_serializer: MetadatasetSerializerBase,
+    localized_strings: dict,
+) -> tuple[int, list[str]]:
+    """Serialize the layers of every PostgreSQL service, skipping the ones whose
+    connection fails.
+
+    Args:
+        pg_services: names of the PostgreSQL services to read
+        output_serializer: serializer to write each layer's metadata into
+        localized_strings: translated strings
+
+    Returns:
+        number of layers read, names of the services whose connection failed
+    """
+    # deferred like in inventory(): GDAL is optional
+    from dicogis.georeaders.read_postgis import ReadPostGIS
+
+    # counted across every service, not just the last one
+    total_layers: int = 0
+    failed_pg_services: list[str] = []
+
+    for pg_service in pg_services:
+        rich_print(f"Start processing using PostgreSQL service: {pg_service}")
+
+        # testing connection settings
+        sgbd_reader = ReadPostGIS(
+            service=pg_service, localized_strings=localized_strings
+        )
+        sgbd_reader.get_connection()
+
+        # check connection state
+        if sgbd_reader.conn is None:
+            fail_reason = sgbd_reader.db_connection.state_msg
+            logger.error(
+                f"Connection failed using pg_service {pg_service}. Trace: {fail_reason}."
+            )
+            # the CLI installs no console log handler, so a failed service
+            # would otherwise only show up in the log file
+            rich_print(
+                "[bold yellow]Warning: connection failed using PostgreSQL service "
+                f"{pg_service}, it is skipped. Trace: {fail_reason}[/bold yellow]"
+            )
+            failed_pg_services.append(pg_service)
+            continue
+
+        # show must go on: parse the layers of this service
+        total_layers += serialize_pg_service_layers(
+            sgbd_reader=sgbd_reader, output_serializer=output_serializer
+        )
+
+    return total_layers, failed_pg_services
+
+
 def inventory(
     input_folder: Annotated[
         Path | None,
@@ -274,7 +329,6 @@ def inventory(
     # (see pyproject.toml `gdal` extra), so importing it eagerly would break every
     # dicogis-cli invocation, even --help/--version, when GDAL isn't installed
     from dicogis.georeaders.process_files import ProcessingFiles
-    from dicogis.georeaders.read_postgis import ReadPostGIS
 
     # drop requested formats the installed GDAL build can't actually read
     # (some drivers, e.g. Geoconcept or ECW, are optional/plugin drivers not
@@ -301,26 +355,33 @@ def inventory(
         language = getlocale()
     localized_strings = TextsManager().load_texts(language_code=language)
 
-    # output format
+    # checked first: the name of the output depends on the usable services
+    if pg_services:
+        pg_services = check_usable_pg_services(requested_pg_services=pg_services)
+        if not len(pg_services):
+            logger.error("None of the specified pg_services is available.")
+            raise typer.Exit(1)
+
+    # a single output for the files and the databases: the serializer adds their
+    # sheets (or files) to the same workbook (or folder)
+    output_path = determine_output_path(
+        output_path=output_path,
+        output_format=output_format,
+        input_folder=input_folder,
+        pg_services=pg_services,
+    )
+    output_serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        format_or_serializer=output_format,
+        localized_strings=localized_strings,
+        output_path=output_path,
+        opt_prettify_size=opt_prettify_size,
+        opt_raw_path=opt_raw_path,
+        language=language,
+        opt_include_original_path=opt_include_original_path,
+    )
 
     # look for geographic data files
     if input_folder is not None:
-        output_path = determine_output_path(
-            output_path=output_path,
-            output_format=output_format,
-            input_folder=input_folder,
-        )
-
-        output_serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
-            format_or_serializer=output_format,
-            localized_strings=localized_strings,
-            output_path=output_path,
-            opt_prettify_size=opt_prettify_size,
-            opt_raw_path=opt_raw_path,
-            language=language,
-            opt_include_original_path=opt_include_original_path,
-        )
-
         li_vectors = []
         (
             num_folders,
@@ -373,118 +434,69 @@ def inventory(
             len(li_vectors) + len(li_raster) + len(li_file_databases) + len(li_cdao)
         ):
             logger.error(localized_strings.get("nodata"))
-            raise typer.Exit(1)
+            # the databases may still have some
+            if not pg_services:
+                raise typer.Exit(1)
+        else:
+            # instanciate geofiles processor
+            geofiles_processor = ProcessingFiles(
+                serializer=output_serializer,
+                localized_strings=localized_strings,
+                # list by tabs
+                li_vectors=li_vectors,
+                li_rasters=li_raster,
+                li_file_databases=li_file_databases,
+                li_cdao=li_cdao,
+                # list by formats
+                li_dxf=li_dxf,
+                li_flat_geodatabase_esri_filegdb=li_file_database_esri,
+                li_flat_geodatabase_spatialite=li_file_database_spatialite,
+                li_flat_geodatabase_geopackage=li_file_database_geopackage,
+                li_geojson=li_geojson,
+                li_gml=li_gml,
+                li_gxt=li_gxt,
+                li_kml=li_kml,
+                li_mapinfo_tab=li_mapinfo_tab,
+                li_shapefiles=li_shapefiles,
+                # options
+                opt_analyze_cdao="dgn" in formats,
+                opt_analyze_esri_filegdb="file_geodatabase_esri" in formats,
+                opt_analyze_geopackage="file_geodatabase_geopackage" in formats,
+                opt_analyze_geojson="geojson" in formats,
+                opt_analyze_gml="gml" in formats,
+                opt_analyze_gxt="gxt" in formats,
+                opt_analyze_kml="kml" in formats,
+                opt_analyze_mapinfo_tab="mapinfo_tab" in formats,
+                opt_analyze_raster=any([fmt.name in formats for fmt in FormatsRaster]),
+                opt_analyze_shapefiles="esri_shapefile" in formats,
+                opt_analyze_spatialite="file_geodatabase_spatialite" in formats,
+                # misc
+                opt_quick_fail=opt_quick_fail,
+            )
 
-        # instanciate geofiles processor
-        geofiles_processor = ProcessingFiles(
-            serializer=output_serializer,
-            localized_strings=localized_strings,
-            # list by tabs
-            li_vectors=li_vectors,
-            li_rasters=li_raster,
-            li_file_databases=li_file_databases,
-            li_cdao=li_cdao,
-            # list by formats
-            li_dxf=li_dxf,
-            li_flat_geodatabase_esri_filegdb=li_file_database_esri,
-            li_flat_geodatabase_spatialite=li_file_database_spatialite,
-            li_flat_geodatabase_geopackage=li_file_database_geopackage,
-            li_geojson=li_geojson,
-            li_gml=li_gml,
-            li_gxt=li_gxt,
-            li_kml=li_kml,
-            li_mapinfo_tab=li_mapinfo_tab,
-            li_shapefiles=li_shapefiles,
-            # options
-            opt_analyze_cdao="dgn" in formats,
-            opt_analyze_esri_filegdb="file_geodatabase_esri" in formats,
-            opt_analyze_geopackage="file_geodatabase_geopackage" in formats,
-            opt_analyze_geojson="geojson" in formats,
-            opt_analyze_gml="gml" in formats,
-            opt_analyze_gxt="gxt" in formats,
-            opt_analyze_kml="kml" in formats,
-            opt_analyze_mapinfo_tab="mapinfo_tab" in formats,
-            opt_analyze_raster=any([fmt.name in formats for fmt in FormatsRaster]),
-            opt_analyze_shapefiles="esri_shapefile" in formats,
-            opt_analyze_spatialite="file_geodatabase_spatialite" in formats,
-            # misc
-            opt_quick_fail=opt_quick_fail,
-        )
+            # sheets and progress bar
+            total_files = geofiles_processor.count_files_to_process()
+            rich_print(f"Start analyzing {total_files} files...")
 
-        # sheets and progress bar
-        total_files = geofiles_processor.count_files_to_process()
-        rich_print(f"Start analyzing {total_files} files...")
+            geofiles_processor.process_datasets_in_queue()
 
-        geofiles_processor.process_datasets_in_queue()
-
-        send_system_notify(
-            notification_title="DicoGIS analysis ended",
-            notification_message=f"DicoGIS successfully processed {total_files} files.",
-            notification_sound=opt_notify_sound,
-        )
-        if opt_open_output:
-            typer.launch(url=f"{output_path.resolve()}")
+            send_system_notify(
+                notification_title="DicoGIS analysis ended",
+                notification_message=f"DicoGIS successfully processed {total_files} files.",
+                notification_sound=opt_notify_sound,
+            )
 
     # look for geographic database
     if pg_services:
-        # check if at least one pg_service name is referenced
-        pg_services = check_usable_pg_services(requested_pg_services=pg_services)
-        if not len(pg_services):
-            logger.error("None of the specified pg_services is available.")
-            raise typer.Exit(1)
-
-        output_path = determine_output_path(
-            output_path=output_path,
-            output_format=output_format,
-            pg_services=pg_services,
-        )
-
-        output_serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
-            format_or_serializer=output_format,
-            localized_strings=localized_strings,
-            output_path=output_path,
-            opt_prettify_size=opt_prettify_size,
-            opt_raw_path=opt_raw_path,
-            language=language,
-            opt_include_original_path=opt_include_original_path,
-        )
-
         rich_print("Start looking for geographic table in PostGIS...")
         # configure output workbook
         output_serializer.pre_serializing(has_sgbd=True)
 
-        # counted across every service, not just the last one
-        total_layers: int = 0
-        failed_pg_services: list[str] = []
-
-        for pg_service in pg_services:
-            rich_print(f"Start processing using PostgreSQL service: {pg_service}")
-
-            # testing connection settings
-            sgbd_reader = ReadPostGIS(
-                service=pg_service, localized_strings=localized_strings
-            )
-            sgbd_reader.get_connection()
-
-            # check connection state
-            if sgbd_reader.conn is None:
-                fail_reason = sgbd_reader.db_connection.state_msg
-                logger.error(
-                    f"Connection failed using pg_service {pg_service}. Trace: {fail_reason}."
-                )
-                # the CLI installs no console log handler, so a failed service
-                # would otherwise only show up in the log file
-                rich_print(
-                    "[bold yellow]Warning: connection failed using PostgreSQL service "
-                    f"{pg_service}, it is skipped. Trace: {fail_reason}[/bold yellow]"
-                )
-                failed_pg_services.append(pg_service)
-                continue
-
-            # show must go on: parse the layers of this service
-            total_layers += serialize_pg_service_layers(
-                sgbd_reader=sgbd_reader, output_serializer=output_serializer
-            )
+        total_layers, failed_pg_services = serialize_pg_services(
+            pg_services=pg_services,
+            output_serializer=output_serializer,
+            localized_strings=localized_strings,
+        )
 
         # nothing could be read: fail instead of writing an empty inventory and
         # reporting success, which a calling script would take at face value
@@ -495,8 +507,7 @@ def inventory(
             )
             rich_print(
                 "[bold red]Error: connection failed for every requested PostgreSQL "
-                f"service ({', '.join(failed_pg_services)}). No output written."
-                "[/bold red]"
+                f"service ({', '.join(failed_pg_services)}).[/bold red]"
             )
             raise typer.Exit(code=1)
 
@@ -510,7 +521,7 @@ def inventory(
             notification_sound=opt_notify_sound,
         )
 
-        if opt_open_output:
-            typer.launch(url=f"{output_path.resolve()}")
+    if opt_open_output:
+        typer.launch(url=f"{output_path.resolve()}")
 
     logger.info(f"Logs stored in {Path(app_dir).joinpath('logs')}")

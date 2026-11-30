@@ -549,6 +549,115 @@ class TestInventoryPgServices(unittest.TestCase):
         self.assertFalse(output_written)
 
 
+class TestInventoryFilesAndPgServices(unittest.TestCase):
+    """Test inventory() given an input folder and PostgreSQL services together.
+
+    Regression: each branch determined the output path and built its own
+    serializer, so the PostGIS workbook overwrote the one of the files.
+    """
+
+    def _run(self, input_folder: Path, output_path: Path | None = None):
+        """Run inventory() over the folder and one stubbed service.
+
+        The stubbed ProcessingFiles writes a vectors sheet through the
+        serializer it's given, like the real one.
+
+        Returns:
+            the ProcessingFiles mock, the typer.launch mock and the exit code
+        """
+        processing_files_mock = MagicMock()
+
+        def process_datasets_in_queue():
+            serializer = processing_files_mock.call_args.kwargs["serializer"]
+            serializer.pre_serializing(has_vector=True)
+            serializer.post_serializing()
+
+        processing_files_mock.return_value.count_files_to_process.return_value = 1
+        processing_files_mock.return_value.process_datasets_in_queue.side_effect = (
+            process_datasets_in_queue
+        )
+        read_postgis_mock = MagicMock(
+            return_value=TestInventoryPgServices._fake_reader(layers_count=1)
+        )
+        exit_code = 0
+
+        with (
+            patch("dicogis.cli.cmd_inventory.GDAL_IS_AVAILABLE", True),
+            patch(
+                "dicogis.cli.cmd_inventory.check_usable_pg_services",
+                return_value=["srv_a"],
+            ),
+            patch("dicogis.cli.cmd_inventory.send_system_notify"),
+            patch("typer.launch") as mock_launch,
+            _stub_georeader_modules(
+                processing_files_mock=processing_files_mock,
+                read_postgis_mock=read_postgis_mock,
+            ),
+        ):
+            try:
+                inventory(
+                    input_folder=input_folder,
+                    pg_services=["srv_a"],
+                    output_path=output_path,
+                    output_format="excel",
+                    language="EN",
+                    opt_open_output=True,
+                )
+            except typer.Exit as err:
+                exit_code = err.exit_code
+
+        return processing_files_mock, mock_launch, exit_code
+
+    def test_files_and_tables_end_up_in_the_same_workbook(self):
+        from openpyxl import load_workbook
+
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            input_folder = Path(tmpdirname)
+            for suffix in (".shp", ".dbf", ".shx"):
+                (input_folder / f"parcels{suffix}").touch()
+            output_path = input_folder / "out.xlsx"
+
+            _, mock_launch, exit_code = self._run(input_folder, output_path)
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(
+                load_workbook(output_path).sheetnames, ["Vectors", "PostGIS"]
+            )
+        mock_launch.assert_called_once()
+
+    def test_default_output_is_named_after_the_folder(self):
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            input_folder = Path(tmpdirname) / "my_data"
+            input_folder.mkdir()
+            for suffix in (".shp", ".dbf", ".shx"):
+                (input_folder / f"parcels{suffix}").touch()
+
+            with patch(
+                "dicogis.cli.cmd_inventory.determine_output_path",
+                return_value=Path(tmpdirname) / "out.xlsx",
+            ) as mock_output_path:
+                self._run(input_folder)
+
+        mock_output_path.assert_called_once()
+        self.assertEqual(
+            mock_output_path.call_args.kwargs["input_folder"], input_folder
+        )
+        self.assertEqual(mock_output_path.call_args.kwargs["pg_services"], ["srv_a"])
+
+    def test_empty_folder_does_not_stop_the_databases(self):
+        from openpyxl import load_workbook
+
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            input_folder = Path(tmpdirname)  # empty: no geodata files at all
+            output_path = input_folder / "out.xlsx"
+
+            processing_files_mock, _, exit_code = self._run(input_folder, output_path)
+
+            self.assertEqual(exit_code, 0)
+            processing_files_mock.assert_not_called()
+            self.assertEqual(load_workbook(output_path).sheetnames, ["PostGIS"])
+
+
 class TestInventoryLocalizedOutput(unittest.TestCase):
     """Test that --language reaches the output serializer.
 
