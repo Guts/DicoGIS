@@ -106,9 +106,11 @@ jobs:
           deps=$(/opt/tools/bin/pipdeptree --python /opt/venv/bin/python --packages dicogis,GDAL,PyQt6 --json | /opt/tools/bin/python -c 'import json, sys; print(" ".join(p["package"]["package_name"] for p in json.load(sys.stdin) if p["package"]["key"] != "dicogis"))')
           /opt/tools/bin/pip-licenses --python /opt/venv/bin/python --packages $deps --format=markdown --with-authors --with-description --with-urls --output-file=docs/misc/licenses.md
 
-      # gui extra: PyQt6 must be importable so autodoc can document dicogis.ui
+      # gui extra: PyQt6 must be importable so autodoc can document dicogis.ui.
+      # numpy stays the image's one, which the GDAL bindings are compiled against
+      # (matplotlib's contourpy would pull numpy 2 otherwise)
       - name: Install documentation dependencies
-        run: python -m pip install .[doc,gui]
+        run: python -m pip install .[doc,gui] "numpy==$(python -c 'import numpy; print(numpy.__version__)')"
 
       - name: Build doc using Sphinx
         run: sphinx-build -b html -d docs/_build/cache -j auto -q -W --keep-going docs docs/_build/html

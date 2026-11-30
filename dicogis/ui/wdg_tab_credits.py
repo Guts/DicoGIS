@@ -15,11 +15,11 @@ Author:       Julien Moura (@geojulien)
 # Standard library
 import logging
 import platform
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 # 3rd party
 from lxml import __version__ as lxml_version
-from numpy import __version__ as numpy_version
 from openpyxl import __version__ as openpyxl_version
 
 # project
@@ -66,6 +66,11 @@ class TabCredits(QWidget):
         self.lbl_gdal_version.setText(str(get_gdal_version()))
         self.lbl_proj_version.setText(str(get_proj_version()))
         self.lbl_lxml_version.setText(lxml_version)
+        # not a dependency of DicoGIS but of the GDAL bindings, which may be missing
+        try:
+            numpy_version = version("numpy")
+        except PackageNotFoundError:
+            numpy_version = "-"
         self.lbl_numpy_version.setText(numpy_version)
         self.lbl_openpyxl_version.setText(openpyxl_version)
         self.lbl_qt_version.setText(f"{PYQT_VERSION_STR} (Qt {qVersion()})")

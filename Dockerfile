@@ -47,7 +47,6 @@ RUN python3 -m pip install --no-cache-dir \
         markdown-it-py==4.2.0 \
         mdurl==0.1.2 \
         notify-py==0.3.43 \
-        numpy==2.5.2 \
         openpyxl==3.1.5 \
         pgserviceparser==3.0.3 \
         pygments==2.21.0 \
