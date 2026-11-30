@@ -311,6 +311,49 @@ def test_main_window_output_name_is_adapted_on_format_change(qtbot):
     assert window.lne_outxl_filename.text() == "my_inventory.xlsx"
 
 
+def _postgis_output_path(window, monkeypatch) -> Path:
+    """Run process_db() up to the serializer and return the output path it got."""
+
+    class SerializerBuiltError(Exception):
+        pass
+
+    def build_serializer(output_path: Path) -> None:
+        raise SerializerBuiltError(output_path)
+
+    monkeypatch.setattr(window, "_build_serializer", build_serializer)
+    monkeypatch.setattr(
+        window.wdg_tab_database, "get_selected_pg_service", lambda: "srv_a"
+    )
+    try:
+        window.process_db(sgbd_reader=MagicMock())
+    except SerializerBuiltError as built:
+        return built.args[0]
+    raise AssertionError("process_db() didn't build the serializer")
+
+
+def test_main_window_postgis_keeps_the_output_name_typed(qtbot, monkeypatch):
+    """Regression: the name was always replaced by the default one."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.set_selected_output_format("excel")
+    window.lne_outxl_filename.setText("my_tables.xlsx")
+
+    assert _postgis_output_path(window, monkeypatch) == Path("my_tables.xlsx")
+
+
+def test_main_window_postgis_replaces_the_default_name_of_the_folder(
+    qtbot, monkeypatch
+):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.set_selected_output_format("excel")
+    window._fill_default_output_name(input_folder=Path("/tmp/some_folder"))
+
+    assert _postgis_output_path(window, monkeypatch) == Path(
+        f"DicoGIS_PostGIS_srv_a_{date.today()}.xlsx"
+    )
+
+
 def test_main_window_builds_the_serializer_of_the_selected_format(qtbot, tmp_path):
     window = DicoGIS()
     qtbot.addWidget(window)
