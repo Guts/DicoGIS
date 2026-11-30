@@ -23,9 +23,6 @@ from os import getenv
 from pathlib import Path
 from sys import platform as opersys
 
-# 3rd party
-from osgeo import gdal
-
 # Project
 from dicogis import __about__
 from dicogis.constants import (
@@ -1120,25 +1117,6 @@ class DicoGIS(QMainWindow):
         Returns:
             Optional[ReadPostGIS]: PostGIS reader or None
         """
-        # check if a proxy is needed
-        # more information about the GDAL HTTP proxy options here:
-        # http://trac.osgeo.org/gdal/wiki/ConfigOptions#GDALOGRHTTPoptions
-        if self.wdg_tab_settings.grp_proxy.isChecked():
-            logger.info("Proxy configured.")
-            gdal.SetConfigOption(
-                "GDAL_HTTP_PROXY",
-                f"{self.wdg_tab_settings.lne_proxy_host.text()}:"
-                f"{self.wdg_tab_settings.sbx_proxy_port.value()}",
-            )
-            if self.wdg_tab_settings.cbx_ntlm.isChecked():
-                # NTLM: GDAL negotiates credentials itself, so this is an
-                # intentionally empty "user:password" placeholder, not a
-                # real secret.
-                gdal.SetConfigOption("GDAL_PROXY_AUTH", "NTLM")
-                gdal.SetConfigOption("GDAL_HTTP_PROXYUSERPWD", " : ")  # NOSONAR
-        else:
-            logger.info("No proxy configured.")
-
         # testing connection settings
         sgbd_reader = ReadPostGIS(
             service=self.wdg_tab_database.get_selected_pg_service(),

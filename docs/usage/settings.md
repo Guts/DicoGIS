@@ -93,3 +93,5 @@ These set the initial value of their `Publish` tab widget, same as the "Shared" 
 | `DICOGIS_HTTP_BACKEND`           |                               | `auto`: the network stack of QGIS when running inside QGIS, `requests` otherwise. `requests` or `qgis` force one: only useful for development and troubleshooting. |
 
 See [Publishing to uData](./publish_udata.md) and [Publishing to GeoNetwork](./publish_geonetwork.md).
+
+Behind a proxy, the publication follows the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` environment variables, or the proxy settings of QGIS inside QGIS.

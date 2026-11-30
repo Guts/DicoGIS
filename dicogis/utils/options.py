@@ -150,9 +150,6 @@ class OptionsManager:
             bool(str2bool(self.config.get("database", "opt_views")))
         )
 
-        # proxy settings
-        parent.wdg_tab_settings.set_proxy_settings(dict(self.config.items("proxy")))
-
         # log
         logger.info("Last options loaded")
 
@@ -167,7 +164,6 @@ class OptionsManager:
             "basics",
             "filters",
             "database",
-            "proxy",
             "ui",
             "udata",
             "geonetwork",
@@ -260,13 +256,8 @@ class OptionsManager:
             "database", "opt_views", str(parent.wdg_tab_database.get_views_enabled())
         )
 
-        # proxy settings
-        proxy_settings = parent.wdg_tab_settings.get_proxy_settings()
-        self.config.set("proxy", "proxy_needed", str(proxy_settings["proxy_needed"]))
-        self.config.set("proxy", "proxy_type", str(proxy_settings["proxy_type"]))
-        self.config.set("proxy", "proxy_server", proxy_settings["proxy_server"])
-        self.config.set("proxy", "proxy_port", str(proxy_settings["proxy_port"]))
-        self.config.set("proxy", "proxy_user", proxy_settings["proxy_user"])
+        # proxy settings of former versions, never applied to the network requests
+        self.config.remove_section("proxy")
 
         # Writing the configuration file
         Path(self.confile).parent.mkdir(parents=True, exist_ok=True)

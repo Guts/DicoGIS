@@ -171,27 +171,6 @@ class TabSettings(QWidget):
 
     # -- Accessors used by OptionsManager -------------------------------------------
 
-    def get_proxy_settings(self) -> dict:
-        """Return proxy settings as a dict."""
-        return {
-            "proxy_needed": self.grp_proxy.isChecked(),
-            "proxy_type": self.cbx_ntlm.isChecked(),
-            "proxy_server": self.lne_proxy_host.text(),
-            "proxy_port": self.sbx_proxy_port.value(),
-            "proxy_user": self.lne_proxy_user.text(),
-        }
-
-    def set_proxy_settings(self, values: dict) -> None:
-        """Apply proxy settings from a dict."""
-        self.grp_proxy.setChecked(bool(str2bool(values.get("proxy_needed", False))))
-        self.cbx_ntlm.setChecked(bool(str2bool(values.get("proxy_type", False))))
-        if server := values.get("proxy_server"):
-            self.lne_proxy_host.setText(server)
-        if port := values.get("proxy_port"):
-            self.sbx_proxy_port.setValue(int(port))
-        if user := values.get("proxy_user"):
-            self.lne_proxy_user.setText(user)
-
     def get_export_options(self) -> dict:
         """Return export/general options as a dict."""
         return {
@@ -254,11 +233,6 @@ class TabSettings(QWidget):
         """Update widgets texts for the currently active language."""
         self.grp_interface.setTitle(self.tr("Interface"))
         self.lbl_ui_style.setText(self.tr("Interface style:"))
-        self.grp_proxy.setTitle(self.tr("Proxy settings"))
-        self.lbl_proxy_host.setText(self.tr("Server: "))
-        self.lbl_proxy_port.setText(self.tr("Port: "))
-        self.lbl_proxy_user.setText(self.tr("User: "))
-        self.lbl_proxy_password.setText(self.tr("Password: "))
         self.btn_toggle_export.setText(self.tr("Export"))
         self.cbx_export_size_prettify.setText(self.tr("Export: prettify files size"))
         self.cbx_export_raw_path.setText(self.tr("Export: raw path"))

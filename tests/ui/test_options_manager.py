@@ -35,15 +35,6 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     window.set_selected_output_format("udata")
     window.wdg_tab_files.set_target_path(str(tmp_path))
     window.wdg_tab_files.set_filters_state({"opt_shp": "1", "opt_tab": "0"})
-    window.wdg_tab_settings.set_proxy_settings(
-        {
-            "proxy_needed": True,
-            "proxy_type": False,
-            "proxy_server": "proxy.example.com",
-            "proxy_port": 8080,
-            "proxy_user": "someone",
-        }
-    )
     window.wdg_tab_publish.set_input_folder(str(tmp_path))
     window.wdg_tab_publish.lne_udata_api_url_base.setText(
         "https://udata-test.example/api/"
@@ -67,10 +58,6 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     assert other_window.get_selected_output_format() == "udata"
     assert other_window.wdg_tab_files.get_filters_state()["opt_shp"] is True
     assert other_window.wdg_tab_files.get_filters_state()["opt_tab"] is False
-    proxy_settings = other_window.wdg_tab_settings.get_proxy_settings()
-    assert proxy_settings["proxy_needed"] is True
-    assert proxy_settings["proxy_server"] == "proxy.example.com"
-    assert proxy_settings["proxy_port"] == 8080
     assert other_window.wdg_tab_publish.get_input_folder() == str(tmp_path)
     assert (
         other_window.wdg_tab_publish.get_udata_api_url_base()
@@ -168,6 +155,10 @@ def test_options_manager_load_settings_without_udata_section(qtbot, tmp_path):
     assert window.wdg_tab_publish.get_publish_target() == "udata"
     # no output_format saved yet: the initial (environment/default) one is kept
     assert window.get_selected_output_format() == "json"
+
+    # the proxy settings of former versions, never applied, are dropped
+    assert window.settings.save_settings(window) is True
+    assert "[proxy]" not in ini_path.read_text(encoding="UTF-8")
 
 
 def test_options_manager_first_use(tmp_path):
