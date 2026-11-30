@@ -12,7 +12,8 @@ from uuid import UUID
 # published metadata records are updated through these identifiers.
 DICOGIS_UUID_NAMESPACE: UUID = UUID("4153fd9e-10a6-51f2-bed8-004e872b02c5")
 
-GDAL_POSTGIS_OPEN_OPTIONS: list[str] = []
+# open options of every PostgreSQL connection, SKIP_VIEWS added per connection
+GDAL_POSTGIS_OPEN_OPTIONS: tuple[str, ...] = ()
 
 # values of the MD_TopicCategoryCode enumeration of ISO 19139, from
 # schemas.opengis.net/iso/19139/20070417/gmd/identification.xsd
