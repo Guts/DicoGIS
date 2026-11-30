@@ -120,6 +120,9 @@ class DicoGIS(QMainWindow):
         self.num_folders = 0
         self.def_lang = "EN"  # default language to start
         self.localized_strings = {}  # texts dictionary
+        # last output name filled in by default, to tell it from a name typed by
+        # the user, which is kept
+        self._default_output_name = ""
 
         # formats / type: vectors
         self.li_vectors_formats = (
@@ -353,29 +356,50 @@ class DicoGIS(QMainWindow):
         Args:
             foldername: selected folder path.
         """
-        self.lne_outxl_filename.setText(
-            str(
-                determine_output_path(
-                    output_path=None,
-                    output_format=self.get_selected_output_format(),
-                    input_folder=Path(foldername),
-                )
+        self._fill_default_output_name(input_folder=Path(foldername), force=True)
+        self._start_folder_scan(foldername)
+
+    def _fill_default_output_name(
+        self,
+        input_folder: Path | None = None,
+        pg_services: list[str] | None = None,
+        force: bool = False,
+    ) -> None:
+        """Fill the output name with the default one of the analyzed data, unless
+        the user typed their own.
+
+        Args:
+            input_folder: folder of the files
+            pg_services: names of the PostgreSQL services
+            force: replace the name typed by the user too
+        """
+        output_name = self.lne_outxl_filename.text()
+        if not force and output_name and output_name != self._default_output_name:
+            return
+
+        self._default_output_name = str(
+            determine_output_path(
+                output_path=None,
+                output_format=self.get_selected_output_format(),
+                input_folder=input_folder,
+                pg_services=pg_services,
             )
         )
-        self._start_folder_scan(foldername)
+        self.lne_outxl_filename.setText(self._default_output_name)
 
     def _on_output_format_changed(self) -> None:
         """Keep the output name consistent with the selected format: a .xlsx
         file for an Excel workbook, a folder for JSON files."""
         if output_name := self.lne_outxl_filename.text():
-            self.lne_outxl_filename.setText(
-                str(
-                    match_output_path_to_format(
-                        output_path=Path(output_name),
-                        output_format=self.get_selected_output_format(),
-                    )
+            adapted_name = str(
+                match_output_path_to_format(
+                    output_path=Path(output_name),
+                    output_format=self.get_selected_output_format(),
                 )
             )
+            if output_name == self._default_output_name:
+                self._default_output_name = adapted_name
+            self.lne_outxl_filename.setText(adapted_name)
 
     def _start_folder_scan(self, target_folder: str) -> None:
         """Start a background worker listing geodata files under target_folder.
@@ -668,16 +692,7 @@ class DicoGIS(QMainWindow):
 
         # set output path (default name when left empty) and output serializer
         target_folder = Path(self.wdg_tab_files.get_target_path())
-        if not self.lne_outxl_filename.text():
-            self.lne_outxl_filename.setText(
-                str(
-                    determine_output_path(
-                        output_path=None,
-                        output_format=self.get_selected_output_format(),
-                        input_folder=target_folder,
-                    )
-                )
-            )
+        self._fill_default_output_name(input_folder=target_folder)
         self._build_serializer(target_folder / self.lne_outxl_filename.text())
 
         logger.info(f"Output path: {self.serializer.output_path.resolve()}")
@@ -807,16 +822,8 @@ class DicoGIS(QMainWindow):
 
         pg_service_name = self.wdg_tab_database.get_selected_pg_service()
 
-        # set the default output file in UI and as serializer attribute
-        self.lne_outxl_filename.setText(
-            str(
-                determine_output_path(
-                    output_path=None,
-                    output_format=self.get_selected_output_format(),
-                    pg_services=[pg_service_name],
-                )
-            )
-        )
+        # output path (default name unless the user typed one) and serializer
+        self._fill_default_output_name(pg_services=[pg_service_name])
         self._build_serializer(Path(self.lne_outxl_filename.text()))
         self.serializer.pre_serializing(has_sgbd=1)
 
