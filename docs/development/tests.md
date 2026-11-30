@@ -16,9 +16,7 @@ Commands below are meant to be used on Linux Bash but can be adapted to your own
 
 ## Testing setup
 
-In your virtual environment:
-
-1. Install development requirements ([Ubuntu](./ubuntu.md#requirements) or [Windows](./windows.md#requirements))
+1. Set up a [development environment](./environment.md)
 2. Install data fixtures:
 
     ```sh
@@ -40,7 +38,7 @@ docker compose -f "tests/container/docker-compose.dev.yml" up -d --build 'postgi
 
 ## Try it out
 
-## Inventory
+### Inventory
 
 On files:
 
@@ -87,15 +85,17 @@ You can also connect to the database through QGIS during the container life cycl
 
 1. Publish it to the local instance:
 
-```sh
-dicogis-cli publish --input-folder ./tests/fixtures/tmp/udata  --udata-organization-id  OOOOOOOOOOOOOOOO --udata-api-url-base http://localhost:7010/api/ --udata-api-key XXXXXXXXXXXXXXXXX
-```
+    ```sh
+    dicogis-cli publish --input-folder ./tests/fixtures/tmp/udata --udata-organization-id OOOOOOOOOOOOOOOO --udata-api-url-base http://localhost:7010/api/ --udata-api-key XXXXXXXXXXXXXXXXX
+    ```
 
 ## Run tests suite
 
 ```sh
 pytest
 ```
+
+`tests/test_packaging.py` expects the compiled translations (`.qm`), see [translations](./translation.md).
 
 ## Publish CI tests
 

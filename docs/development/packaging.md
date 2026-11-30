@@ -1,37 +1,30 @@
 # Packaging into an executable
 
-The project takes advantage of [PyInstaller](https://pyinstaller.org/) to package the application into an executable.
+The project uses [PyInstaller](https://pyinstaller.org/) to package the CLI and the GUI into standalone executables, Python and GDAL included. The [release workflow](./releasing.md) builds them for every tag.
 
-The output binary and all embedded dependencies is located into a subfolder named: `dist/DicoGIS_{version}_{operating-system}_Python{python-version}`.
+Requirements, in a [development environment](./environment.md):
+
+- the `packaging` extra: `python -m pip install -e .[gdal,gui,packaging]`
+- the compiled translations (`.qm`), embedded in the GUI: see [translations](./translation.md)
+
+Each script makes one file executable in `dist/`.
 
 ## Windows
 
-> Comply with [development requirements](./windows.md) before to run.
-
 ```powershell
-# Generates MS Executable for CLI
 python -O .\builder\pyinstaller_build_windows_cli.py
-
-# Generates MS Executable for GUI
 python -O .\builder\pyinstaller_build_windows_gui.py
 ```
 
-Both scripts embed a version resource in the executable (its file properties in Windows: version, author, description…), built from `dicogis/__about__.py` by `builder/win_version_info.py`. The version comes from the git tags (see [the release workflow](./releasing.md)): build from a git clone, after installing the package.
+Outputs: `dist\DicoGIS-cli.exe`, `dist\DicoGIS-gui.exe`.
 
-To run it, double-click on the executable file (*.exe).
+Both scripts embed a version resource in the executable (its file properties in Windows: version, author, description…), built from `dicogis/__about__.py` by `builder/win_version_info.py`. The version comes from the git tags (see [the release workflow](./releasing.md)): build from a git clone, after installing the package.
 
 ## Ubuntu
 
-> Comply with [development requirements](./ubuntu.md) before to run.
-
-```bash
-# Generates binary executable
-python -O ./builder/pyinstaller_build_ubuntu.py
+```sh
+python -O ./builder/pyinstaller_build_ubuntu_cli.py
+python -O ./builder/pyinstaller_build_ubuntu_gui.py
 ```
 
-To run it, for example:
-
-```bash
-cd dist/DicoGIS_3-0-0_Ubuntu20-04_64bit_Python3-8-5/
-./DicoGIS_3-0-0_Ubuntu20-04_64bit_Python3-8-5
-```
+Outputs: `dist/DicoGIS-cli.bin`, `dist/DicoGIS-gui.bin`.

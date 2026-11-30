@@ -17,8 +17,8 @@ distributed as PyInstaller executables for Windows/Linux.
 ### Environment setup
 
 GDAL system libraries must be installed before the Python `gdal` package (version
-must match `gdal-config --version`). See `docs/development/ubuntu.md` /
-`windows.md` for OS-specific system requirements (incl. `python3-tk`).
+must match `gdal-config --version`). See `docs/development/environment.md` for
+OS-specific system requirements.
 
 ```sh
 python -m pip install -U pip setuptools wheel

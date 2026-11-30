@@ -39,7 +39,7 @@ GDAL can't be a regular dependency: the `gdal` package on PyPI isn't a portable 
 
 ### Linux (Debian/Ubuntu)
 
-First, install the GDAL system library and `gdal-config` (see [](../development/ubuntu.md) for PPA options to get a specific version):
+First, install the GDAL system library and `gdal-config` (see [the development environment](../development/environment.md) for PPA options to get a specific version):
 
 ```sh
 sudo apt install gdal-bin libgdal-dev
