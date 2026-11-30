@@ -94,7 +94,8 @@ class ReadPostGIS(GeoReaderBase):
         Returns:
             Optional[ogr.DataSource]: OGR connection
         """
-        gdal_open_options = GDAL_POSTGIS_OPEN_OPTIONS
+        # a copy: the options of a connection must not leak into the next ones
+        gdal_open_options = list(GDAL_POSTGIS_OPEN_OPTIONS)
         gdal_version_major, gdal_version_minor, _ = gdal.__version__.split(".")
         if int(gdal_version_major) >= 3 and int(gdal_version_minor) >= 7:
             if self.views_included:
