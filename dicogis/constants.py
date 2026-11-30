@@ -130,6 +130,7 @@ class FormatsRaster(ExtendedEnum):
     ecw = ".ecw"
     geotiff = ".geotiff"
     jpeg = ".jpeg"
+    jpeg2000 = ".jp2"
 
 
 SUPPORTED_FORMATS: list[ExtendedEnum] = [*FormatsVector, *FormatsRaster]
@@ -155,4 +156,5 @@ FORMAT_TO_GDAL_DRIVERS: dict[str, tuple[str, ...]] = {
     "ecw": ("ECW",),
     "geotiff": ("GTiff",),
     "jpeg": ("JPEG",),
+    "jpeg2000": ("JP2OpenJPEG", "JP2ECW", "JP2KAK", "JP2MrSID"),
 }

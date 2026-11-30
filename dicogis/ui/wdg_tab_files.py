@@ -49,10 +49,10 @@ CHECKBOX_TO_FORMAT: dict[str, str] = {
     "cbx_gpkg": "file_geodatabase_geopackage",
     "cbx_spadb": "file_geodatabase_spatialite",
 }
-# cbx_rast covers 3 formats at once (no per-format checkbox): available as
-# soon as GDAL can read at least one of them (GeoTIFF is a core driver, so
+# cbx_rast covers every raster format at once (no per-format checkbox): available
+# as soon as GDAL can read at least one of them (GeoTIFF is a core driver, so
 # this is only ever False on a very unusual GDAL build).
-RASTER_FORMATS: tuple[str, ...] = ("ecw", "geotiff", "jpeg")
+RASTER_FORMATS: tuple[str, ...] = tuple(fmt.name for fmt in FormatsRaster)
 
 # ##############################################################################
 # ########## Classes ###############

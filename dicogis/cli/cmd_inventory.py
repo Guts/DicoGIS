@@ -16,7 +16,12 @@ from rich import print as rich_print
 
 # project
 from dicogis.__about__ import __package_name__
-from dicogis.constants import SUPPORTED_FORMATS, AvailableLocales, OutputFormats
+from dicogis.constants import (
+    SUPPORTED_FORMATS,
+    AvailableLocales,
+    FormatsRaster,
+    OutputFormats,
+)
 from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.export.output_path import determine_output_path
 from dicogis.listing.geodata_listing import check_usable_pg_services, find_geodata_files
@@ -399,9 +404,7 @@ def inventory(
             opt_analyze_gxt="gxt" in formats,
             opt_analyze_kml="kml" in formats,
             opt_analyze_mapinfo_tab="mapinfo_tab" in formats,
-            opt_analyze_raster=any(
-                [fmt in formats for fmt in ("ecw", "geotiff", "jpeg")]
-            ),
+            opt_analyze_raster=any([fmt.name in formats for fmt in FormatsRaster]),
             opt_analyze_shapefiles="esri_shapefile" in formats,
             opt_analyze_spatialite="file_geodatabase_spatialite" in formats,
             # misc

@@ -18,13 +18,15 @@ dicogis-cli inventory --input-folder ./my_data --formats esri_shapefile,geojson,
 | `gml`                         | `.gml`         | `.gml`                      |
 | `geojson`                     | `.geojson`     | `.geojson`                  |
 | `gxt`                         | `.gxt`         | `.gxt`                      |
-| `ecw`, `geotiff`, `jpeg`      | `rasters`      | `.ecw`, `.tif`, `.tiff`, `.geotiff`, `.jpeg` |
+| `ecw`, `geotiff`, `jpeg`, `jpeg2000` | `rasters` | `.ecw`, `.tif`, `.tiff`, `.geotiff`, `.jp2`, `.jpg`, `.jpeg` |
 | `dgn`                         | `DXF`          | `.dxf`, `.dwg`, `.dgn`      |
 | `file_geodatabase_esri`       | `Esri FileGDB` | `.gdb` folders              |
 | `file_geodatabase_geopackage` | `GeoPackage`   | `.gpkg`                     |
 | `file_geodatabase_spatialite` | `Spatialite`   | `.sqlite`                   |
 
 Rasters go together: one raster format given to `--formats` analyzes all of them. Same for the CAD files with `dgn`.
+
+A JPEG file is listed only when georeferenced, by a world file (`.jgw`, `.jpgw`, `.jpegw` or `.wld`) or a `.aux.xml` next to it: the others are most likely photos.
 
 A format whose GDAL driver is missing from the installed GDAL (ECW and Geoconcept are not in every build) is disabled.
 
