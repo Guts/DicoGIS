@@ -10,9 +10,9 @@
 
 ----
 
-```{figure} ./static/img/DicoGIS_CLI_GUI.png
+```{figure} ./static/img/dicogis_gui_files.png
 :align: center
-_DicoGIS CLI and GUI side by side_
+_DicoGIS GUI_
 ```
 
 ## What is it?

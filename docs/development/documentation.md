@@ -42,6 +42,27 @@ Some pages are generated from the code when the build starts (`builder-inited` e
 
 A column of the workbook or a field of the ISO 19139 records added without its description in `docs/reference_tables.py` makes the build fail.
 
+## Screenshots
+
+The screenshots of the GUI (`docs/static/img/dicogis_gui_*.png`) are taken by `docs/screenshots.py`, offscreen, on the [QGIS training data](https://github.com/qgis/QGIS-Training-Data) of the test fixtures (see [tests](./tests.md)). It runs in the GDAL container image, from the last commit, so that the paths and the user name shown are neutral:
+
+```sh
+docker run --rm \
+    -v "$(pwd)":/src:ro \
+    -v "$(pwd)/tests/fixtures/qgisdata":/data/qgis_training_data:ro \
+    -v "$(pwd)/docs/static/img":/out \
+    -e DICOGIS_SCREENSHOTS_OUTPUT=/out \
+    -e PGSERVICEFILE=/work/tests/fixtures/database/pg_service.conf \
+    ghcr.io/osgeo/gdal:ubuntu-small-3.11.0 bash -c '
+        apt-get update && apt-get install -y --no-install-recommends git python3-venv \
+            libfontconfig1 libfreetype6 libgl1 libegl1 libxkbcommon0 libdbus-1-3 libglib2.0-0t64 fonts-dejavu-core
+        git config --global --add safe.directory "*"
+        git clone -q /src /work && cd /work
+        python3 -m venv --system-site-packages /opt/venv && /opt/venv/bin/pip install .[gui]
+        /opt/venv/bin/python docs/screenshots.py
+        chown --reference=/out /out/dicogis_gui_*.png'
+```
+
 ## Writing
 
 - English only
