@@ -75,7 +75,7 @@ def test_format_unsupported_by_gdal_disables_its_checkbox(qtbot):
 
 
 def test_raster_checkbox_disabled_when_no_raster_driver_available(qtbot):
-    """cbx_rast covers ecw/geotiff/jpeg at once: it is only disabled when
+    """cbx_rast covers every raster format at once: it is only disabled when
     none of them is supported."""
     with patch(
         "dicogis.ui.wdg_tab_files.is_format_supported_by_gdal", return_value=False
@@ -105,7 +105,7 @@ def test_checkbox_to_format_mapping_matches_raster_formats_constant():
     """Sanity check: RASTER_FORMATS lists exactly the FormatsRaster member
     names, kept separate from CHECKBOX_TO_FORMAT since cbx_rast has no
     single format of its own."""
-    assert set(RASTER_FORMATS) == {"ecw", "geotiff", "jpeg"}
+    assert set(RASTER_FORMATS) == {"ecw", "geotiff", "jpeg", "jpeg2000"}
     assert "cbx_rast" not in CHECKBOX_TO_FORMAT
 
 

@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 # companion-file validation needed, unlike shapefiles/MapInfo TAB). Adding a
 # new such format only means adding an entry here and to the `buckets` dict
 # built alongside every _PartialListing. FormatsRaster.has_value() is checked
-# as a fallback for any extension not listed here (currently .ecw, .jpeg).
+# as a fallback for any extension not listed here (currently .ecw, .jp2).
 EXTENSION_TO_BUCKET: dict[str, str] = {
     ".kml": "kml",
     ".kmz": "kml",
@@ -51,6 +51,10 @@ EXTENSION_TO_BUCKET: dict[str, str] = {
     ".gpkg": "geopackage",
     ".sqlite": "spatialite",
 }
+
+# JPEG is the format of the photos too: such a file is listed only when
+# georeferenced, by a world file or a GDAL .aux.xml next to it
+JPEG_EXTENSIONS: tuple[str, ...] = (".jpg", ".jpeg")
 
 
 # #############################################################################
@@ -130,6 +134,29 @@ def check_usable_pg_services(requested_pg_services: list[str]) -> list[str] | No
     return out_pg_srv_list
 
 
+def _is_georeferenced_jpeg(filename_lower: str, files_lower: set[str]) -> bool:
+    """Tell if a JPEG file is georeferenced: by a world file, named as GDAL looks
+    for it (.jgw, .jpgw or .jpegw, .wld), or by a GDAL .aux.xml.
+
+    Args:
+        filename_lower: lowercased name of the JPEG file
+        files_lower: lowercased names of the files of its folder
+
+    Returns:
+        True if one of these files is next to it
+    """
+    stem, extension = path.splitext(filename_lower)  # noqa: PTH122
+    return any(
+        companion in files_lower
+        for companion in (
+            f"{stem}.jgw",
+            f"{stem}{extension}w",
+            f"{stem}.wld",
+            f"{filename_lower}.aux.xml",
+        )
+    )
+
+
 def _process_one_walk_level(
     root: str,
     dirs: list[str],
@@ -197,6 +224,9 @@ def _process_one_walk_level(
             result.tab.append(full_path)
         elif bucket_key := EXTENSION_TO_BUCKET.get(f_ext_lower):
             buckets[bucket_key].append(full_path)
+        elif f_ext_lower in JPEG_EXTENSIONS:
+            if _is_georeferenced_jpeg(f.lower(), files_lower):
+                result.raster.append(full_path)
         elif FormatsRaster.has_value(f_ext_lower):
             """listing compatible rasters"""
             result.raster.append(full_path)

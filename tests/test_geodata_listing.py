@@ -515,15 +515,47 @@ class TestFindGeodataFiles(unittest.TestCase):
         self.assertIn(str(tiff), result["raster"])
 
     def test_other_formatsraster_extensions_are_detected(self):
-        """.ecw and .jpeg, declared in the FormatsRaster enum, are bucketed
-        as raster through the generic FormatsRaster.has_value() fallback."""
+        """.ecw and .jp2, declared in the FormatsRaster enum, are bucketed
+        as raster through the generic FormatsRaster.has_value() fallback.
+
+        Regression: .jp2 (JPEG 2000) was dropped when the listing moved out of
+        the GUI."""
         ecw = self._touch("ortho.ecw")
-        jpeg = self._touch("ortho.jpeg")
+        jp2 = self._touch("ortho.jp2")
 
         result = _find_geodata_files(self.start_folder)
 
-        self.assertEqual(set(result["raster"]), {str(ecw), str(jpeg)})
+        self.assertEqual(set(result["raster"]), {str(ecw), str(jp2)})
         self.assertEqual(result["geotiff"], [])
+
+    def test_georeferenced_jpeg_are_detected(self):
+        """A JPEG is listed with a world file (named as GDAL looks for it, case
+        insensitive) or a GDAL .aux.xml next to it."""
+        listed = []
+        for jpeg_name, companion_name in (
+            ("a.jpg", "a.jgw"),
+            ("b.jpg", "b.jpgw"),
+            ("c.jpeg", "c.jpegw"),
+            ("d.jpeg", "d.wld"),
+            ("e.JPG", "e.JGW"),
+            ("f.jpg", "f.jpg.aux.xml"),
+        ):
+            listed.append(str(self._touch(jpeg_name)))
+            self._touch(companion_name)
+
+        result = _find_geodata_files(self.start_folder)
+
+        self.assertEqual(set(result["raster"]), set(listed))
+
+    def test_jpeg_without_georeferencing_is_ignored(self):
+        """A JPEG alone is most likely a photo."""
+        self._touch("holidays.jpg")
+        self._touch("scan.jpeg")
+        self._touch("scan.txt")
+
+        result = _find_geodata_files(self.start_folder)
+
+        self.assertEqual(result["raster"], [])
 
 
 # ############################################################################
