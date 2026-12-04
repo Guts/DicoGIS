@@ -2,8 +2,7 @@
 
 """
 Name:         PgServicesWidget
-Purpose:      Editor of the PostgreSQL connection services (pg_service.conf), from
-              pgserviceparser.
+Purpose:      Editor of the PostgreSQL services (pg_service.conf), from pgserviceparser.
 
 Imported by uic when loading dlg_pg_services.ui only: importing pgserviceparser.gui
 imports qgis.PyQt as soon as the QGIS bindings are importable, which

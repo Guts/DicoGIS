@@ -3,8 +3,7 @@
 
 """
 Name:         PgServicesDialog
-Purpose:      Dialog editing the PostgreSQL connection services (pg_service.conf),
-              with the editor of pgserviceparser.
+Purpose:      Dialog editing pg_service.conf with the editor of pgserviceparser.
 
 Author:       Julien Moura (@geojulien)
 """
