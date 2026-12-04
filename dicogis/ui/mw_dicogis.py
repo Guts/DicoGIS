@@ -27,6 +27,7 @@ from sys import platform as opersys
 from dicogis import __about__
 from dicogis.constants import (
     AvailableLocales,
+    GeonetworkUpdateModes,
     JsonFlavors,
     OutputFormats,
     PublishTargets,
@@ -594,7 +595,11 @@ class DicoGIS(QMainWindow):
         # uData publication has its own dedicated pipeline: no output serializer,
         # no geodata listing, no PostGIS connection needed.
         if self.typo == 3:
-            logger.info("PROCESS LAUNCHED: uData publication")
+            if not self._confirm_publication():
+                logger.info("Publication canceled by the user before it started.")
+                self._enable_processing_controls()
+                return
+            logger.info("PROCESS LAUNCHED: publication")
             self.process_publish()
             return
 
@@ -937,6 +942,71 @@ class DicoGIS(QMainWindow):
             udata_organization_id=tab.get_udata_organization_id(),
             verbose=True,
         )
+
+    def _confirm_publication(self) -> bool:
+        """Recap what's about to be sent to the catalog and ask to go on: what a
+        catalog receives can't be undone from DicoGIS.
+
+        The default button is Cancel when records already published may be
+        overwritten or made visible to everyone.
+
+        Returns:
+            True if the user confirmed the publication
+        """
+        tab = self.wdg_tab_publish
+        input_folder = Path(tab.get_input_folder())
+        risky = False
+        if tab.get_publish_target() == PublishTargets.geonetwork:
+            catalog_name, catalog_url = "GeoNetwork", tab.get_geonetwork_url_base()
+            files_count = len(list(input_folder.glob("*.xml")))
+            details = [
+                self.tr("Catalog: {url}").format(url=catalog_url),
+                self.tr("Metadata folder: {folder}").format(folder=input_folder),
+            ]
+            if tab.get_geonetwork_update_mode() == GeonetworkUpdateModes.overwrite:
+                risky = True
+                details.append(
+                    self.tr("Records already in the catalog will be overwritten.")
+                )
+            else:
+                details.append(
+                    self.tr(
+                        "Records already in the catalog: only their empty fields "
+                        "will be filled."
+                    )
+                )
+            if tab.cbx_geonetwork_publish_to_all.isChecked():
+                risky = True
+                details.append(self.tr("Records will be visible to everyone."))
+        else:
+            catalog_name, catalog_url = "uData", tab.get_udata_api_url_base()
+            files_count = len(list(input_folder.glob("*.json")))
+            details = [
+                self.tr("Catalog: {url}").format(url=catalog_url),
+                self.tr("Metadata folder: {folder}").format(folder=input_folder),
+            ]
+
+        confirmation = QMessageBox(self)
+        confirmation.setWindowTitle(self.tr("Confirm the publication"))
+        confirmation.setIcon(
+            QMessageBox.Icon.Warning if risky else QMessageBox.Icon.Question
+        )
+        confirmation.setText(
+            self.tr("Publish {count} metadata files to {catalog}?").format(
+                count=files_count, catalog=catalog_name
+            )
+        )
+        confirmation.setInformativeText("\n".join(details))
+        # a button of its own rather than a renamed Yes: QMessageBox gives back their
+        # default text to its standard buttons when the language changes
+        publish_button = confirmation.addButton(
+            self.tr("Publish"), QMessageBox.ButtonRole.AcceptRole
+        )
+        cancel_button = confirmation.addButton(QMessageBox.StandardButton.Cancel)
+        confirmation.setDefaultButton(cancel_button if risky else publish_button)
+        confirmation.setEscapeButton(cancel_button)
+        confirmation.exec()
+        return confirmation.clickedButton() is publish_button
 
     def process_publish(self) -> None:
         """Launch the publication in the background: in a QgsTask inside QGIS, the way
