@@ -91,6 +91,16 @@ def test_main_window_leaves_the_texts_of_qt_to_qgis(qtbot, monkeypatch):
         window.retranslate_ui()
 
 
+def test_main_window_does_not_touch_the_user_settings(qtbot, isolated_user_settings):
+    """Guard of the conftest fixture: the window reads and writes the options.ini
+    of the test, never the one of the machine running it."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert Path(window.settings.confile) == isolated_user_settings.resolve()
+    assert window.settings.first_use
+
+
 def test_main_window_retranslate_ui_all_languages(qtbot):
     window = DicoGIS()
     qtbot.addWidget(window)
