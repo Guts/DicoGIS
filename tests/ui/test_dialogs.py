@@ -68,4 +68,4 @@ def test_settings_dialog_holds_the_open_output_option(qtbot, monkeypatch):
     qtbot.addWidget(dialog)
 
     assert dialog.wdg_settings.cbx_open_output.isChecked() is False
-    assert dialog.wdg_settings.get_export_options()["open_output"] is False
+    assert dialog.wdg_settings.get_settings()["open_output"] is False

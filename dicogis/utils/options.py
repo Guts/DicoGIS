@@ -85,24 +85,13 @@ class OptionsManager:
         # backward compatibility: older options.ini files predate the output format
         if output_format := self.config.get("basics", "output_format", fallback=""):
             parent.set_selected_output_format(output_format)
-        parent.wdg_settings.set_export_options(
+        # settings of the settings dialog: one key per setting in [basics], older
+        # options.ini files lacking the newer ones
+        parent.wdg_settings.set_settings(
             {
-                "export_prettify_size": self.config.get(
-                    "basics", "export_prettify_size"
-                ),
-                "export_raw_path": self.config.get("basics", "export_raw_path"),
-                "quick_fail": self.config.get("basics", "quick_fail"),
-                "notification_sound": self.config.get("basics", "notification_sound"),
-                "open_output": self.config.get(
-                    "basics", "open_output", fallback="False"
-                ),
-                "debug": self.config.get("basics", "debug", fallback="False"),
-                "listing_parallel_scan": self.config.get(
-                    "basics", "listing_parallel_scan", fallback="False"
-                ),
-                "listing_max_workers": self.config.get(
-                    "basics", "listing_max_workers", fallback="0"
-                ),
+                key: self.config.get("basics", key)
+                for key in parent.wdg_settings.get_settings()
+                if self.config.has_option("basics", key)
             }
         )
 
@@ -194,37 +183,18 @@ class OptionsManager:
             "basics", "output_format", parent.get_selected_output_format().value
         )
 
-        export_options = parent.wdg_settings.get_export_options()
-        self.config.set(
-            "basics",
-            "export_prettify_size",
-            str(export_options["export_prettify_size"]),
-        )
-        self.config.set(
-            "basics", "export_raw_path", str(export_options["export_raw_path"])
-        )
-        self.config.set("basics", "quick_fail", str(export_options["quick_fail"]))
-        self.config.set(
-            "basics",
-            "notification_sound",
-            str(export_options["notification_sound"]),
-        )
-        self.config.set("basics", "open_output", str(export_options["open_output"]))
-        self.config.set("basics", "debug", str(export_options["debug"]))
-        self.config.set(
-            "basics",
-            "listing_parallel_scan",
-            str(export_options["listing_parallel_scan"]),
-        )
-        self.config.set(
-            "basics",
-            "listing_max_workers",
-            str(export_options["listing_max_workers"]),
-        )
+        # settings of the settings dialog, but the ones imposed by an environment
+        # variable: the value saved before stays for when the variable is unset
+        imposed_settings = parent.wdg_settings.imposed_settings()
+        for key, value in parent.wdg_settings.get_settings().items():
+            if key not in imposed_settings:
+                self.config.set("basics", key, str(value))
 
         # interface settings
-        ui_options = parent.wdg_settings.get_ui_options()
-        self.config.set("ui", "style", ui_options["style"])
+        if "style" not in imposed_settings:
+            self.config.set(
+                "ui", "style", parent.wdg_settings.get_ui_options()["style"]
+            )
 
         # uData publication settings (the API key is never persisted, for security)
         publish_options = parent.wdg_tab_publish.get_publish_options()

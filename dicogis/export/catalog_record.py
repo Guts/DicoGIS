@@ -91,6 +91,9 @@ class CatalogRecordSettings:
         cls,
         language: str | tuple | None = None,
         include_original_path: bool | None = None,
+        contact_organisation: str | None = None,
+        contact_email: str | None = None,
+        topic_category: str | None = None,
     ) -> CatalogRecordSettings:
         """Build the settings, from the environment for what isn't given.
 
@@ -98,9 +101,15 @@ class CatalogRecordSettings:
             language: language in any form `normalize_language_code()` understands
             include_original_path: publish the location of the dataset. Defaults to
                 the DICOGIS_ISO_INCLUDE_ORIGINAL_PATH environment variable.
+            contact_organisation: organisation to contact. Defaults to the
+                DICOGIS_ISO_CONTACT_ORGANISATION environment variable.
+            contact_email: email address to contact. Defaults to the
+                DICOGIS_ISO_CONTACT_EMAIL environment variable.
+            topic_category: ISO topic category of the datasets. Defaults to the
+                DICOGIS_ISO_TOPIC_CATEGORY environment variable.
 
         Raises:
-            ValueError: if DICOGIS_ISO_TOPIC_CATEGORY isn't an ISO topic category
+            ValueError: if the topic category isn't an ISO topic category
 
         Returns:
             settings
@@ -111,9 +120,13 @@ class CatalogRecordSettings:
             )
         return cls(
             language=ISO_639_2_LANGUAGES[normalize_language_code(language)],
-            contact_organisation=getenv("DICOGIS_ISO_CONTACT_ORGANISATION") or None,
-            contact_email=getenv("DICOGIS_ISO_CONTACT_EMAIL") or None,
-            topic_category=getenv("DICOGIS_ISO_TOPIC_CATEGORY", "").strip() or None,
+            contact_organisation=contact_organisation
+            or getenv("DICOGIS_ISO_CONTACT_ORGANISATION")
+            or None,
+            contact_email=contact_email or getenv("DICOGIS_ISO_CONTACT_EMAIL") or None,
+            topic_category=topic_category
+            or getenv("DICOGIS_ISO_TOPIC_CATEGORY", "").strip()
+            or None,
             include_original_path=include_original_path,
         )
 

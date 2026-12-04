@@ -166,3 +166,30 @@ def test_options_manager_first_use(tmp_path):
     settings = OptionsManager(str(ini_path))
     assert settings.first_use == 1
     assert Path(settings.confile) == ini_path
+
+
+def test_environment_variable_wins_over_options_ini(qtbot, tmp_path, monkeypatch):
+    """Regression: options.ini overrode the environment variables after the first
+    launch, so a variable set for every user only applied once. An imposed setting
+    isn't saved either: options.ini keeps its own value for when the variable goes.
+    """
+    ini_path = tmp_path / "options.ini"
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.settings = OptionsManager(str(ini_path))
+    window.wdg_settings.cbx_quick_fail.setChecked(False)
+    window.wdg_settings.lne_iso_contact_email.setText("saved@example.org")
+    window.settings.save_settings(window)
+
+    monkeypatch.setenv("DICOGIS_QUICK_FAIL", "true")
+    other_window = DicoGIS()
+    qtbot.addWidget(other_window)
+    other_window.settings = OptionsManager(str(ini_path))
+    other_window.settings.load_settings(other_window)
+
+    assert other_window.wdg_settings.cbx_quick_fail.isChecked() is True
+    assert other_window.wdg_settings.get_settings()["iso_contact_email"] == (
+        "saved@example.org"
+    )
+    other_window.settings.save_settings(other_window)
+    assert "quick_fail = False" in ini_path.read_text(encoding="UTF-8")

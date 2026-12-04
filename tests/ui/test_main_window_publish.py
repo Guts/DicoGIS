@@ -334,6 +334,15 @@ def test_publication_of_the_selected_catalog(window):
     assert window._prepare_publication().func is udata.publish_metadata_folder
 
 
+def test_publication_takes_the_timeout_of_the_settings(window):
+    _fill_geonetwork(window)
+    window.wdg_settings.sbx_publish_timeout.setValue(90)
+
+    assert window._prepare_publication().keywords["timeout"] == 90.0
+    window.wdg_tab_publish.set_publish_target("udata")
+    assert window._prepare_publication().keywords["timeout"] == 90.0
+
+
 def test_outside_qgis_it_runs_in_a_thread(window, monkeypatch, qtbot):
     _fill_geonetwork(window)
     received = {}

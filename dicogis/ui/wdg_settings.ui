@@ -6,86 +6,105 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>293</width>
-    <height>411</height>
+    <width>520</width>
+    <height>760</height>
    </rect>
   </property>
   <property name="locale">
    <locale language="English" country="UnitedStates"/>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
+  <layout class="QVBoxLayout" name="settings_layout">
    <item>
-    <widget class="QGroupBox" name="grp_interface">
+    <widget class="QGroupBox" name="grp_application">
      <property name="title">
-      <string>Interface</string>
+      <string>Application</string>
      </property>
-     <layout class="QFormLayout" name="interface_layout">
+     <layout class="QFormLayout" name="application_layout">
+      <property name="rowWrapPolicy">
+       <enum>QFormLayout::WrapLongRows</enum>
+      </property>
       <item row="0" column="0">
        <widget class="QLabel" name="lbl_ui_style">
-        <property name="buddy">
-         <cstring>cbb_ui_style</cstring>
-        </property>
         <property name="text">
          <string>Interface style:</string>
+        </property>
+        <property name="buddy">
+         <cstring>cbb_ui_style</cstring>
         </property>
        </widget>
       </item>
       <item row="0" column="1">
        <widget class="QComboBox" name="cbb_ui_style"/>
       </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_end_process_notification_sound">
+        <property name="text">
+         <string>Notification sound at the end of a run</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_debug">
+        <property name="text">
+         <string>Verbose (debug) logging</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
    <item>
-    <widget class="QToolButton" name="btn_toggle_export">
-     <property name="text">
-      <string>Export</string>
+    <widget class="QGroupBox" name="grp_analysis">
+     <property name="title">
+      <string>Analysis</string>
      </property>
-     <property name="checkable">
-      <bool>true</bool>
-     </property>
-     <property name="checked">
-      <bool>true</bool>
-     </property>
-     <property name="toolButtonStyle">
-      <enum>Qt::ToolButtonTextBesideIcon</enum>
-     </property>
-     <property name="arrowType">
-      <enum>Qt::DownArrow</enum>
-     </property>
+     <layout class="QFormLayout" name="analysis_layout">
+      <property name="rowWrapPolicy">
+       <enum>QFormLayout::WrapLongRows</enum>
+      </property>
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_quick_fail">
+        <property name="text">
+         <string>Stop at the first error</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_parallel_scan">
+        <property name="text">
+         <string>Parallelize folder scan</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="lbl_max_workers">
+        <property name="text">
+         <string>Parallel workers:</string>
+        </property>
+        <property name="buddy">
+         <cstring>sbx_max_workers</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QSpinBox" name="sbx_max_workers">
+        <property name="specialValueText">
+         <string>Auto</string>
+        </property>
+        <property name="maximum">
+         <number>64</number>
+        </property>
+       </widget>
+      </item>
+     </layout>
     </widget>
    </item>
    <item>
-    <widget class="QFrame" name="frm_export">
+    <widget class="QGroupBox" name="grp_export">
+     <property name="title">
+      <string>Output</string>
+     </property>
      <layout class="QVBoxLayout" name="export_layout">
-      <item>
-       <widget class="QCheckBox" name="cbx_export_size_prettify">
-        <property name="text">
-         <string>Export: prettify files size</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="cbx_export_raw_path">
-        <property name="text">
-         <string>Export: raw path</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="cbx_quick_fail">
-        <property name="text">
-         <string>Quick fail</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="cbx_end_process_notification_sound">
-        <property name="text">
-         <string>Play a notification sound when processing has finished.</string>
-        </property>
-       </widget>
-      </item>
       <item>
        <widget class="QCheckBox" name="cbx_open_output">
         <property name="text">
@@ -94,77 +113,140 @@
        </widget>
       </item>
       <item>
-       <widget class="QCheckBox" name="cbx_debug">
+       <widget class="QCheckBox" name="cbx_export_size_prettify">
         <property name="text">
-         <string>Enable verbose (debug) logging</string>
+         <string>Readable file sizes (KB, MB, GB)</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QCheckBox" name="cbx_parallel_scan">
+       <widget class="QCheckBox" name="cbx_export_raw_path">
         <property name="text">
-         <string>Parallelize folder scan</string>
+         <string>Paths as plain text rather than links (Excel)</string>
         </property>
        </widget>
-      </item>
-      <item>
-       <layout class="QHBoxLayout" name="max_workers_layout">
-        <item>
-         <widget class="QLabel" name="lbl_max_workers">
-          <property name="buddy">
-           <cstring>sbx_max_workers</cstring>
-          </property>
-          <property name="text">
-           <string>Parallel scan: max workers (0 = auto)</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QSpinBox" name="sbx_max_workers">
-          <property name="specialValueText">
-           <string>Auto</string>
-          </property>
-          <property name="maximum">
-           <number>64</number>
-          </property>
-         </widget>
-        </item>
-       </layout>
       </item>
      </layout>
     </widget>
    </item>
    <item>
-    <widget class="QToolButton" name="btn_toggle_env_vars">
-     <property name="text">
-      <string>Environment variables</string>
+    <widget class="QGroupBox" name="grp_iso19139">
+     <property name="title">
+      <string>ISO 19139 records</string>
      </property>
-     <property name="checkable">
-      <bool>true</bool>
-     </property>
-     <property name="toolButtonStyle">
-      <enum>Qt::ToolButtonTextBesideIcon</enum>
-     </property>
-     <property name="arrowType">
-      <enum>Qt::RightArrow</enum>
-     </property>
+     <layout class="QFormLayout" name="iso19139_layout">
+      <property name="rowWrapPolicy">
+       <enum>QFormLayout::WrapLongRows</enum>
+      </property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="lbl_iso_contact_email">
+        <property name="text">
+         <string>Contact email:</string>
+        </property>
+        <property name="buddy">
+         <cstring>lne_iso_contact_email</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="lne_iso_contact_email"/>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="lbl_iso_contact_organisation">
+        <property name="text">
+         <string>Contact organisation:</string>
+        </property>
+        <property name="buddy">
+         <cstring>lne_iso_contact_organisation</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="lne_iso_contact_organisation"/>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="lbl_iso_topic_category">
+        <property name="text">
+         <string>Topic category:</string>
+        </property>
+        <property name="buddy">
+         <cstring>cbb_iso_topic_category</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QComboBox" name="cbb_iso_topic_category"/>
+      </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_iso_include_original_path">
+        <property name="text">
+         <string>Include the original location of the datasets</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
     </widget>
    </item>
    <item>
-    <widget class="QFrame" name="frm_env_vars">
-     <property name="visible">
-      <bool>false</bool>
+    <widget class="QGroupBox" name="grp_publication">
+     <property name="title">
+      <string>Publication</string>
+     </property>
+     <layout class="QFormLayout" name="publication_layout">
+      <property name="rowWrapPolicy">
+       <enum>QFormLayout::WrapLongRows</enum>
+      </property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="lbl_publish_timeout">
+        <property name="text">
+         <string>Network timeout:</string>
+        </property>
+        <property name="buddy">
+         <cstring>sbx_publish_timeout</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QSpinBox" name="sbx_publish_timeout">
+        <property name="suffix">
+         <string> s</string>
+        </property>
+        <property name="minimum">
+         <number>1</number>
+        </property>
+        <property name="maximum">
+         <number>3600</number>
+        </property>
+        <property name="value">
+         <number>30</number>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="grp_environment">
+     <property name="title">
+      <string>Environment variables</string>
      </property>
      <layout class="QVBoxLayout" name="env_vars_layout">
+      <item>
+       <widget class="QLabel" name="lbl_env_vars">
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="ScrollableTable" name="wdg_env_vars" native="true"/>
+      </item>
       <item>
        <widget class="QPushButton" name="btn_doc_env_vars">
         <property name="text">
          <string>See supported variables</string>
         </property>
        </widget>
-      </item>
-      <item>
-       <widget class="ScrollableTable" name="wdg_env_vars" native="true"/>
       </item>
      </layout>
     </widget>
@@ -177,7 +259,7 @@
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>
-       <height>40</height>
+       <height>10</height>
       </size>
      </property>
     </spacer>
@@ -192,38 +274,5 @@
   </customwidget>
  </customwidgets>
  <resources/>
- <connections>
-  <connection>
-   <sender>btn_toggle_export</sender>
-   <signal>toggled(bool)</signal>
-   <receiver>frm_export</receiver>
-   <slot>setVisible(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>20</x>
-     <y>20</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>20</x>
-     <y>20</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>btn_toggle_env_vars</sender>
-   <signal>toggled(bool)</signal>
-   <receiver>frm_env_vars</receiver>
-   <slot>setVisible(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>20</x>
-     <y>20</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>20</x>
-     <y>20</y>
-    </hint>
-   </hints>
-  </connection>
- </connections>
+ <connections/>
 </ui>

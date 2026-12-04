@@ -33,6 +33,7 @@ from dicogis.constants import (
     PublishTargets,
 )
 from dicogis.export.base_serializer import MetadatasetSerializerBase
+from dicogis.export.catalog_record import CatalogRecordSettings
 from dicogis.export.output_path import (
     determine_output_path,
     match_output_path_to_format,
@@ -813,10 +814,26 @@ class DicoGIS(QMainWindow):
             ),
             opt_prettify_size=self.wdg_settings.cbx_export_size_prettify.isChecked(),
             opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
-            language=self.get_selected_language(),
+            catalog_record_settings=self._catalog_record_settings(),
         )
         self.set_status_message(
             self.tr("Output: {path}").format(path=self.serializer.output_path)
+        )
+
+    def _catalog_record_settings(self) -> CatalogRecordSettings:
+        """Settings of the ISO 19139 records, from the settings dialog: a field left
+        empty there falls back to its environment variable, like the command line.
+
+        Returns:
+            settings of the catalog records
+        """
+        settings = self.wdg_settings.get_settings()
+        return CatalogRecordSettings.from_environment(
+            language=self.get_selected_language(),
+            include_original_path=settings["iso_include_original_path"],
+            contact_organisation=settings["iso_contact_organisation"] or None,
+            contact_email=settings["iso_contact_email"] or None,
+            topic_category=settings["iso_topic_category"] or None,
         )
 
     def _enable_processing_controls(self) -> None:
@@ -1112,6 +1129,7 @@ class DicoGIS(QMainWindow):
                 update_mode=tab.get_geonetwork_update_mode(),
                 publish_to_all=tab.cbx_geonetwork_publish_to_all.isChecked(),
                 reject_if_invalid=tab.cbx_geonetwork_reject_if_invalid.isChecked(),
+                timeout=self.wdg_settings.get_publish_timeout(),
             )
         return partial(
             udata.publish_metadata_folder,
@@ -1120,6 +1138,7 @@ class DicoGIS(QMainWindow):
             udata_api_url_base=tab.get_udata_api_url_base(),
             udata_api_version=tab.get_udata_api_version(),
             udata_organization_id=tab.get_udata_organization_id(),
+            timeout=self.wdg_settings.get_publish_timeout(),
             verbose=True,
         )
 

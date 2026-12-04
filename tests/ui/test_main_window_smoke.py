@@ -421,6 +421,29 @@ def test_main_window_settings_dialog_cancel_restores_the_settings(qtbot, monkeyp
     assert saved == [window]
 
 
+def test_main_window_iso_records_take_the_settings(qtbot, tmp_path, monkeypatch):
+    """The ISO 19139 records get the contact and the topic category of the settings
+    dialog; a field left empty falls back to its environment variable."""
+    monkeypatch.setenv("DICOGIS_ISO_CONTACT_ORGANISATION", "From the environment")
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    settings = window.wdg_settings
+    settings.lne_iso_contact_email.setText("sig@example.org")
+    settings.cbb_iso_topic_category.setCurrentIndex(
+        settings.cbb_iso_topic_category.findData("planningCadastre")
+    )
+    settings.cbx_iso_include_original_path.setChecked(True)
+    window.set_selected_output_format("iso19139")
+
+    window._build_serializer(tmp_path / "records")
+
+    record_settings = window.serializer.settings
+    assert record_settings.contact_email == "sig@example.org"
+    assert record_settings.contact_organisation == "From the environment"
+    assert record_settings.topic_category == "planningCadastre"
+    assert record_settings.include_original_path is True
+
+
 def test_main_window_folder_selected_sets_default_output_name(qtbot):
     window = DicoGIS()
     qtbot.addWidget(window)

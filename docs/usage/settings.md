@@ -2,11 +2,13 @@
 
 ## Options file
 
-The GUI saves its choices in `options.ini`, at each launch and when closing, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
+The GUI saves its choices in `options.ini`, at each run and when the settings are validated, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
 
 ## Using environment variables
 
-Some options and arguments can be set with environment variables. When a GUI widget exists for one of them (`Settings` and `Publish` tabs), the environment variable only sets its initial value: the widget can override it, and the choice persists across runs in `options.ini`.
+Some options and arguments can be set with environment variables.
+
+In the GUI, a variable set for a setting of `File > Settings…` imposes it, over `options.ini`: the field shows its value, locked, and says which variable sets it. The value isn't saved: `options.ini` keeps its own for when the variable is unset. For the `Publish` tab and the output format, the variable only sets the initial value: the widget can override it, and the choice persists across runs in `options.ini`.
 
 ### Shared (CLI and GUI)
 
@@ -18,6 +20,7 @@ Some options and arguments can be set with environment variables. When a GUI wid
 | `DICOGIS_EXPORT_SIZE_PRETTIFY`      | `--opt-prettify-size` / `--no-opt-prettify-size` | `false`       |
 | `DICOGIS_LISTING_MAX_WORKERS`       | `--listing-max-workers`                          | unset (auto, based on CPU count) |
 | `DICOGIS_LISTING_PARALLEL_SCAN`     | `--opt-parallel-scan` / `--no-opt-parallel-scan` | `false`       |
+| `DICOGIS_OPEN_OUTPUT`               | `--opt-open-output` / `--no-opt-open-output`     | `true` (CLI), `false` (GUI, which has an `Open` button) |
 | `DICOGIS_OUTPUT_FORMAT`             | `--output-format` (`excel`, `json`, `udata` or `iso19139`) | `excel` |
 | `DICOGIS_QUICK_FAIL`                | `--opt-quick-fail`                               | `false`       |
 
@@ -38,7 +41,7 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 
 | Variable name      | Description                                                               | Default value |
 | :----------------- | :------------------------------------------------------------------------ | :-----------: |
-| `DICOGIS_UI_STYLE` | UI style. Can be any Qt style available on the running platform (e.g. `Fusion`, `Windows`) | unset (uses the Qt platform default) |
+| `DICOGIS_UI_STYLE` | UI style, imposed like the other settings. Can be any Qt style available on the running platform (e.g. `Fusion`, `Windows`) | unset (uses the Qt platform default) |
 | `DICOGIS_QT_API` | Qt binding used by the GUI: `auto` uses `qgis.PyQt` when running inside QGIS and PyQt6 otherwise, `qgis` or `pyqt6` force one. Only useful for development and troubleshooting. | `auto` |
 
 ### CLI only: `inventory` subcommand
@@ -47,14 +50,13 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | :---------------------------------- | :----------------------------------------------: | :----------------: |
 | `DICOGIS_DEFAULT_LANGUAGE`          | `--language` (`en`, `fr` or `es`)                | `None` (current locale) |
 | `DICOGIS_FORMATS_LIST`              | `--formats`                                      | every supported format, see [Inventory of files](./inventory_files.md#formats) |
-| `DICOGIS_OPEN_OUTPUT`               | `--opt-open-output` / `--no-opt-open-output`     | `true`             |
 | `DICOGIS_OUTPUT_FILEPATH`           | `--output-path`                                  | `None`             |
 | `DICOGIS_POSTGRES_SERVICES`         | `--pg-services`                                  | `None`             |
 | `DICOGIS_START_FOLDER`              | `--input-folder`                                 | `None`             |
 
 ### ISO 19139 export
 
-The first three are read by the CLI and the GUI, the last one is also an option of the `inventory` subcommand. The contact is the one of the metadata (`gmd:contact`) and of the datasets (`gmd:pointOfContact`): without it, `gmd:contact` only holds its role, the datasets get no point of contact and a warning is logged.
+The last one is also an option of the `inventory` subcommand. In the GUI, they are the `ISO 19139 records` settings, which the variables impose; a field left empty there falls back to its variable. The contact is the one of the metadata (`gmd:contact`) and of the datasets (`gmd:pointOfContact`): without it, `gmd:contact` only holds its role, the datasets get no point of contact and a warning is logged.
 
 The topic category is a value of the ISO 19139 `MD_TopicCategoryCode` enumeration (`environment`, `planningCadastre`, `transportation`...), the same for every record: ISO 19115 requires one for a dataset, and DicoGIS can't tell it. Without it, a warning is logged and catalogs checking it, like GeoNetwork, refuse the records when asked to reject the invalid ones. An unknown value stops the export, since no record would be valid.
 
@@ -69,7 +71,7 @@ The location of the datasets stays out of the records unless asked for, since th
 
 ### Shared (CLI `publish` subcommand and GUI `Publish` tab)
 
-These set the initial value of their `Publish` tab widget, same as the "Shared" table above, except `DICOGIS_UDATA_API_KEY` and `DICOGIS_GEONETWORK_PASSWORD`: for security, the API key and the password typed into the GUI are never written to `options.ini`, so they must be re-entered (or re-exposed through the environment variable) on every run.
+These set the initial value of their `Publish` tab widget, except `DICOGIS_PUBLISH_TIMEOUT`, a setting of `File > Settings…` imposed like the ones above, and `DICOGIS_UDATA_API_KEY` and `DICOGIS_GEONETWORK_PASSWORD`: for security, the API key and the password typed into the GUI are never written to `options.ini`, so they must be re-entered (or re-exposed through the environment variable) on every run.
 
 | Variable name                    | Corresponding CLI argument    | Default value                    |
 | :------------------------------- | :---------------------------: | :------------------------------: |
