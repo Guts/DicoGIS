@@ -34,7 +34,7 @@ The `Help` menu opens the documentation (`F1`), the issue tracker and the applic
 
 ## Language
 
-The dropdown at the right of the menu bar switches the interface and the output between English, French and Spanish.
+The dropdown at the right of the menu bar switches the interface and the output between English, Français and Español.
 
 ## Settings and logs
 

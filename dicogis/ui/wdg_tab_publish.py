@@ -14,17 +14,22 @@
 
 # Standard library
 import logging
-from os import getenv
 from pathlib import Path
 
 # project
 from dicogis.constants import GeonetworkUpdateModes, PublishTargets
 from dicogis.publishing.report import PublishReport
+from dicogis.ui.imposed_settings import (
+    get_env_value,
+    mark_imposed,
+    set_widget_value,
+)
 from dicogis.ui.qt_compat import uic
-from dicogis.ui.qt_compat.QtWidgets import QFileDialog, QLineEdit, QWidget
+from dicogis.ui.qt_compat.QtCore import QRegularExpression
+from dicogis.ui.qt_compat.QtGui import QRegularExpressionValidator
+from dicogis.ui.qt_compat.QtWidgets import QCheckBox, QFileDialog, QWidget
 from dicogis.utils.check_path import check_path
 from dicogis.utils.qgis_runtime import qgis_application_is_running
-from dicogis.utils.str2bool import str2bool
 from dicogis.utils.utils import Utilities
 
 
@@ -33,6 +38,68 @@ from dicogis.utils.utils import Utilities
 # #################################
 
 logger = logging.getLogger(__name__)
+
+# publication setting (key of get_publish_options()) -> widget holding it, environment
+# variable giving it, default value. A variable set imposes its value, see
+# dicogis.ui.imposed_settings. The API key and the password are never saved.
+PUBLISH_SETTINGS: dict[str, tuple[str, str, str]] = {
+    "input_folder": ("lne_input_folder", "DICOGIS_PUBLISH_INPUT_FOLDER", ""),
+    "publish_target": (
+        "cbb_publish_target",
+        "DICOGIS_PUBLISH_TARGET",
+        PublishTargets.udata.value,
+    ),
+    "udata_api_url_base": (
+        "lne_udata_api_url_base",
+        "DICOGIS_UDATA_API_URL_BASE",
+        "https://demo.data.gouv.fr/api/",
+    ),
+    "udata_api_version": ("lne_udata_api_version", "DICOGIS_UDATA_API_VERSION", "1"),
+    "udata_api_key": ("lne_udata_api_key", "DICOGIS_UDATA_API_KEY", ""),
+    "udata_organization_id": (
+        "lne_udata_organization_id",
+        "DICOGIS_UDATA_ORGANIZATION_ID",
+        "",
+    ),
+    "geonetwork_url_base": (
+        "lne_geonetwork_url_base",
+        "DICOGIS_GEONETWORK_URL_BASE",
+        "",
+    ),
+    "geonetwork_portal": ("lne_geonetwork_portal", "DICOGIS_GEONETWORK_PORTAL", "srv"),
+    "geonetwork_username": (
+        "lne_geonetwork_username",
+        "DICOGIS_GEONETWORK_USERNAME",
+        "",
+    ),
+    "geonetwork_password": (
+        "lne_geonetwork_password",
+        "DICOGIS_GEONETWORK_PASSWORD",
+        "",
+    ),
+    "geonetwork_authcfg": ("lne_geonetwork_authcfg", "DICOGIS_GEONETWORK_AUTHCFG", ""),
+    "geonetwork_group": ("lne_geonetwork_group", "DICOGIS_GEONETWORK_GROUP", ""),
+    "geonetwork_categories": (
+        "lne_geonetwork_categories",
+        "DICOGIS_GEONETWORK_CATEGORIES",
+        "",
+    ),
+    "geonetwork_update_mode": (
+        "cbb_geonetwork_update_mode",
+        "DICOGIS_GEONETWORK_UPDATE_MODE",
+        GeonetworkUpdateModes.overwrite.value,
+    ),
+    "geonetwork_publish_to_all": (
+        "cbx_geonetwork_publish_to_all",
+        "DICOGIS_GEONETWORK_PUBLISH_TO_ALL",
+        "False",
+    ),
+    "geonetwork_reject_if_invalid": (
+        "cbx_geonetwork_reject_if_invalid",
+        "DICOGIS_GEONETWORK_REJECT_IF_INVALID",
+        "False",
+    ),
+}
 
 # ##############################################################################
 # ########## Classes ###############
@@ -63,7 +130,6 @@ class TabPublish(QWidget):
             self,
         )
 
-        self.lne_input_folder.setText(getenv("DICOGIS_PUBLISH_INPUT_FOLDER", ""))
         self.btn_browse_input_folder.clicked.connect(self.on_browse_input_folder)
 
         for target in PublishTargets:
@@ -72,51 +138,31 @@ class TabPublish(QWidget):
         self.cbb_publish_target.currentIndexChanged.connect(
             self.stk_publish_target.setCurrentIndex
         )
-        self.set_publish_target(
-            getenv("DICOGIS_PUBLISH_TARGET", PublishTargets.udata.value)
+        for update_mode in GeonetworkUpdateModes:
+            self.cbb_geonetwork_update_mode.addItem(
+                update_mode.value, update_mode.value
+            )
+        # GeoNetwork identifies a group by a number
+        self.lne_geonetwork_group.setValidator(
+            QRegularExpressionValidator(QRegularExpression(r"\d*"), self)
         )
 
-        self.lne_udata_api_url_base.setText(
-            getenv("DICOGIS_UDATA_API_URL_BASE", "https://demo.data.gouv.fr/api/")
-        )
-        self.lne_udata_api_version.setText(getenv("DICOGIS_UDATA_API_VERSION", "1"))
-        self.lne_udata_api_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.lne_udata_api_key.setText(getenv("DICOGIS_UDATA_API_KEY", ""))
-        self.lne_udata_organization_id.setText(
-            getenv("DICOGIS_UDATA_ORGANIZATION_ID", "")
-        )
+        # setting -> environment variable imposing it
+        self._imposed: dict[str, str] = {}
+        for key, (widget_name, env_var, default) in PUBLISH_SETTINGS.items():
+            if (env_value := get_env_value(env_var)) is not None:
+                self._imposed[key] = env_var
+                set_widget_value(getattr(self, widget_name), env_value)
+            else:
+                set_widget_value(getattr(self, widget_name), default)
+        self.stk_publish_target.setCurrentIndex(self.cbb_publish_target.currentIndex())
+        self.btn_browse_input_folder.setEnabled("input_folder" not in self._imposed)
 
         self._init_geonetwork_fields()
         self.retranslate_ui()
 
     def _init_geonetwork_fields(self) -> None:
-        """Fill the GeoNetwork fields with their values from the environment."""
-        self.lne_geonetwork_url_base.setText(getenv("DICOGIS_GEONETWORK_URL_BASE", ""))
-        self.lne_geonetwork_portal.setText(getenv("DICOGIS_GEONETWORK_PORTAL", "srv"))
-        self.lne_geonetwork_username.setText(getenv("DICOGIS_GEONETWORK_USERNAME", ""))
-        self.lne_geonetwork_password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.lne_geonetwork_password.setText(getenv("DICOGIS_GEONETWORK_PASSWORD", ""))
-        self.lne_geonetwork_authcfg.setText(getenv("DICOGIS_GEONETWORK_AUTHCFG", ""))
-        self.lne_geonetwork_group.setText(getenv("DICOGIS_GEONETWORK_GROUP", ""))
-        self.lne_geonetwork_categories.setText(
-            getenv("DICOGIS_GEONETWORK_CATEGORIES", "")
-        )
-        for update_mode in GeonetworkUpdateModes:
-            self.cbb_geonetwork_update_mode.addItem(
-                update_mode.value, update_mode.value
-            )
-        self._set_geonetwork_update_mode(
-            getenv(
-                "DICOGIS_GEONETWORK_UPDATE_MODE", GeonetworkUpdateModes.overwrite.value
-            )
-        )
-        self.cbx_geonetwork_publish_to_all.setChecked(
-            bool(str2bool(getenv("DICOGIS_GEONETWORK_PUBLISH_TO_ALL", "false")))
-        )
-        self.cbx_geonetwork_reject_if_invalid.setChecked(
-            bool(str2bool(getenv("DICOGIS_GEONETWORK_REJECT_IF_INVALID", "false")))
-        )
-
+        """Show the GeoNetwork fields that make sense where DicoGIS runs."""
         # an authentication configuration only exists within QGIS
         in_qgis = qgis_application_is_running()
         self.lbl_geonetwork_authcfg.setVisible(in_qgis)
@@ -196,6 +242,8 @@ class TabPublish(QWidget):
         Args:
             target: value of PublishTargets
         """
+        if "publish_target" in self._imposed:
+            return
         index = self.cbb_publish_target.findData(target.strip().lower())
         if index < 0:
             logger.warning(f"Unsupported publication target: '{target}'.")
@@ -208,8 +256,18 @@ class TabPublish(QWidget):
         return self.lne_input_folder.text()
 
     def set_input_folder(self, folder_path: str) -> None:
-        """Set the metadata folder path."""
+        """Set the metadata folder path, unless imposed by the environment."""
+        if "input_folder" in self._imposed:
+            return
         self.lne_input_folder.setText(folder_path)
+
+    def imposed_settings(self) -> frozenset[str]:
+        """Publication settings imposed by an environment variable: not to be saved.
+
+        Returns:
+            keys of the settings, as in get_publish_options()
+        """
+        return frozenset(self._imposed)
 
     def get_udata_api_key(self) -> str:
         """Return the currently entered uData API key."""
@@ -307,36 +365,24 @@ class TabPublish(QWidget):
         }
 
     def set_publish_options(self, values: dict) -> None:
-        """Apply publish options from a dict."""
-        if input_folder := values.get("input_folder"):
-            self.set_input_folder(input_folder)
-        if publish_target := values.get("publish_target"):
-            self.set_publish_target(publish_target)
-        if api_url_base := values.get("udata_api_url_base"):
-            self.lne_udata_api_url_base.setText(api_url_base)
-        if api_version := values.get("udata_api_version"):
-            self.lne_udata_api_version.setText(api_version)
-        if organization_id := values.get("udata_organization_id"):
-            self.lne_udata_organization_id.setText(organization_id)
+        """Apply publish options from options.ini. Empty values and the settings
+        imposed by an environment variable are left as they are.
 
-        for key, line_edit in (
-            ("geonetwork_url_base", self.lne_geonetwork_url_base),
-            ("geonetwork_portal", self.lne_geonetwork_portal),
-            ("geonetwork_username", self.lne_geonetwork_username),
-            ("geonetwork_authcfg", self.lne_geonetwork_authcfg),
-            ("geonetwork_group", self.lne_geonetwork_group),
-            ("geonetwork_categories", self.lne_geonetwork_categories),
-        ):
-            if value := values.get(key):
-                line_edit.setText(value)
-        if update_mode := values.get("geonetwork_update_mode"):
-            self._set_geonetwork_update_mode(update_mode)
-        for key, checkbox in (
-            ("geonetwork_publish_to_all", self.cbx_geonetwork_publish_to_all),
-            ("geonetwork_reject_if_invalid", self.cbx_geonetwork_reject_if_invalid),
-        ):
-            if key in values:
-                checkbox.setChecked(bool(str2bool(values[key])))
+        Args:
+            values: setting -> value, keys as in get_publish_options()
+        """
+        for key, value in values.items():
+            if key not in PUBLISH_SETTINGS or key in self._imposed:
+                continue
+            widget = getattr(self, PUBLISH_SETTINGS[key][0])
+            if key == "publish_target":
+                if value:
+                    self.set_publish_target(value)
+            elif key == "geonetwork_update_mode":
+                if value:
+                    self._set_geonetwork_update_mode(value)
+            elif isinstance(widget, QCheckBox) or value:
+                set_widget_value(widget, value)
 
     def retranslate_ui(self) -> None:
         """Update widgets texts for the currently active language."""
@@ -357,7 +403,7 @@ class TabPublish(QWidget):
         self.lbl_udata_api_version.setText(self.tr("API version:"))
         self.lbl_udata_api_key.setText(self.tr("API key:"))
         self.lbl_udata_organization_id.setText(self.tr("Organization ID (optional):"))
-        self.grp_geonetwork.setTitle(self.tr("GeoNetwork catalog"))
+        self.grp_geonetwork_connection.setTitle(self.tr("GeoNetwork connection"))
         self.lbl_geonetwork_url_base.setText(self.tr("URL:"))
         self.lne_geonetwork_url_base.setPlaceholderText(
             "https://catalogue.example/geonetwork"
@@ -366,13 +412,15 @@ class TabPublish(QWidget):
         self.lbl_geonetwork_username.setText(self.tr("Username:"))
         self.lbl_geonetwork_password.setText(self.tr("Password:"))
         self.lbl_geonetwork_authcfg.setText(self.tr("QGIS authentication ID:"))
+        self.grp_geonetwork_destination.setTitle(self.tr("Destination"))
         self.lbl_geonetwork_group.setText(self.tr("Group ID:"))
-        self.lbl_geonetwork_categories.setText(
-            self.tr("Category IDs (comma separated, optional):")
+        self.lne_geonetwork_group.setPlaceholderText(self.tr("number, e.g. 2"))
+        self.lbl_geonetwork_categories.setText(self.tr("Category IDs:"))
+        self.lne_geonetwork_categories.setPlaceholderText(
+            self.tr("optional, comma separated: 2, 5")
         )
-        self.lbl_geonetwork_update_mode.setText(
-            self.tr("Records already in the catalog:")
-        )
+        self.grp_geonetwork_records.setTitle(self.tr("Records"))
+        self.lbl_geonetwork_update_mode.setText(self.tr("Already in the catalog:"))
         self.cbb_geonetwork_update_mode.setItemText(
             self.cbb_geonetwork_update_mode.findData(
                 GeonetworkUpdateModes.overwrite.value
@@ -398,6 +446,25 @@ class TabPublish(QWidget):
                 self.tr("Detail"),
             ]
         )
+        self._mark_imposed_settings()
+
+    def _mark_imposed_settings(self) -> None:
+        """Lock the settings imposed by an environment variable and tell it in their
+        label."""
+        for key, env_var in self._imposed.items():
+            widget = getattr(self, PUBLISH_SETTINGS[key][0])
+            # field labels are named after their field (lbl_<x> for lne_<x>...),
+            # but the publication target's one
+            label_name = (
+                "lbl_publish_target"
+                if key == "publish_target"
+                else f"lbl_{widget.objectName().split('_', 1)[1]}"
+            )
+            mark_imposed(
+                widget,
+                None if isinstance(widget, QCheckBox) else getattr(self, label_name),
+                env_var,
+            )
 
 
 # #############################################################################
