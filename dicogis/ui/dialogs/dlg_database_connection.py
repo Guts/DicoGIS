@@ -77,12 +77,12 @@ class DatabaseConnectionDialog(QDialog):
     def retranslate_ui(self) -> None:
         """Update the dialog's texts for the currently active language."""
         self.setWindowTitle(self.tr("Add a new database connection"))
-        self.lbl_service_name.setText(self.tr("Service name:"))
-        self.lbl_host.setText(self.tr("Host: "))
-        self.lbl_port.setText(self.tr("Port: "))
-        self.lbl_db_name.setText(self.tr("Database: "))
-        self.lbl_user.setText(self.tr("User: "))
-        self.lbl_password.setText(self.tr("Password: "))
+        self.lbl_service_name.setText(self.tr("&Service name:"))
+        self.lbl_host.setText(self.tr("&Host: "))
+        self.lbl_port.setText(self.tr("&Port: "))
+        self.lbl_db_name.setText(self.tr("&Database: "))
+        self.lbl_user.setText(self.tr("&User: "))
+        self.lbl_password.setText(self.tr("Pass&word: "))
 
 
 # #############################################################################

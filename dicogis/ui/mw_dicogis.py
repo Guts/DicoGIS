@@ -18,6 +18,7 @@ Julien Moura (@geojulien)
 import getpass
 import locale
 import logging
+from enum import Enum
 from functools import partial
 from os import getenv
 from pathlib import Path
@@ -49,6 +50,7 @@ from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QMainWindow,
     QMessageBox,
+    QStyle,
     QWidget,
 )
 from dicogis.ui.workers import (
@@ -82,6 +84,15 @@ logger = logging.getLogger(__name__)
 # ##############################################################################
 # ############ Classes #############
 # ##################################
+
+
+class StatusLevel(Enum):
+    """Level of a status message, told by an icon and a text rather than a color:
+    a color alone is lost on colorblind users and on dark palettes."""
+
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
 
 
 class DicoGIS(QMainWindow):
@@ -249,8 +260,11 @@ class DicoGIS(QMainWindow):
         self.grp_progress.setTitle(self.tr("Progression"))
         self.btn_process.setText(self.tr("Go!"))
         self.btn_cancel.setText(self.tr("Cancel"))
-        self.lbl_outxl_filename.setText(self.tr("Name of output file: "))
-        self.lbl_output_format.setText(self.tr("Output format: "))
+        self.lbl_outxl_filename.setText(self.tr("&Name of output file: "))
+        self.lbl_output_format.setText(self.tr("&Output format: "))
+        # widgets without a label of their own
+        self.cbb_lang.setAccessibleName(self.tr("Language"))
+        self.prg_layers.setAccessibleName(self.tr("Progress"))
         output_format_labels = {
             OutputFormats.excel: self.tr("Excel workbook (.xlsx)"),
             OutputFormats.json: self.tr("JSON files"),
@@ -335,13 +349,34 @@ class DicoGIS(QMainWindow):
         except locale.Error:
             logger.error("Selected locale is not installed")
 
-    def set_status_message(self, message: str) -> None:
-        """Update the status label text.
+    def set_status_message(
+        self, message: str, level: StatusLevel = StatusLevel.INFO
+    ) -> None:
+        """Update the status label text, a warning or an error getting an icon and
+        a prefix.
 
         Args:
             message: message to display.
+            level: level of the message.
         """
-        self.lbl_status.setText(message)
+        if level == StatusLevel.INFO:
+            self.lbl_status_icon.clear()
+            self.lbl_status_icon.setVisible(False)
+            self.lbl_status.setText(message)
+            return
+
+        if level == StatusLevel.ERROR:
+            icon = QStyle.StandardPixmap.SP_MessageBoxCritical
+            text = self.tr("Error: {message}").format(message=message)
+        else:
+            icon = QStyle.StandardPixmap.SP_MessageBoxWarning
+            text = self.tr("Warning: {message}").format(message=message)
+        icon_size = self.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize)
+        self.lbl_status_icon.setPixmap(
+            self.style().standardIcon(icon).pixmap(icon_size, icon_size)
+        )
+        self.lbl_status_icon.setVisible(True)
+        self.lbl_status.setText(text)
 
     # =================================================================================
     # -- Folder listing (Files tab) ---------------------------------------------------
@@ -611,8 +646,6 @@ class DicoGIS(QMainWindow):
                 self._on_check_failed()
                 return
 
-        self.lbl_status.setStyleSheet("color: DodgerBlue;")
-
         # process files or PostGIS database
         if self.typo == 0:
             self.tab_main.setCurrentIndex(0)
@@ -670,9 +703,11 @@ class DicoGIS(QMainWindow):
 
     def _on_check_failed(self) -> None:
         """React to a check_fields()/test_connection() failure."""
-        self.lbl_status.setStyleSheet("color: red;")
         self._enable_processing_controls()
         self.tab_main.setCurrentIndex(self.typo)
+        if self.typo == 1:
+            # the service is what to change, whether missing or failing to connect
+            self.wdg_tab_database.cbb_pg_services.setFocus()
 
     def _on_processing_error(self, message: str) -> None:
         """React to a processing worker failure.
@@ -681,7 +716,7 @@ class DicoGIS(QMainWindow):
             message: error message.
         """
         logger.error(f"Processing failed: {message}")
-        self.lbl_status.setStyleSheet("color: red;")
+        self.set_status_message(message, StatusLevel.ERROR)
         self._enable_processing_controls()
         QMessageBox.critical(self, "DicoGIS", message)
 
@@ -1123,9 +1158,16 @@ class DicoGIS(QMainWindow):
         if report.up_to_date:
             summary += f" {report.up_to_date} already complete."
         self.set_status_message(
-            self.tr("Publication canceled: {summary}").format(summary=summary)
-            if report.canceled
-            else summary
+            (
+                self.tr("Publication canceled: {summary}").format(summary=summary)
+                if report.canceled
+                else summary
+            ),
+            (
+                StatusLevel.WARNING
+                if report.canceled or report.failed
+                else StatusLevel.INFO
+            ),
         )
         self.wdg_tab_publish.show_report(report)
         send_system_notify(
@@ -1203,9 +1245,8 @@ class DicoGIS(QMainWindow):
 
         elif tab_data_type == 1:
             if not self.wdg_tab_database.get_selected_pg_service():
-                self.wdg_tab_database.cbb_pg_services.setStyleSheet("color: red;")
                 self.set_status_message(
-                    f"PG service name is a {self.tr('required field')}"
+                    self.tr("A PostgreSQL service is required."), StatusLevel.ERROR
                 )
                 return False
 
@@ -1237,7 +1278,10 @@ class DicoGIS(QMainWindow):
         # check connection state
         if sgbd_reader.conn is None:
             fail_reason = sgbd_reader.db_connection.state_msg
-            self.set_status_message(f"Connection failed: {fail_reason}.")
+            self.set_status_message(
+                self.tr("Connection failed: {reason}").format(reason=fail_reason),
+                StatusLevel.ERROR,
+            )
             logger.error(f"PostGIS connection failed: {fail_reason}.")
             QMessageBox.critical(
                 self,

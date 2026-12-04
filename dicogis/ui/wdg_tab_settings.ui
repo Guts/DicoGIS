@@ -25,6 +25,9 @@
      <layout class="QFormLayout" name="interface_layout">
       <item row="0" column="0">
        <widget class="QLabel" name="lbl_ui_style">
+        <property name="buddy">
+         <cstring>cbb_ui_style</cstring>
+        </property>
         <property name="text">
          <string>Interface style:</string>
         </property>
@@ -104,6 +107,9 @@
        <layout class="QHBoxLayout" name="max_workers_layout">
         <item>
          <widget class="QLabel" name="lbl_max_workers">
+          <property name="buddy">
+           <cstring>sbx_max_workers</cstring>
+          </property>
           <property name="text">
            <string>Parallel scan: max workers (0 = auto)</string>
           </property>

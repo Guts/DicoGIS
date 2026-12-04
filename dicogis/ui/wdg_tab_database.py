@@ -98,7 +98,7 @@ class TabDatabaseServer(QWidget):
             logger.error(log_msg, stack_info=True)
             QMessageBox.critical(
                 self,
-                self.tr("+"),
+                self.tr("New PostgreSQL service"),
                 log_msg,
             )
 
@@ -125,8 +125,8 @@ class TabDatabaseServer(QWidget):
         """Update widgets texts for the currently active language."""
         self.grp_service_picker.setTitle(self.tr(" Database connection settings "))
         self.cbx_pg_views.setText(self.tr("See views? "))
-        self.btn_open_form.setText(self.tr("+"))
-        self.lbl_pg_services.setText(self.tr("PG service:"))
+        self.btn_open_form.setText(self.tr("&Add a service…"))
+        self.lbl_pg_services.setText(self.tr("PG &service:"))
 
 
 # #############################################################################

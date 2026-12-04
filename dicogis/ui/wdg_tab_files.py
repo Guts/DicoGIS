@@ -248,8 +248,8 @@ class TabFiles(QWidget):
         """Update widgets texts for the currently active language."""
         self.grp_path.setTitle(self.tr(" Folders structure target "))
         self.grp_filters.setTitle(self.tr(" Formats "))
-        self.lbl_target.setText(self.tr("Folder path: "))
-        self.btn_browse.setText(self.tr("Browse"))
+        self.lbl_target.setText(self.tr("&Folder path: "))
+        self.btn_browse.setText(self.tr("&Browse"))
 
 
 # #############################################################################

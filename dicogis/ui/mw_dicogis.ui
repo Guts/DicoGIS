@@ -19,9 +19,6 @@
      <layout class="QHBoxLayout" name="top_bar">
       <item>
        <widget class="QLabel" name="lbl_welcome">
-        <property name="styleSheet">
-         <string notr="true">color: blue;</string>
-        </property>
         <property name="text">
          <string/>
         </property>
@@ -94,14 +91,25 @@
         </widget>
        </item>
        <item>
-        <widget class="QLabel" name="lbl_status">
-         <property name="styleSheet">
-          <string notr="true">color: DodgerBlue;</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="status_layout" stretch="0,1">
+         <item>
+          <widget class="QLabel" name="lbl_status_icon">
+           <property name="visible">
+            <bool>false</bool>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="lbl_status">
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <widget class="QPushButton" name="btn_cancel">
@@ -140,6 +148,9 @@
        </item>
        <item row="1" column="0">
         <widget class="QLabel" name="lbl_outxl_filename">
+         <property name="buddy">
+          <cstring>lne_outxl_filename</cstring>
+         </property>
          <property name="text">
           <string>Name of output file: </string>
          </property>

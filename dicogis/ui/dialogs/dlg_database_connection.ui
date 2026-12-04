@@ -8,6 +8,9 @@
   <layout class="QFormLayout" name="formLayout">
    <item row="0" column="0">
     <widget class="QLabel" name="lbl_service_name">
+     <property name="buddy">
+      <cstring>lne_service_name</cstring>
+     </property>
      <property name="text">
       <string>Service name:</string>
      </property>
@@ -18,6 +21,9 @@
    </item>
    <item row="1" column="0">
     <widget class="QLabel" name="lbl_host">
+     <property name="buddy">
+      <cstring>lne_host</cstring>
+     </property>
      <property name="text">
       <string>Host:</string>
      </property>
@@ -28,6 +34,9 @@
    </item>
    <item row="2" column="0">
     <widget class="QLabel" name="lbl_port">
+     <property name="buddy">
+      <cstring>sbx_port</cstring>
+     </property>
      <property name="text">
       <string>Port:</string>
      </property>
@@ -48,6 +57,9 @@
    </item>
    <item row="3" column="0">
     <widget class="QLabel" name="lbl_db_name">
+     <property name="buddy">
+      <cstring>lne_db_name</cstring>
+     </property>
      <property name="text">
       <string>Database:</string>
      </property>
@@ -58,6 +70,9 @@
    </item>
    <item row="4" column="0">
     <widget class="QLabel" name="lbl_user">
+     <property name="buddy">
+      <cstring>lne_user</cstring>
+     </property>
      <property name="text">
       <string>Username:</string>
      </property>
@@ -68,6 +83,9 @@
    </item>
    <item row="5" column="0">
     <widget class="QLabel" name="lbl_password">
+     <property name="buddy">
+      <cstring>lne_password</cstring>
+     </property>
      <property name="text">
       <string>Password:</string>
      </property>

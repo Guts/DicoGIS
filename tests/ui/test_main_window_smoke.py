@@ -23,7 +23,7 @@ import pytest
 from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
-from dicogis.ui.mw_dicogis import DicoGIS
+from dicogis.ui.mw_dicogis import DicoGIS, StatusLevel
 from dicogis.ui.workers import QtProgressReporter
 
 
@@ -161,6 +161,45 @@ def test_main_window_check_fields_requires_publish_api_key(
     window.wdg_tab_publish.set_input_folder(str(tmp_path))
     window.wdg_tab_publish.lne_udata_api_key.setText("")
     assert window.check_fields(tab_data_type=3) is False
+
+
+def test_main_window_status_level_is_not_told_by_color_alone(qtbot):
+    """A warning or an error gets an icon and a prefix: a color alone is lost on
+    colorblind users and on dark palettes."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    window.set_status_message("disk full", StatusLevel.ERROR)
+    # isHidden() rather than isVisible(): the window itself is never shown
+    assert window.lbl_status_icon.isHidden() is False
+    assert not window.lbl_status_icon.pixmap().isNull()
+    assert window.lbl_status.text() == "Error: disk full"
+
+    window.set_status_message("2 failed", StatusLevel.WARNING)
+    assert window.lbl_status_icon.isHidden() is False
+    assert window.lbl_status.text() == "Warning: 2 failed"
+
+    window.set_status_message("Publishing...")
+    assert window.lbl_status_icon.isHidden() is True
+    assert window.lbl_status.text() == "Publishing..."
+
+
+def test_main_window_missing_pg_service_is_an_error(qtbot):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.wdg_tab_database.cbb_pg_services.clear()
+
+    assert window.check_fields(tab_data_type=1) is False
+    assert window.lbl_status_icon.isHidden() is False
+    assert "PostgreSQL service" in window.lbl_status.text()
+
+
+def test_main_window_unlabelled_widgets_have_an_accessible_name(qtbot):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert window.cbb_lang.accessibleName()
+    assert window.prg_layers.accessibleName()
 
 
 def test_main_window_close_requests_cancellation(qtbot):
