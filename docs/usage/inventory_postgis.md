@@ -43,6 +43,6 @@ In the `Database` tab, pick the service.
 
 ![DicoGIS GUI - Database tab](../static/img/dicogis_gui_postgis.png)
 
-The `PG service` dropdown lists the services of `pg_service.conf`. `+` creates a new one from a form and writes it into `pg_service.conf`, password included.
+The `PG service` dropdown lists the services of `pg_service.conf`. `Manage services…` opens the editor of [pgserviceparser](https://github.com/opengisch/pgserviceparser) to create, rename, copy, change or remove them. Creating, renaming, copying and removing a service are written at once to `pg_service.conf`; changed settings once `Update service` is clicked, a password in clear text too. Outside QGIS, the button is disabled where the QGIS Python bindings are importable (system Python with the QGIS packages, OSGeo4W shell), since the editor would mix two Qt bindings: edit `pg_service.conf` directly there. The editor is in English.
 
 The `Include views` checkbox includes the views or not (GDAL >= 3.7). From the command line, views are always included.

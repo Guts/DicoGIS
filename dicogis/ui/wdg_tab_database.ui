@@ -37,12 +37,9 @@
        <widget class="QComboBox" name="cbb_pg_services"/>
       </item>
       <item row="1" column="0" colspan="2">
-       <widget class="QPushButton" name="btn_open_form">
-        <property name="toolTip">
-         <string>Create a new PostgreSQL service for reading your database</string>
-        </property>
+       <widget class="QPushButton" name="btn_edit_services">
         <property name="text">
-         <string notr="true">+</string>
+         <string>Manage services…</string>
         </property>
        </widget>
       </item>

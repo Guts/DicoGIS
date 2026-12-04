@@ -3,8 +3,7 @@
 
 """
 Name:         AboutDialog
-Purpose:      About dialog (Help > About DicoGIS): version, credits, links and the
-              versions of the dependencies.
+Purpose:      About dialog: version, credits, links, versions of the dependencies.
 
 Author:       Julien Moura (@geojulien)
 """

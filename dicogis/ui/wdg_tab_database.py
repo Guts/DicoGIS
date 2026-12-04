@@ -20,10 +20,12 @@ from pathlib import Path
 import pgserviceparser
 
 # project
-from dicogis.models.database_connection import DatabaseConnection
-from dicogis.ui.dialogs.dlg_database_connection import DatabaseConnectionDialog
+from dicogis.ui.dialogs.dlg_pg_services import (
+    PgServicesDialog,
+    pg_service_editor_available,
+)
 from dicogis.ui.qt_compat import uic
-from dicogis.ui.qt_compat.QtWidgets import QDialog, QMessageBox, QWidget
+from dicogis.ui.qt_compat.QtWidgets import QWidget
 from dicogis.utils.utils import Utilities
 
 
@@ -63,44 +65,33 @@ class TabDatabaseServer(QWidget):
             self,
         )
 
-        # attributes
-        try:
-            self.pg_services_names = pgserviceparser.service_names()
-        except pgserviceparser.ServiceFileNotFound as err:
-            logger.info(
-                f"Unable to find the pg_service.conf file: {err} "
-                "Using empty list for pg_services_names.",
-            )
-            self.pg_services_names = []
+        self.pg_services_names: list[str] = []
+        self.refresh_services()
 
-        self.cbb_pg_services.addItems(self.pg_services_names)
-        self.btn_open_form.clicked.connect(self.open_form)
+        self.btn_edit_services.setEnabled(pg_service_editor_available())
+        self.btn_edit_services.clicked.connect(self.edit_services)
 
         self.retranslate_ui()
 
-    def open_form(self) -> None:
-        """Open the modal dialog for database form."""
-        dialog = DatabaseConnectionDialog(self)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-
-        if not isinstance(dialog.out_database_connection, DatabaseConnection):
-            logger.debug("No database connection created.")
-            return
-
-        save_status, log_msg = dialog.out_database_connection.store_in_pgservice_file()
-        if save_status:
-            logger.info(log_msg)
+    def refresh_services(self) -> None:
+        """List the services of pg_service.conf, keeping the selected one if it's
+        still there."""
+        selected_service = self.get_selected_pg_service()
+        try:
             self.pg_services_names = pgserviceparser.service_names()
-            self.cbb_pg_services.clear()
-            self.cbb_pg_services.addItems(self.pg_services_names)
-        else:
-            logger.error(log_msg, stack_info=True)
-            QMessageBox.critical(
-                self,
-                self.tr("New PostgreSQL service"),
-                log_msg,
-            )
+        except pgserviceparser.ServiceFileNotFound as err:
+            logger.info(f"Unable to find the pg_service.conf file: {err}")
+            self.pg_services_names = []
+
+        self.cbb_pg_services.clear()
+        self.cbb_pg_services.addItems(self.pg_services_names)
+        self.set_selected_pg_service(selected_service)
+
+    def edit_services(self) -> None:
+        """Open the editor of the services, then list them again: the editor
+        writes its changes to pg_service.conf as it goes."""
+        PgServicesDialog(self).exec()
+        self.refresh_services()
 
     # -- Accessors used by OptionsManager -------------------------------------------
 
@@ -125,7 +116,17 @@ class TabDatabaseServer(QWidget):
         """Update widgets texts for the currently active language."""
         self.grp_service_picker.setTitle(self.tr("PostgreSQL connection"))
         self.cbx_pg_views.setText(self.tr("Include views"))
-        self.btn_open_form.setText(self.tr("&Add a service…"))
+        self.btn_edit_services.setText(self.tr("&Manage services…"))
+        self.btn_edit_services.setToolTip(
+            self.tr("Create, change or remove the services of {path}").format(
+                path=pgserviceparser.conf_path()
+            )
+            if pg_service_editor_available()
+            else self.tr(
+                "The services editor can't run outside QGIS next to the QGIS Python "
+                "bindings: edit {path} directly."
+            ).format(path=pgserviceparser.conf_path())
+        )
         self.lbl_pg_services.setText(self.tr("PG &service:"))
 
 

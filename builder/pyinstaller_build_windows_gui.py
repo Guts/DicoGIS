@@ -53,6 +53,8 @@ PyInstaller.__main__.run(
         "--add-data=README.md;.",
         # promoted widgets are only named in .ui files, imported at runtime by uic
         "--collect-submodules=dicogis.ui",
+        # images of the services editor (pgserviceparser.gui)
+        "--collect-data=pgserviceparser",
         "--icon={}".format((package_folder / "bin/img/DicoGIS.ico").resolve()),
         "--log-level={}".format(getenv("PYINSTALLER_LOG_LEVEL", "WARN")),
         "--manifest={}".format((package_folder / "../builder/manifest.xml").resolve()),

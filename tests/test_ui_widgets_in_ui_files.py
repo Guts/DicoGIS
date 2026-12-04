@@ -122,9 +122,7 @@ def test_widget_detection() -> None:
     assert not _is_forbidden(QT_WIDGETS_MODULE, "QMessageBox")
     assert not _is_forbidden(QT_WIDGETS_MODULE, "QTableWidgetItem")
     assert not _is_forbidden(QT_WIDGETS_MODULE, "QApplication")
-    assert not _is_forbidden(
-        "dicogis.ui.dialogs.dlg_database_connection", "DatabaseConnectionDialog"
-    )
+    assert not _is_forbidden("dicogis.ui.dialogs.dlg_pg_services", "PgServicesDialog")
 
 
 @pytest.mark.parametrize(

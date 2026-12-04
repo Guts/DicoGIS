@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PgServicesDialog</class>
+ <widget class="QDialog" name="dlg_pg_services">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>760</width>
+    <height>480</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>PostgreSQL services</string>
+  </property>
+  <layout class="QVBoxLayout" name="pg_services_layout">
+   <item>
+    <widget class="PgServicesWidget" name="wdg_pg_services"/>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="bbx_close">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::StandardButton::Close</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>PgServicesWidget</class>
+   <extends>QWidget</extends>
+   <header>dicogis.ui.wdg_pg_services</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

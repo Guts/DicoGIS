@@ -3,8 +3,7 @@
 
 """
 Name:         SettingsWidget
-Purpose:      Settings of DicoGIS, shown in the settings dialog (and later in the
-              DicoGIS page of the QGIS options).
+Purpose:      Form of the settings of DicoGIS, shown in the settings dialog.
 
 Author:       Julien Moura (@geojulien)
 """

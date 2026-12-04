@@ -64,70 +64,56 @@
 </context><context>
     <name>DatabaseConnectionDialog</name>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
-        <location filename="../dialogs/dlg_database_connection.py" line="79" />
         <source>Add a new database connection</source>
-        <translation>Ajouter une nouvelle connexion à une base de données</translation>
+        <translation type="vanished">Ajouter une nouvelle connexion à une base de données</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="80" />
         <source>&amp;Service name:</source>
-        <translation>&amp;Nom du service :</translation>
+        <translation type="vanished">&amp;Nom du service :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="81" />
         <source>&amp;Host:</source>
-        <translation>&amp;Hôte :</translation>
+        <translation type="vanished">&amp;Hôte :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="82" />
         <source>&amp;Port:</source>
-        <translation>&amp;Port :</translation>
+        <translation type="vanished">&amp;Port :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="83" />
         <source>&amp;Database:</source>
-        <translation>&amp;Base de données :</translation>
+        <translation type="vanished">&amp;Base de données :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="84" />
         <source>&amp;User:</source>
-        <translation>&amp;Utilisateur :</translation>
+        <translation type="vanished">&amp;Utilisateur :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.py" line="85" />
         <source>Pass&amp;word:</source>
-        <translation>&amp;Mot de passe :</translation>
+        <translation type="vanished">&amp;Mot de passe :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Service name:</source>
-        <translation>Nom du service :</translation>
+        <translation type="vanished">Nom du service :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Host:</source>
-        <translation>Hôte :</translation>
+        <translation type="vanished">Hôte :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Port:</source>
-        <translation>Port :</translation>
+        <translation type="vanished">Port :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Database:</source>
-        <translation>Base de données :</translation>
+        <translation type="vanished">Base de données :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Username:</source>
-        <translation>Utilisateur :</translation>
+        <translation type="vanished">Utilisateur :</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_database_connection.ui" line="0" />
         <source>Password:</source>
-        <translation>Mot de passe :</translation>
+        <translation type="vanished">Mot de passe :</translation>
     </message>
     <message>
         <source>&amp;Host: </source>
@@ -652,6 +638,14 @@ Dossiers parcourus : {folders}</translation>
         <translation type="vanished">Financer &amp; soutenir</translation>
     </message>
 </context><context>
+    <name>PgServicesDialog</name>
+    <message>
+        <location filename="../dialogs/dlg_pg_services.ui" line="0" />
+        <location filename="../dialogs/dlg_pg_services.py" line="79" />
+        <source>PostgreSQL services</source>
+        <translation>Services PostgreSQL</translation>
+    </message>
+</context><context>
     <name>ScrollableTable</name>
     <message>
         <location filename="../wdg_scrollable_table.py" line="37" />
@@ -956,29 +950,42 @@ Dossiers parcourus : {folders}</translation>
 </context><context>
     <name>TabDatabaseServer</name>
     <message>
-        <location filename="../wdg_tab_database.py" line="101" />
-        <source>New PostgreSQL service</source>
-        <translation>Nouveau service PostgreSQL</translation>
-    </message>
-    <message>
-        <location filename="../wdg_tab_database.py" line="126" />
+        <location filename="../wdg_tab_database.py" line="117" />
         <source>PostgreSQL connection</source>
         <translation>Connexion PostgreSQL</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="127" />
+        <location filename="../wdg_tab_database.py" line="118" />
         <source>Include views</source>
         <translation>Inclure les vues</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="128" />
-        <source>&amp;Add a service…</source>
-        <translation>&amp;Ajouter un service…</translation>
+        <location filename="../wdg_tab_database.py" line="119" />
+        <source>&amp;Manage services…</source>
+        <translation>&amp;Gérer les services…</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="129" />
+        <location filename="../wdg_tab_database.py" line="121" />
+        <source>Create, change or remove the services of {path}</source>
+        <translation>Créer, modifier ou supprimer les services de {path}</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_database.py" line="125" />
+        <source>The services editor can't run outside QGIS next to the QGIS Python bindings: edit {path} directly.</source>
+        <translation>L'éditeur de services ne peut pas tourner hors de QGIS à côté des bindings Python de QGIS : modifiez directement {path}.</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_database.py" line="130" />
         <source>PG &amp;service:</source>
         <translation>&amp;Service PG :</translation>
+    </message>
+    <message>
+        <source>New PostgreSQL service</source>
+        <translation type="vanished">Nouveau service PostgreSQL</translation>
+    </message>
+    <message>
+        <source>&amp;Add a service…</source>
+        <translation type="vanished">&amp;Ajouter un service…</translation>
     </message>
     <message>
         <source> Database connection settings </source>
@@ -1654,13 +1661,17 @@ Dossiers parcourus : {folders}</translation>
     </message>
     <message>
         <location filename="../wdg_tab_database.ui" line="0" />
-        <source>Create a new PostgreSQL service for reading your database</source>
-        <translation>Créer un nouveau service PostgreSQL pour lire votre base de données</translation>
+        <source>Manage services…</source>
+        <translation>Gérer les services…</translation>
     </message>
     <message>
         <location filename="../wdg_tab_database.ui" line="0" />
         <source>Views enabled</source>
         <translation>Lire les vues logiques</translation>
+    </message>
+    <message>
+        <source>Create a new PostgreSQL service for reading your database</source>
+        <translation type="vanished">Créer un nouveau service PostgreSQL pour lire votre base de données</translation>
     </message>
     <message>
         <source>PG service:</source>
