@@ -44,7 +44,7 @@ from dicogis.georeaders.read_postgis import ReadPostGIS
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
 from dicogis.ui.qt_compat import uic
-from dicogis.ui.qt_compat.QtCore import QThread, QTranslator, QUrl
+from dicogis.ui.qt_compat.QtCore import QLibraryInfo, QThread, QTranslator, QUrl
 from dicogis.ui.qt_compat.QtGui import QCloseEvent, QDesktopServices, QIcon
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
@@ -202,6 +202,8 @@ class DicoGIS(QMainWindow):
         # Qt translator for widget texts (self.tr()). Kept as an attribute so it can
         # be swapped out on language change without being garbage-collected.
         self._qt_translator: QTranslator | None = None
+        # translator of Qt's own texts (standard buttons of the dialogs...)
+        self._qt_base_translator: QTranslator | None = None
 
         # fillfulling text
         self.localized_strings = self.txt_manager.load_texts(
@@ -254,14 +256,14 @@ class DicoGIS(QMainWindow):
         # has no PyQt6/Qt translator dependency of its own
         self.localized_strings = self.txt_manager.load_texts(language_code=new_lang)
 
-        self.lbl_welcome.setText(self.tr("Hello ") + self.uzer)
+        self.lbl_welcome.setText(self.tr("Hello {user}").format(user=self.uzer))
         self.btn_close.setText(self.tr("Quit"))
-        self.grp_output.setTitle(self.tr(" Output file "))
+        self.grp_output.setTitle(self.tr("Output"))
         self.grp_progress.setTitle(self.tr("Progression"))
         self.btn_process.setText(self.tr("Go!"))
         self.btn_cancel.setText(self.tr("Cancel"))
-        self.lbl_outxl_filename.setText(self.tr("&Name of output file: "))
-        self.lbl_output_format.setText(self.tr("&Output format: "))
+        self.lbl_outxl_filename.setText(self.tr("&Name of output file:"))
+        self.lbl_output_format.setText(self.tr("&Output format:"))
         # widgets without a label of their own
         self.cbb_lang.setAccessibleName(self.tr("Language"))
         self.prg_layers.setAccessibleName(self.tr("Progress"))
@@ -279,11 +281,11 @@ class DicoGIS(QMainWindow):
                 ],
             )
 
-        self.tab_main.setTabText(0, self.tr(" Files "))
-        self.tab_main.setTabText(1, self.tr(" Database "))
-        self.tab_main.setTabText(2, self.tr(" Settings "))
+        self.tab_main.setTabText(0, self.tr("Files"))
+        self.tab_main.setTabText(1, self.tr("Database"))
+        self.tab_main.setTabText(2, self.tr("Settings"))
         self.tab_main.setTabText(3, self.tr("Publish"))
-        self.tab_main.setTabText(4, self.tr(" Credits "))
+        self.tab_main.setTabText(4, self.tr("Credits"))
 
         self.wdg_tab_files.retranslate_ui()
         self.wdg_tab_database.retranslate_ui()
@@ -304,14 +306,19 @@ class DicoGIS(QMainWindow):
         if app is None:
             return
 
-        if self._qt_translator is not None:
-            app.removeTranslator(self._qt_translator)
-            self._qt_translator = None
+        for translator in (self._qt_translator, self._qt_base_translator):
+            if translator is not None:
+                app.removeTranslator(translator)
+        self._qt_translator = self._qt_base_translator = None
 
         # source strings are already English: no .qm is shipped/needed for EN,
         # removing any previously installed translator is enough
         if language_code.upper() == "EN":
             return
+
+        # inside QGIS, the language of Qt's own texts is the one of QGIS
+        if not qgis_application_is_running():
+            self._install_qt_base_translator(app, language_code)
 
         translator = QTranslator(self)
         qm_path = utils_global.resolve_internal_path(
@@ -322,6 +329,26 @@ class DicoGIS(QMainWindow):
             self._qt_translator = translator
         else:
             logger.warning(f"Qt translation file not found or invalid: {qm_path}")
+
+    def _install_qt_base_translator(
+        self, app: QApplication, language_code: str
+    ) -> None:
+        """Install the translation of Qt's own texts (Cancel, Yes, No... buttons),
+        shipped with the Qt binding.
+
+        Args:
+            app: running application
+            language_code: 2 letters language code (FR, ES)
+        """
+        translator = QTranslator(self)
+        if translator.load(
+            f"qtbase_{language_code.lower()}",
+            QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath),
+        ):
+            app.installTranslator(translator)
+            self._qt_base_translator = translator
+        else:
+            logger.info(f"No translation of Qt's own texts for {language_code}.")
 
     def _apply_locale(self, new_lang: str) -> None:
         """Set the OS locale according to the language passed.
@@ -563,27 +590,22 @@ class DicoGIS(QMainWindow):
 
         # status message
         self.set_status_message(
-            "{} shapefiles - "
-            "{} tables (MapInfo) - "
-            "{} KML - "
-            "{} GML - "
-            "{} GeoJSON - "
-            "{} GXT"
-            "\n{} rasters - "
-            "{} file databases - "
-            "{} CAO/DAO - "
-            "in {}{}".format(
-                len(self.li_shapefiles),
-                len(self.li_mapinfo_tab),
-                len(self.li_kml),
-                len(self.li_gml),
-                len(self.li_geojson),
-                len(self.li_gxt),
-                len(self.li_raster),
-                len(self.li_file_databases),
-                len(self.li_cdao),
-                self.num_folders,
-                self.tr(" folders."),
+            self.tr(
+                "Shapefiles: {shp} - MapInfo tables: {tab} - KML: {kml} - "
+                "GML: {gml} - GeoJSON: {geojson} - GXT: {gxt}\n"
+                "Rasters: {raster} - File databases: {fdb} - CAD: {cad}\n"
+                "Folders scanned: {folders}"
+            ).format(
+                shp=len(self.li_shapefiles),
+                tab=len(self.li_mapinfo_tab),
+                kml=len(self.li_kml),
+                gml=len(self.li_gml),
+                geojson=len(self.li_geojson),
+                gxt=len(self.li_gxt),
+                raster=len(self.li_raster),
+                fdb=len(self.li_file_databases),
+                cad=len(self.li_cdao),
+                folders=self.num_folders,
             )
         )
 
@@ -679,7 +701,7 @@ class DicoGIS(QMainWindow):
             language=self.get_selected_language(),
         )
         self.set_status_message(
-            f"{output_format.value} output: {self.serializer.output_path}"
+            self.tr("Output: {path}").format(path=self.serializer.output_path)
         )
 
     def _enable_processing_controls(self) -> None:
@@ -748,8 +770,10 @@ class DicoGIS(QMainWindow):
         ):
             QMessageBox.critical(
                 self,
-                "DicoGIS - User error",
-                self.tr("Any compatible geographic data (.shp / .tab) has been found."),
+                "DicoGIS",
+                self.tr("No dataset of the selected formats found in {folder}.").format(
+                    folder=self.wdg_tab_files.get_target_path()
+                ),
             )
             self._enable_processing_controls()
             return
@@ -855,9 +879,10 @@ class DicoGIS(QMainWindow):
         self._open_output()
         self._prefill_publish_input_folder()
         send_system_notify(
-            notification_title="DicoGIS analysis ended",
-            notification_message=f"DicoGIS successfully processed {total_files} files. "
-            "\nOpen the application to save the workbook.",
+            notification_title=self.tr("DicoGIS analysis ended"),
+            notification_message=self.tr("{count} files processed.").format(
+                count=total_files
+            ),
             notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
@@ -930,10 +955,10 @@ class DicoGIS(QMainWindow):
         self._open_output()
         self._prefill_publish_input_folder()
         send_system_notify(
-            notification_title="DicoGIS analysis ended",
-            notification_message="DicoGIS successfully processed "
-            f"{total_layers} PostGIS tables. "
-            "\nOpen the application to save the workbook.",
+            notification_title=self.tr("DicoGIS analysis ended"),
+            notification_message=self.tr("{count} PostGIS tables processed.").format(
+                count=total_layers
+            ),
             notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
@@ -1141,7 +1166,11 @@ class DicoGIS(QMainWindow):
             files_done: number of files already examined.
         """
         self.prg_layers.setValue(files_done)
-        self.set_status_message(f"Publishing: {files_done}/{self.prg_layers.maximum()}")
+        self.set_status_message(
+            self.tr("Publishing: {done}/{total}").format(
+                done=files_done, total=self.prg_layers.maximum()
+            )
+        )
 
     def _on_publish_finished(self, report: PublishReport) -> None:
         """React to a successful publication run.
@@ -1151,12 +1180,15 @@ class DicoGIS(QMainWindow):
         """
         self.prg_layers.setRange(0, max(report.total, 1))
         self.prg_layers.setValue(report.total)
-        summary = (
-            f"{report.published} published, {report.ignored} ignored, "
-            f"{report.failed} failed."
+        summary = self.tr(
+            "{published} published, {ignored} ignored, {failed} failed."
+        ).format(
+            published=report.published, ignored=report.ignored, failed=report.failed
         )
         if report.up_to_date:
-            summary += f" {report.up_to_date} already complete."
+            summary += " " + self.tr("{up_to_date} already complete.").format(
+                up_to_date=report.up_to_date
+            )
         self.set_status_message(
             (
                 self.tr("Publication canceled: {summary}").format(summary=summary)
@@ -1171,10 +1203,8 @@ class DicoGIS(QMainWindow):
         )
         self.wdg_tab_publish.show_report(report)
         send_system_notify(
-            notification_title="DicoGIS publication ended",
-            notification_message=f"{report.published} published, "
-            f"{report.ignored} ignored,"
-            f"{report.failed} failed.",
+            notification_title=self.tr("DicoGIS publication ended"),
+            notification_message=summary,
             notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
@@ -1187,7 +1217,7 @@ class DicoGIS(QMainWindow):
         """
         tab = self.wdg_tab_publish
         if not tab.get_input_folder():
-            return self.tr("Any folder selected")
+            return self.tr("No folder selected.")
 
         if tab.get_publish_target() == PublishTargets.udata:
             if not tab.get_udata_api_key():
@@ -1219,14 +1249,12 @@ class DicoGIS(QMainWindow):
         """
         if tab_data_type == 0:
             if not len(self.wdg_tab_files.get_target_path()):
-                QMessageBox.critical(
-                    self, "DicoGIS - User error", self.tr("Any folder selected")
-                )
+                QMessageBox.critical(self, "DicoGIS", self.tr("No folder selected."))
                 return False
             if not Path(self.wdg_tab_files.get_target_path()).is_dir():
                 QMessageBox.critical(
                     self,
-                    "DicoGIS - User error",
+                    "DicoGIS",
                     self.tr("This folder doesn't exist: {folder}").format(
                         folder=self.wdg_tab_files.get_target_path()
                     ),
@@ -1238,9 +1266,7 @@ class DicoGIS(QMainWindow):
             # keeps this in sync when a format is added - enumerating them
             # by hand had already let "opt_gxt" be forgotten.
             if not any(self.wdg_tab_files.get_filters_state().values()):
-                QMessageBox.critical(
-                    self, "DicoGIS - User error", self.tr("Any format selected")
-                )
+                QMessageBox.critical(self, "DicoGIS", self.tr("No format selected."))
                 return False
 
         elif tab_data_type == 1:
@@ -1253,7 +1279,7 @@ class DicoGIS(QMainWindow):
         elif tab_data_type == 3:
             missing_field = self._missing_publish_field()
             if missing_field:
-                QMessageBox.critical(self, "DicoGIS - User error", missing_field)
+                QMessageBox.critical(self, "DicoGIS", missing_field)
                 return False
 
         # no error detected: let's test connection
@@ -1291,7 +1317,9 @@ class DicoGIS(QMainWindow):
             return None
 
         self.set_status_message(
-            f"{sgbd_reader.conn.GetLayerCount()} tables found in PostGIS database."
+            self.tr("{count} tables found in the PostGIS database.").format(
+                count=sgbd_reader.conn.GetLayerCount()
+            )
         )
 
         return sgbd_reader

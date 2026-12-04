@@ -350,7 +350,7 @@ class TabPublish(QWidget):
             self.cbb_publish_target.findData(PublishTargets.geonetwork.value),
             self.tr("GeoNetwork (ISO 19139 XML files)"),
         )
-        self.lbl_input_folder.setText(self.tr("&Metadata folder: "))
+        self.lbl_input_folder.setText(self.tr("&Metadata folder:"))
         self.btn_browse_input_folder.setText(self.tr("&Browse"))
         self.grp_udata.setTitle(self.tr("uData catalog"))
         self.lbl_udata_api_url_base.setText(self.tr("API URL:"))

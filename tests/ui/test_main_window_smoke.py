@@ -24,6 +24,7 @@ from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
 from dicogis.ui.mw_dicogis import DicoGIS, StatusLevel
+from dicogis.ui.qt_compat.QtCore import QCoreApplication
 from dicogis.ui.workers import QtProgressReporter
 
 
@@ -54,6 +55,40 @@ def test_main_window_tabs_enabled_offline(qtbot, monkeypatch):
     assert all(
         window.tab_main.isTabEnabled(index) for index in range(window.tab_main.count())
     )
+
+
+def test_main_window_translates_the_texts_of_qt_itself(qtbot):
+    """Standard buttons (Cancel, Yes...) follow the language of the GUI."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    try:
+        window.set_selected_language("FR")
+        window.retranslate_ui()
+        assert QCoreApplication.translate("QPlatformTheme", "Cancel") == "Annuler"
+        assert window.lbl_welcome.text().startswith("Bonjour ")
+    finally:
+        # the translators are installed on the application, shared by the tests
+        window.set_selected_language("EN")
+        window.retranslate_ui()
+    assert QCoreApplication.translate("QPlatformTheme", "Cancel") == "Cancel"
+
+
+def test_main_window_leaves_the_texts_of_qt_to_qgis(qtbot, monkeypatch):
+    """Inside QGIS, the language of Qt's own texts is the one of QGIS."""
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.qgis_application_is_running", lambda: True
+    )
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    try:
+        window.set_selected_language("FR")
+        window.retranslate_ui()
+        assert window._qt_base_translator is None
+    finally:
+        window.set_selected_language("EN")
+        window.retranslate_ui()
 
 
 def test_main_window_retranslate_ui_all_languages(qtbot):

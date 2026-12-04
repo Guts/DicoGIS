@@ -123,8 +123,8 @@ class TabDatabaseServer(QWidget):
 
     def retranslate_ui(self) -> None:
         """Update widgets texts for the currently active language."""
-        self.grp_service_picker.setTitle(self.tr(" Database connection settings "))
-        self.cbx_pg_views.setText(self.tr("See views? "))
+        self.grp_service_picker.setTitle(self.tr("PostgreSQL connection"))
+        self.cbx_pg_views.setText(self.tr("Include views"))
         self.btn_open_form.setText(self.tr("&Add a service…"))
         self.lbl_pg_services.setText(self.tr("PG &service:"))
 
