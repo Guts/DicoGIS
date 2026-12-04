@@ -36,6 +36,23 @@ def test_main_window_constructs(qtbot):
     assert window.tab_main.count() == 5
 
 
+def test_main_window_tabs_enabled_offline(qtbot, monkeypatch):
+    """Without internet, a local PostGIS, the settings or an intranet catalog are
+    still reachable: no tab may be disabled at startup."""
+
+    def _no_network(*args: object, **kwargs: object) -> None:
+        raise OSError("network is unreachable")
+
+    monkeypatch.setattr("socket.create_connection", _no_network)
+    monkeypatch.setattr("socket.gethostbyname", _no_network)
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert all(
+        window.tab_main.isTabEnabled(index) for index in range(window.tab_main.count())
+    )
+
+
 def test_main_window_retranslate_ui_all_languages(qtbot):
     window = DicoGIS()
     qtbot.addWidget(window)
