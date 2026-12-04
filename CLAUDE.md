@@ -156,7 +156,7 @@ widget/layout or `dicogis.ui.wdg_*` class instantiated under `dicogis/ui`
 File naming follows a prefix convention:
 
 - `dlg_` — `QDialog` subclasses (`dicogis/ui/dialogs/dlg_settings.py`,
-  `dlg_about.py`, `dlg_database_connection.py`)
+  `dlg_about.py`, `dlg_pg_services.py`)
 - `wdg_` — `QWidget` subclasses, including notebook tab pages
   (`wdg_tab_files.py`, `wdg_settings.py`, `wdg_scrollable_table.py`, …)
 - `mw_` — the `QMainWindow` (`dicogis/ui/mw_dicogis.py`)
