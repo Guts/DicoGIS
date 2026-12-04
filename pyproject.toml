@@ -30,7 +30,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
-    "lxml>=5.1,<6.2",
+    "lxml>=5.1,<6.3",
     "notify-py>=0.3.42,<0.4",
     "openpyxl>=3.0,<3.2",
     "pgserviceparser>=3.0.3,<4",
