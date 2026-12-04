@@ -6,78 +6,111 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>336</width>
-    <height>354</height>
+    <width>820</width>
+    <height>600</height>
    </rect>
   </property>
   <property name="locale">
    <locale language="English" country="UnitedStates"/>
   </property>
   <widget class="QWidget" name="wdg_central">
-   <layout class="QGridLayout" name="main_layout">
-    <item row="0" column="1">
-     <layout class="QHBoxLayout" name="top_bar">
-      <item>
-       <widget class="QLabel" name="lbl_welcome">
-        <property name="text">
-         <string/>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <spacer name="top_bar_spacer">
-        <property name="orientation">
-         <enum>Qt::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item>
-       <widget class="QComboBox" name="cbb_lang"/>
-      </item>
-     </layout>
+   <layout class="QVBoxLayout" name="main_layout">
+    <item>
+     <widget class="QWidget" name="wdg_lang" native="true">
+      <layout class="QHBoxLayout" name="lang_layout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>4</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="lbl_lang">
+         <property name="text">
+          <string>Language</string>
+         </property>
+         <property name="buddy">
+          <cstring>cbb_lang</cstring>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="cbb_lang"/>
+       </item>
+      </layout>
+     </widget>
     </item>
-    <item row="0" column="0" rowspan="5">
-     <widget class="MiscButtons" name="wdg_misc_buttons" native="true"/>
-    </item>
-    <item row="1" column="1">
+    <item>
      <widget class="QTabWidget" name="tab_main">
       <property name="currentIndex">
-       <number>1</number>
+       <number>0</number>
       </property>
       <widget class="TabFiles" name="wdg_tab_files">
        <attribute name="title">
-        <string> Files </string>
+        <string>Files</string>
        </attribute>
       </widget>
       <widget class="TabDatabaseServer" name="wdg_tab_database">
        <attribute name="title">
-        <string notr="true"> PostGIS </string>
+        <string>Database</string>
        </attribute>
       </widget>
-      <widget class="TabSettings" name="wdg_tab_settings">
-       <attribute name="title">
-        <string>Options</string>
-       </attribute>
-      </widget>
-      <widget class="TabPublish" name="wdg_tab_publish">
+      <widget class="QScrollArea" name="scr_publish">
+       <property name="widgetResizable">
+        <bool>true</bool>
+       </property>
+       <property name="frameShape">
+        <enum>QFrame::NoFrame</enum>
+       </property>
        <attribute name="title">
         <string>Publish</string>
        </attribute>
-      </widget>
-      <widget class="TabCredits" name="wdg_tab_credits">
-       <attribute name="title">
-        <string>Credits</string>
-       </attribute>
+       <widget class="TabPublish" name="wdg_tab_publish"/>
       </widget>
      </widget>
     </item>
-    <item row="2" column="1">
+    <item>
+     <widget class="QGroupBox" name="grp_output">
+      <property name="title">
+       <string>Output</string>
+      </property>
+      <layout class="QGridLayout" name="outp_layout">
+       <item row="0" column="0">
+        <widget class="QLabel" name="lbl_output_format">
+         <property name="text">
+          <string>Output format:</string>
+         </property>
+         <property name="buddy">
+          <cstring>cbb_output_format</cstring>
+         </property>
+        </widget>
+       </item>
+       <item row="0" column="1">
+        <widget class="QComboBox" name="cbb_output_format"/>
+       </item>
+       <item row="1" column="0">
+        <widget class="QLabel" name="lbl_outxl_filename">
+         <property name="text">
+          <string>Name of output file:</string>
+         </property>
+         <property name="buddy">
+          <cstring>lne_outxl_filename</cstring>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
+        <widget class="QLineEdit" name="lne_outxl_filename"/>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
      <widget class="QGroupBox" name="grp_progress">
       <property name="title">
        <string>Progression</string>
@@ -91,7 +124,7 @@
         </widget>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="status_layout" stretch="0,1">
+        <layout class="QHBoxLayout" name="status_layout" stretch="0,1,0">
          <item>
           <widget class="QLabel" name="lbl_status_icon">
            <property name="visible">
@@ -109,72 +142,46 @@
            </property>
           </widget>
          </item>
+         <item>
+          <widget class="QPushButton" name="btn_open_output">
+           <property name="visible">
+            <bool>false</bool>
+           </property>
+           <property name="text">
+            <string>Open</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </item>
-       <item>
-        <widget class="QPushButton" name="btn_cancel">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="visible">
-          <bool>false</bool>
-         </property>
-         <property name="text">
-          <string>Cancel</string>
-         </property>
-        </widget>
-       </item>
       </layout>
      </widget>
     </item>
-    <item row="3" column="1">
-     <widget class="QGroupBox" name="grp_output">
-      <property name="title">
-       <string>Output</string>
-      </property>
-      <layout class="QGridLayout" name="outp_layout">
-       <item row="0" column="0">
-        <widget class="QLabel" name="lbl_output_format">
-         <property name="text">
-          <string>Output format: </string>
-         </property>
-         <property name="buddy">
-          <cstring>cbb_output_format</cstring>
-         </property>
-        </widget>
-       </item>
-       <item row="0" column="1">
-        <widget class="QComboBox" name="cbb_output_format"/>
-       </item>
-       <item row="1" column="0">
-        <widget class="QLabel" name="lbl_outxl_filename">
-         <property name="buddy">
-          <cstring>lne_outxl_filename</cstring>
-         </property>
-         <property name="text">
-          <string>Name of output file: </string>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="1">
-        <widget class="QLineEdit" name="lne_outxl_filename"/>
-       </item>
-      </layout>
-     </widget>
-    </item>
-    <item row="4" column="1">
+    <item>
      <layout class="QHBoxLayout" name="buttons_bar">
       <item>
-       <widget class="QPushButton" name="btn_close">
-        <property name="text">
-         <string>Quit</string>
+       <spacer name="buttons_bar_spacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
         </property>
-       </widget>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
       </item>
       <item>
        <widget class="QPushButton" name="btn_process">
+        <property name="minimumSize">
+         <size>
+          <width>150</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="text">
-         <string>Launch</string>
+         <string>Analyze</string>
         </property>
        </widget>
       </item>
@@ -182,13 +189,73 @@
     </item>
    </layout>
   </widget>
+  <widget class="QMenuBar" name="mnb_main">
+   <widget class="QMenu" name="mnu_file">
+    <property name="title">
+     <string>&amp;File</string>
+    </property>
+    <addaction name="act_settings"/>
+    <addaction name="separator"/>
+    <addaction name="act_quit"/>
+   </widget>
+   <widget class="QMenu" name="mnu_help">
+    <property name="title">
+     <string>&amp;Help</string>
+    </property>
+    <addaction name="act_documentation"/>
+    <addaction name="act_report_issue"/>
+    <addaction name="act_contact"/>
+    <addaction name="act_support"/>
+    <addaction name="separator"/>
+    <addaction name="act_open_app_dir"/>
+    <addaction name="separator"/>
+    <addaction name="act_about"/>
+   </widget>
+   <addaction name="mnu_file"/>
+   <addaction name="mnu_help"/>
+  </widget>
+  <action name="act_settings">
+   <property name="text">
+    <string>Settings…</string>
+   </property>
+  </action>
+  <action name="act_quit">
+   <property name="text">
+    <string>Quit</string>
+   </property>
+  </action>
+  <action name="act_documentation">
+   <property name="text">
+    <string>Documentation</string>
+   </property>
+  </action>
+  <action name="act_report_issue">
+   <property name="text">
+    <string>Report an issue…</string>
+   </property>
+  </action>
+  <action name="act_contact">
+   <property name="text">
+    <string>Contact the author…</string>
+   </property>
+  </action>
+  <action name="act_support">
+   <property name="text">
+    <string>Support the project…</string>
+   </property>
+  </action>
+  <action name="act_open_app_dir">
+   <property name="text">
+    <string>Open the application folder</string>
+   </property>
+  </action>
+  <action name="act_about">
+   <property name="text">
+    <string>About DicoGIS</string>
+   </property>
+  </action>
  </widget>
  <customwidgets>
-  <customwidget>
-   <class>MiscButtons</class>
-   <extends>QWidget</extends>
-   <header>dicogis.ui.wdg_misc_buttons</header>
-  </customwidget>
   <customwidget>
    <class>TabFiles</class>
    <extends>QWidget</extends>
@@ -200,19 +267,9 @@
    <header>dicogis.ui.wdg_tab_database</header>
   </customwidget>
   <customwidget>
-   <class>TabSettings</class>
-   <extends>QWidget</extends>
-   <header>dicogis.ui.wdg_tab_settings</header>
-  </customwidget>
-  <customwidget>
    <class>TabPublish</class>
    <extends>QWidget</extends>
    <header>dicogis.ui.wdg_tab_publish</header>
-  </customwidget>
-  <customwidget>
-   <class>TabCredits</class>
-   <extends>QWidget</extends>
-   <header>dicogis.ui.wdg_tab_credits</header>
   </customwidget>
  </customwidgets>
  <resources/>

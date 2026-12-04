@@ -26,7 +26,7 @@ from dicogis.export.catalog_record import CatalogRecordSettings
 from dicogis.export.to_iso19139 import MetadatasetSerializerIso19139
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
-from dicogis.ui.mw_dicogis import DicoGIS
+from dicogis.ui.mw_dicogis import TAB_PUBLISH, DicoGIS
 from dicogis.ui.qt_compat.QtWidgets import QMessageBox, QPushButton
 from dicogis.utils.http.backend_qgis import QgisHttpClient
 from dicogis.utils.http.backend_requests import RequestsHttpClient
@@ -45,6 +45,9 @@ def window(qtbot, monkeypatch, tmp_path) -> DicoGIS:
     )
     main_window = DicoGIS()
     qtbot.addWidget(main_window)
+    # a fake task stays "running": closing the window at the end of the test
+    # must not wait for an answer to the confirmation
+    monkeypatch.setattr(main_window, "_confirm_quit", lambda: True)
     main_window.wdg_tab_publish.set_input_folder(str(tmp_path))
     return main_window
 
@@ -125,7 +128,7 @@ def in_qgis(monkeypatch) -> list[_FakeTask]:
 def test_check_needs_a_folder(window, errors):
     window.wdg_tab_publish.set_input_folder("")
 
-    assert window.check_fields(tab_data_type=3) is False
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
     assert errors
 
 
@@ -133,7 +136,7 @@ def test_check_udata_needs_its_key(window, errors):
     window.wdg_tab_publish.set_publish_target("udata")
     window.wdg_tab_publish.lne_udata_api_key.setText("")
 
-    assert window.check_fields(tab_data_type=3) is False
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
     assert "uData" in errors[0]
 
 
@@ -141,7 +144,7 @@ def test_check_udata_ignores_the_geonetwork_fields(window, errors):
     window.wdg_tab_publish.set_publish_target("udata")
     window.wdg_tab_publish.lne_udata_api_key.setText("key")
 
-    assert window.check_fields(tab_data_type=3) is True
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is True
     assert not errors
 
 
@@ -159,14 +162,14 @@ def test_check_geonetwork_fields(window, errors, widget_name, value, expected):
     _fill_geonetwork(window)
     getattr(window.wdg_tab_publish, widget_name).setText(value)
 
-    assert window.check_fields(tab_data_type=3) is False
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
     assert expected in errors[0]
 
 
 def test_check_geonetwork_complete(window, errors):
     _fill_geonetwork(window)
 
-    assert window.check_fields(tab_data_type=3) is True
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is True
     assert not errors
 
 
@@ -181,7 +184,7 @@ def test_check_geonetwork_authcfg_replaces_the_account(qtbot, errors, tmp_path):
     tab.lne_geonetwork_password.setText("")
     tab.lne_geonetwork_authcfg.setText("abc1234")
 
-    assert main_window.check_fields(tab_data_type=3) is True
+    assert main_window.check_fields(tab_data_type=TAB_PUBLISH) is True
     assert not errors
 
 
@@ -218,7 +221,7 @@ def confirmations(window, monkeypatch) -> list[QMessageBox]:
         lambda: window.publications_started.append(True),
     )
     window.boxes_answer = boxes_answer
-    window.tab_main.setCurrentIndex(3)
+    window.tab_main.setCurrentIndex(TAB_PUBLISH)
     return boxes
 
 
@@ -230,7 +233,9 @@ def test_publication_canceled_before_it_starts(window, confirmations):
     assert len(confirmations) == 1
     assert window.publications_started == []
     assert window.btn_process.isEnabled()
-    assert all(window.tab_main.isTabEnabled(index) for index in range(4))
+    assert all(
+        window.tab_main.isTabEnabled(index) for index in range(window.tab_main.count())
+    )
 
 
 def test_publication_starts_once_confirmed(window, confirmations):

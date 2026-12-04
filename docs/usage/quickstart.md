@@ -23,7 +23,7 @@ Other output formats: `--output-format json`, `udata` or `iso19139`, one file pe
 1. Run `dicogis-gui`
 1. In the `Files` tab, pick the folder: DicoGIS lists the datasets it finds and counts them by format
 1. Uncheck the formats to leave out, pick the output format and name below the tabs
-1. `Go!`
+1. `Analyze`
 
 ## Next
 

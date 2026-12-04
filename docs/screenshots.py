@@ -87,7 +87,7 @@ def save(window: QWidget, name: str) -> None:
 
 def main() -> None:
     """Take the screenshots."""
-    from dicogis.ui.mw_dicogis import DicoGIS
+    from dicogis.ui.mw_dicogis import TAB_DATABASE, TAB_FILES, TAB_PUBLISH, DicoGIS
     from dicogis.ui.qt_compat.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
@@ -100,16 +100,21 @@ def main() -> None:
     window.wdg_tab_files.set_target_path(DATA_FOLDER)
     window.wdg_tab_files.folder_selected.emit(DATA_FOLDER)
     wait_for(app, lambda: getattr(window, "_scan_thread", None) is None)
-    window.tab_main.setCurrentIndex(0)
+    window.tab_main.setCurrentIndex(TAB_FILES)
     wait_for(app, lambda: True)
     save(window, "dicogis_gui_files")
 
-    for index, name in ((1, "postgis"), (2, "options")):
-        window.tab_main.setCurrentIndex(index)
-        app.processEvents()
-        save(window, f"dicogis_gui_{name}")
+    window.tab_main.setCurrentIndex(TAB_DATABASE)
+    app.processEvents()
+    save(window, "dicogis_gui_postgis")
 
-    window.tab_main.setCurrentIndex(3)
+    # File > Settings...
+    window.dlg_settings.show()
+    app.processEvents()
+    save(window.dlg_settings, "dicogis_gui_options")
+    window.dlg_settings.hide()
+
+    window.tab_main.setCurrentIndex(TAB_PUBLISH)
     for target in ("udata", "geonetwork"):
         window.wdg_tab_publish.set_publish_target(target)
         app.processEvents()

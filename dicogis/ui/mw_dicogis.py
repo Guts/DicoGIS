@@ -15,7 +15,6 @@ Julien Moura (@geojulien)
 # ##################################
 
 # standard library
-import getpass
 import locale
 import logging
 from enum import Enum
@@ -43,9 +42,17 @@ from dicogis.georeaders.process_files import ProcessingFiles
 from dicogis.georeaders.read_postgis import ReadPostGIS
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
+from dicogis.ui.dialogs.dlg_about import AboutDialog
+from dicogis.ui.dialogs.dlg_settings import SettingsDialog
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import QLibraryInfo, QThread, QTranslator, QUrl
-from dicogis.ui.qt_compat.QtGui import QCloseEvent, QDesktopServices, QIcon
+from dicogis.ui.qt_compat.QtGui import (
+    QCloseEvent,
+    QDesktopServices,
+    QIcon,
+    QKeySequence,
+    QShortcut,
+)
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -60,6 +67,7 @@ from dicogis.ui.workers import (
     PublishWorker,
     QtProgressReporter,
 )
+from dicogis.utils.app_dir import get_app_dir
 from dicogis.utils.http import get_http_client
 from dicogis.utils.notifier import send_system_notify
 from dicogis.utils.options import OptionsManager
@@ -79,6 +87,9 @@ utils_global = Utilities()
 
 # LOG
 logger = logging.getLogger(__name__)
+
+# tabs of the main window, in the order of mw_dicogis.ui: one per task
+TAB_FILES, TAB_DATABASE, TAB_PUBLISH = 0, 1, 2
 
 
 # ##############################################################################
@@ -113,6 +124,10 @@ class DicoGIS(QMainWindow):
             self,
         )
 
+        # settings: a dialog created once, whose form is read when running
+        self.dlg_settings = SettingsDialog(self)
+        self.wdg_settings = self.dlg_settings.wdg_settings
+
         # store vars as attr
         self.txt_manager = TextsManager()
         self.dir_imgs = utils_global.resolve_internal_path(internal_path="bin/img")
@@ -122,7 +137,6 @@ class DicoGIS(QMainWindow):
 
         # basics settings
         self.setWindowTitle(f"DicoGIS {self.package_about.__version__}")
-        self.uzer = getpass.getuser()
         self.setWindowIcon(QIcon(str(self.dir_imgs / "DicoGIS.ico")))
 
         # -- Variables --
@@ -210,7 +224,7 @@ class DicoGIS(QMainWindow):
             language_code=self.def_lang
         )
 
-        # tabs (declared in the .ui file): files, database, settings, publish, credits
+        # tabs (declared in the .ui file): files, database, publish
         self.wdg_tab_files.folder_selected.connect(self.on_folder_selected)
 
         # language switcher
@@ -229,11 +243,14 @@ class DicoGIS(QMainWindow):
             self._on_output_format_changed
         )
 
-        # Basic buttons
-        self.btn_process.setEnabled(True)
-        self.btn_process.clicked.connect(self.process)
-        self.btn_close.clicked.connect(self.close)
-        self.btn_cancel.clicked.connect(self._on_cancel_clicked)
+        # primary button: runs what the current tab is for, cancels while running
+        self._cancellable = False
+        self.btn_process.clicked.connect(self._on_primary_clicked)
+        for keys in ("Ctrl+Return", "Ctrl+Enter"):
+            QShortcut(QKeySequence(keys), self, self._on_run_shortcut)
+        self.btn_open_output.clicked.connect(self._open_output)
+        self.tab_main.currentChanged.connect(self._on_tab_changed)
+        self._init_menus()
 
         # loading previous options
         if not self.settings.first_use:
@@ -247,6 +264,56 @@ class DicoGIS(QMainWindow):
         self.retranslate_ui()
 
     # =================================================================================
+    # -- Menus -----------------------------------------------------------------------
+
+    def _init_menus(self) -> None:
+        """Wire the menus, give their actions the platform's shortcuts and put the
+        language switcher in the corner of the menu bar."""
+        self.menuBar().setCornerWidget(self.wdg_lang)
+
+        # standard shortcuts, missing on some platforms (Preferences, Quit on Windows)
+        for action, standard_key, fallback in (
+            (self.act_settings, QKeySequence.StandardKey.Preferences, "Ctrl+,"),
+            (self.act_quit, QKeySequence.StandardKey.Quit, "Ctrl+Q"),
+            (self.act_documentation, QKeySequence.StandardKey.HelpContents, "F1"),
+        ):
+            action.setShortcuts(standard_key)
+            if action.shortcut().isEmpty():
+                action.setShortcut(QKeySequence(fallback))
+
+        about = self.package_about
+        self.act_settings.triggered.connect(self.edit_settings)
+        self.act_quit.triggered.connect(self.close)
+        for action, url in (
+            (self.act_documentation, about.__uri_homepage__),
+            (self.act_report_issue, about.__uri_tracker__),
+            (self.act_contact, f"mailto:{about.__email__}?subject=[{about.__title__}]"),
+            (self.act_support, f"{about.__uri_homepage__}misc/funding.html"),
+        ):
+            action.triggered.connect(
+                lambda _checked=False, url=url: self._open_url(url)
+            )
+        self.act_open_app_dir.triggered.connect(
+            lambda: self._open_url(QUrl.fromLocalFile(str(get_app_dir())))
+        )
+        self.act_about.triggered.connect(lambda: AboutDialog(self).exec())
+
+    def _open_url(self, url: str | QUrl) -> None:
+        """Open a web page, an email or a folder with the desktop's default
+        application.
+
+        Args:
+            url: URL to open
+        """
+        if not QDesktopServices.openUrl(QUrl(url)):
+            logger.warning(f"Opening {url} failed.")
+
+    def edit_settings(self) -> None:
+        """Open the settings dialog and save the settings once validated."""
+        if self.dlg_settings.edit():
+            self.settings.save_settings(self)
+
+    # =================================================================================
 
     def retranslate_ui(self) -> None:
         """Update widgets text with the language currently selected."""
@@ -256,12 +323,23 @@ class DicoGIS(QMainWindow):
         # has no PyQt6/Qt translator dependency of its own
         self.localized_strings = self.txt_manager.load_texts(language_code=new_lang)
 
-        self.lbl_welcome.setText(self.tr("Hello {user}").format(user=self.uzer))
-        self.btn_close.setText(self.tr("Quit"))
+        self.mnu_file.setTitle(self.tr("&File"))
+        self.mnu_help.setTitle(self.tr("&Help"))
+        self.act_settings.setText(self.tr("Settings…"))
+        self.act_quit.setText(self.tr("Quit"))
+        self.act_documentation.setText(self.tr("Documentation"))
+        self.act_report_issue.setText(self.tr("Report an issue…"))
+        self.act_contact.setText(self.tr("Contact the author…"))
+        self.act_support.setText(self.tr("Support the project…"))
+        self.act_open_app_dir.setText(self.tr("Open the application folder"))
+        self.act_about.setText(self.tr("About DicoGIS"))
+        self.lbl_lang.setText(self.tr("&Language"))
         self.grp_output.setTitle(self.tr("Output"))
         self.grp_progress.setTitle(self.tr("Progression"))
-        self.btn_process.setText(self.tr("Go!"))
-        self.btn_cancel.setText(self.tr("Cancel"))
+        self.btn_open_output.setText(self.tr("Open"))
+        self.btn_open_output.setToolTip(
+            self.tr("Open the output with the default application")
+        )
         self.lbl_outxl_filename.setText(self.tr("&Name of output file:"))
         self.lbl_output_format.setText(self.tr("&Output format:"))
         # widgets without a label of their own
@@ -281,16 +359,15 @@ class DicoGIS(QMainWindow):
                 ],
             )
 
-        self.tab_main.setTabText(0, self.tr("Files"))
-        self.tab_main.setTabText(1, self.tr("Database"))
-        self.tab_main.setTabText(2, self.tr("Settings"))
-        self.tab_main.setTabText(3, self.tr("Publish"))
-        self.tab_main.setTabText(4, self.tr("Credits"))
+        self.tab_main.setTabText(TAB_FILES, self.tr("Files"))
+        self.tab_main.setTabText(TAB_DATABASE, self.tr("Database"))
+        self.tab_main.setTabText(TAB_PUBLISH, self.tr("Publish"))
+        self._update_primary_button()
 
         self.wdg_tab_files.retranslate_ui()
         self.wdg_tab_database.retranslate_ui()
-        self.wdg_tab_settings.retranslate_ui()
         self.wdg_tab_publish.retranslate_ui()
+        self.dlg_settings.retranslate_ui()
 
         self._apply_locale(new_lang)
 
@@ -484,7 +561,7 @@ class DicoGIS(QMainWindow):
         self._scan_worker = FolderScanWorker(
             target_folder,
             progress_reporter=self._progress_reporter,
-            **self.wdg_tab_settings.get_listing_scan_kwargs(),
+            **self.wdg_settings.get_listing_scan_kwargs(),
         )
         self._scan_worker.moveToThread(self._scan_thread)
         self._scan_thread.started.connect(self._scan_worker.run)
@@ -516,20 +593,59 @@ class DicoGIS(QMainWindow):
         self.wdg_tab_files.lne_target.setEnabled(enabled)
 
     def _enable_cancel_button(self, enabled: bool) -> None:
-        """Show/hide the cancel button along a cancellable operation.
+        """Turn the primary button into a Cancel button along a cancellable
+        operation, and back: at the same place, so the layout doesn't move.
 
         Args:
             enabled: whether a cancellable operation is running.
         """
-        self.btn_cancel.setVisible(enabled)
-        self.btn_cancel.setEnabled(enabled)
+        self._cancellable = enabled
+        self._update_primary_button()
+        self.btn_process.setEnabled(True)
+
+    def _update_primary_button(self) -> None:
+        """Name the primary button after what it does: cancel the running
+        operation, publish or analyze."""
+        if self._cancellable:
+            self.btn_process.setText(self.tr("Cancel"))
+            self.btn_process.setToolTip("")
+            return
+        self.btn_process.setText(
+            self.tr("Publish")
+            if self.tab_main.currentIndex() == TAB_PUBLISH
+            else self.tr("Analyze")
+        )
+        self.btn_process.setToolTip(self.tr("Ctrl+Return"))
+
+    def _on_primary_clicked(self) -> None:
+        """Cancel the running operation, or run what the current tab is for."""
+        if self._cancellable:
+            self._on_cancel_clicked()
+        else:
+            self.process()
+
+    def _on_run_shortcut(self) -> None:
+        """Run what the current tab is for, never cancel: pressing the shortcut
+        twice must not stop what it has just launched."""
+        if not self._cancellable and self.btn_process.isEnabled():
+            self.process()
+
+    def _on_tab_changed(self, index: int) -> None:
+        """Fit the window to the task of the current tab.
+
+        Args:
+            index: index of the current tab
+        """
+        # a publication reads metadata files, it writes no output
+        self.grp_output.setVisible(index != TAB_PUBLISH)
+        self._update_primary_button()
 
     def _on_cancel_clicked(self) -> None:
         """Ask the running operation to stop at its next cancellation check."""
         if self._progress_reporter is None:
             return
         logger.info("Cancellation requested by the user.")
-        self.btn_cancel.setEnabled(False)
+        self.btn_process.setEnabled(False)
         self.set_status_message(self.tr("Canceling..."))
         self._progress_reporter.request_cancel()
 
@@ -630,7 +746,7 @@ class DicoGIS(QMainWindow):
         self.typo: int = self.tab_main.currentIndex()
         logger.info(f"Selected tab: {self.typo}")
 
-        if self.typo not in (0, 1, 3):
+        if self.typo not in (TAB_FILES, TAB_DATABASE, TAB_PUBLISH):
             logger.debug("Active tab does not allow execution.")
             return
 
@@ -639,10 +755,9 @@ class DicoGIS(QMainWindow):
 
         # disabling UI to avoid unattended actions
         self.btn_process.setEnabled(False)
-        self.tab_main.setTabEnabled(0, False)
-        self.tab_main.setTabEnabled(1, False)
-        self.tab_main.setTabEnabled(2, False)
-        self.tab_main.setTabEnabled(3, False)
+        self.btn_open_output.setVisible(False)
+        for index in range(self.tab_main.count()):
+            self.tab_main.setTabEnabled(index, False)
 
         # check form fields
         if not self.check_fields(tab_data_type=self.typo):
@@ -651,7 +766,7 @@ class DicoGIS(QMainWindow):
 
         # uData publication has its own dedicated pipeline: no output serializer,
         # no geodata listing, no PostGIS connection needed.
-        if self.typo == 3:
+        if self.typo == TAB_PUBLISH:
             if not self._confirm_publication():
                 logger.info("Publication canceled by the user before it started.")
                 self._enable_processing_controls()
@@ -662,19 +777,19 @@ class DicoGIS(QMainWindow):
 
         # if SGBD, check connection
         pg_reader = None
-        if self.typo == 1:
+        if self.typo == TAB_DATABASE:
             pg_reader = self.test_connection()
             if pg_reader is None:
                 self._on_check_failed()
                 return
 
         # process files or PostGIS database
-        if self.typo == 0:
-            self.tab_main.setCurrentIndex(0)
+        if self.typo == TAB_FILES:
+            self.tab_main.setCurrentIndex(TAB_FILES)
             logger.info("PROCESS LAUNCHED: files")
             self.process_files()
-        elif self.typo == 1:
-            self.tab_main.setCurrentIndex(1)
+        elif self.typo == TAB_DATABASE:
+            self.tab_main.setCurrentIndex(TAB_DATABASE)
             logger.info("PROCESS LAUNCHED: SGBD")
             self.process_db(sgbd_reader=pg_reader)
         else:
@@ -696,8 +811,8 @@ class DicoGIS(QMainWindow):
             output_path=match_output_path_to_format(
                 output_path=output_path, output_format=output_format
             ),
-            opt_prettify_size=self.wdg_tab_settings.cbx_export_size_prettify.isChecked(),
-            opt_raw_path=self.wdg_tab_settings.cbx_export_raw_path.isChecked(),
+            opt_prettify_size=self.wdg_settings.cbx_export_size_prettify.isChecked(),
+            opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
             language=self.get_selected_language(),
         )
         self.set_status_message(
@@ -718,16 +833,14 @@ class DicoGIS(QMainWindow):
             self._publish_task = None
             self._progress_reporter = None
         self.btn_process.setEnabled(True)
-        self.tab_main.setTabEnabled(0, True)
-        self.tab_main.setTabEnabled(1, True)
-        self.tab_main.setTabEnabled(2, True)
-        self.tab_main.setTabEnabled(3, True)
+        for index in range(self.tab_main.count()):
+            self.tab_main.setTabEnabled(index, True)
 
     def _on_check_failed(self) -> None:
         """React to a check_fields()/test_connection() failure."""
         self._enable_processing_controls()
         self.tab_main.setCurrentIndex(self.typo)
-        if self.typo == 1:
+        if self.typo == TAB_DATABASE:
             # the service is what to change, whether missing or failing to connect
             self.wdg_tab_database.cbb_pg_services.setFocus()
 
@@ -824,7 +937,7 @@ class DicoGIS(QMainWindow):
             # progress
             progress_reporter=self._progress_reporter,
             # misc
-            opt_quick_fail=self.wdg_tab_settings.cbx_quick_fail.isChecked(),
+            opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
         )
 
         # sheets and progress bar
@@ -849,6 +962,13 @@ class DicoGIS(QMainWindow):
         self._proc_thread.finished.connect(self._proc_thread.deleteLater)
         self._proc_thread.finished.connect(self._clear_proc_thread_ref)
         self._proc_thread.start()
+
+    def _offer_output(self) -> None:
+        """Offer to open the output of the run that just ended, and open it right
+        away if the settings ask for it."""
+        self.btn_open_output.setVisible(True)
+        if self.wdg_settings.cbx_open_output.isChecked():
+            self._open_output()
 
     def _open_output(self) -> None:
         """Open the inventory output (Excel file or JSON folder) with the
@@ -876,14 +996,14 @@ class DicoGIS(QMainWindow):
         Args:
             total_files: number of files processed.
         """
-        self._open_output()
+        self._offer_output()
         self._prefill_publish_input_folder()
         send_system_notify(
             notification_title=self.tr("DicoGIS analysis ended"),
             notification_message=self.tr("{count} files processed.").format(
                 count=total_files
             ),
-            notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
+            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
 
@@ -952,14 +1072,14 @@ class DicoGIS(QMainWindow):
         Args:
             total_layers: number of PostGIS tables processed.
         """
-        self._open_output()
+        self._offer_output()
         self._prefill_publish_input_folder()
         send_system_notify(
             notification_title=self.tr("DicoGIS analysis ended"),
             notification_message=self.tr("{count} PostGIS tables processed.").format(
                 count=total_layers
             ),
-            notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
+            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
 
@@ -1205,7 +1325,7 @@ class DicoGIS(QMainWindow):
         send_system_notify(
             notification_title=self.tr("DicoGIS publication ended"),
             notification_message=summary,
-            notification_sound=self.wdg_tab_settings.cbx_end_process_notification_sound.isChecked(),
+            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
 
@@ -1247,7 +1367,7 @@ class DicoGIS(QMainWindow):
         Returns:
             True if everything is OK
         """
-        if tab_data_type == 0:
+        if tab_data_type == TAB_FILES:
             if not len(self.wdg_tab_files.get_target_path()):
                 QMessageBox.critical(self, "DicoGIS", self.tr("No folder selected."))
                 return False
@@ -1269,14 +1389,14 @@ class DicoGIS(QMainWindow):
                 QMessageBox.critical(self, "DicoGIS", self.tr("No format selected."))
                 return False
 
-        elif tab_data_type == 1:
+        elif tab_data_type == TAB_DATABASE:
             if not self.wdg_tab_database.get_selected_pg_service():
                 self.set_status_message(
                     self.tr("A PostgreSQL service is required."), StatusLevel.ERROR
                 )
                 return False
 
-        elif tab_data_type == 3:
+        elif tab_data_type == TAB_PUBLISH:
             missing_field = self._missing_publish_field()
             if missing_field:
                 QMessageBox.critical(self, "DicoGIS", missing_field)
@@ -1367,20 +1487,68 @@ class DicoGIS(QMainWindow):
         """Select the active tab by index.
 
         Args:
-            index: tab index to select.
+            index: tab index to select. An index of a tab removed since the
+                options were saved (Settings, Credits) selects the first one.
         """
-        self.tab_main.setCurrentIndex(int(index))
+        index = int(index)
+        self.tab_main.setCurrentIndex(
+            index if 0 <= index < self.tab_main.count() else 0
+        )
 
     # =================================================================================
 
+    def _is_running(self) -> bool:
+        """Tell whether a scan, an analysis or a publication is running.
+
+        Returns:
+            True if an operation is running
+        """
+        return self._publish_task is not None or any(
+            thread is not None and thread.isRunning()
+            for thread in (self._scan_thread, self._proc_thread)
+        )
+
+    def _confirm_quit(self) -> bool:
+        """Ask whether to stop the running operation to quit.
+
+        Returns:
+            True if the user chose to stop it and quit
+        """
+        confirmation = QMessageBox(self)
+        confirmation.setWindowTitle(self.tr("Quit DicoGIS"))
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setText(self.tr("A processing is running."))
+        confirmation.setInformativeText(
+            self.tr(
+                "Stop it and quit DicoGIS? What's already processed stays in the "
+                "output."
+            )
+        )
+        quit_button = confirmation.addButton(
+            self.tr("Stop and quit"), QMessageBox.ButtonRole.DestructiveRole
+        )
+        keep_button = confirmation.addButton(
+            self.tr("Continue the processing"), QMessageBox.ButtonRole.RejectRole
+        )
+        confirmation.setDefaultButton(keep_button)
+        confirmation.setEscapeButton(keep_button)
+        confirmation.exec()
+        return confirmation.clickedButton() is quit_button
+
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt override
         """Ensure background threads are stopped before the window closes.
+
+        A running operation is only stopped once the user confirmed it.
 
         quit() only asks a thread's event loop to return, which a worker
         blocked in its own run() never reaches: without the cancellation
         request below, closing during a scan or an analysis froze the window
         for the whole timeout and still left the thread running.
         """
+        if self._is_running() and not self._confirm_quit():
+            event.ignore()
+            return
+
         if self._progress_reporter is not None:
             self._progress_reporter.request_cancel()
 
