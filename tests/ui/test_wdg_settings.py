@@ -1,14 +1,14 @@
 #! python3
 
 """
-Tests for the TabSettings widget:
+Tests for the SettingsWidget form:
 
 - parallel-scan options (checkbox + max workers spinbox): env var defaults,
   get/set round-trip, and the kwargs handed to
   FolderScanWorker/find_geodata_files().
 
 Usage from the repo root folder:
-    pytest tests/ui/test_tab_settings.py
+    pytest tests/ui/test_wdg_settings.py
 """
 
 # #############################################################################
@@ -19,7 +19,7 @@ Usage from the repo root folder:
 from unittest.mock import patch
 
 # package
-from dicogis.ui.wdg_tab_settings import TabSettings
+from dicogis.ui.wdg_settings import SettingsWidget
 
 
 # #############################################################################
@@ -35,7 +35,7 @@ def test_parallel_scan_options_default_off_and_auto(qtbot):
             import os
 
             os.environ.pop(var, None)
-        widget = TabSettings()
+        widget = SettingsWidget()
     qtbot.addWidget(widget)
 
     assert widget.cbx_parallel_scan.isChecked() is False
@@ -57,7 +57,7 @@ def test_parallel_scan_options_read_from_env_vars(qtbot):
             "DICOGIS_LISTING_MAX_WORKERS": "12",
         },
     ):
-        widget = TabSettings()
+        widget = SettingsWidget()
     qtbot.addWidget(widget)
 
     assert widget.cbx_parallel_scan.isChecked() is True
@@ -72,7 +72,7 @@ def test_get_set_export_options_round_trip_for_parallel_scan(qtbot):
     """listing_parallel_scan/listing_max_workers round-trip through
     get_export_options()/set_export_options(), like every other setting
     persisted by OptionsManager."""
-    widget = TabSettings()
+    widget = SettingsWidget()
     qtbot.addWidget(widget)
 
     widget.set_export_options(

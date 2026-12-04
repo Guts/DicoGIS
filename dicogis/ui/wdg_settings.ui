@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>wdg_tab_settings</class>
- <widget class="QWidget" name="wdg_tab_settings">
+ <class>wdg_settings</class>
+ <widget class="QWidget" name="wdg_settings">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -9,9 +9,6 @@
     <width>293</width>
     <height>411</height>
    </rect>
-  </property>
-  <property name="toolTip">
-   <string>Recommended only for network-mounted / high-latency storage; can be slower on local/fast storage</string>
   </property>
   <property name="locale">
    <locale language="English" country="UnitedStates"/>
@@ -47,19 +44,19 @@
      <property name="checkable">
       <bool>true</bool>
      </property>
+     <property name="checked">
+      <bool>true</bool>
+     </property>
      <property name="toolButtonStyle">
       <enum>Qt::ToolButtonTextBesideIcon</enum>
      </property>
      <property name="arrowType">
-      <enum>Qt::RightArrow</enum>
+      <enum>Qt::DownArrow</enum>
      </property>
     </widget>
    </item>
    <item>
     <widget class="QFrame" name="frm_export">
-     <property name="visible">
-      <bool>false</bool>
-     </property>
      <layout class="QVBoxLayout" name="export_layout">
       <item>
        <widget class="QCheckBox" name="cbx_export_size_prettify">
@@ -86,6 +83,13 @@
        <widget class="QCheckBox" name="cbx_end_process_notification_sound">
         <property name="text">
          <string>Play a notification sound when processing has finished.</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="cbx_open_output">
+        <property name="text">
+         <string>Open the output when processing ends</string>
         </property>
        </widget>
       </item>

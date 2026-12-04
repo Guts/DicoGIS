@@ -85,7 +85,7 @@ class OptionsManager:
         # backward compatibility: older options.ini files predate the output format
         if output_format := self.config.get("basics", "output_format", fallback=""):
             parent.set_selected_output_format(output_format)
-        parent.wdg_tab_settings.set_export_options(
+        parent.wdg_settings.set_export_options(
             {
                 "export_prettify_size": self.config.get(
                     "basics", "export_prettify_size"
@@ -93,6 +93,9 @@ class OptionsManager:
                 "export_raw_path": self.config.get("basics", "export_raw_path"),
                 "quick_fail": self.config.get("basics", "quick_fail"),
                 "notification_sound": self.config.get("basics", "notification_sound"),
+                "open_output": self.config.get(
+                    "basics", "open_output", fallback="False"
+                ),
                 "debug": self.config.get("basics", "debug", fallback="False"),
                 "listing_parallel_scan": self.config.get(
                     "basics", "listing_parallel_scan", fallback="False"
@@ -104,7 +107,7 @@ class OptionsManager:
         )
 
         # interface settings
-        parent.wdg_tab_settings.set_ui_options(
+        parent.wdg_settings.set_ui_options(
             {"style": self.config.get("ui", "style", fallback="")}
         )
 
@@ -191,7 +194,7 @@ class OptionsManager:
             "basics", "output_format", parent.get_selected_output_format().value
         )
 
-        export_options = parent.wdg_tab_settings.get_export_options()
+        export_options = parent.wdg_settings.get_export_options()
         self.config.set(
             "basics",
             "export_prettify_size",
@@ -206,6 +209,7 @@ class OptionsManager:
             "notification_sound",
             str(export_options["notification_sound"]),
         )
+        self.config.set("basics", "open_output", str(export_options["open_output"]))
         self.config.set("basics", "debug", str(export_options["debug"]))
         self.config.set(
             "basics",
@@ -219,7 +223,7 @@ class OptionsManager:
         )
 
         # interface settings
-        ui_options = parent.wdg_tab_settings.get_ui_options()
+        ui_options = parent.wdg_settings.get_ui_options()
         self.config.set("ui", "style", ui_options["style"])
 
         # uData publication settings (the API key is never persisted, for security)

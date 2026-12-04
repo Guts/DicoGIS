@@ -146,7 +146,7 @@ from a frozen PyInstaller build) rather than `Path(__file__).parent`. Widgets
 named in the `.ui` file (`objectName`) become attributes on `self` after
 `loadUi()` — dynamic content (translated strings, values only known at
 runtime, table rows) is still applied in Python after the load call. The
-project's own widgets (tab pages, `MiscButtons`, `ScrollableTable`) are placed
+project's own widgets (tab pages, `SettingsWidget`, `ScrollableTable`) are placed
 in the `.ui` files by promotion too (`<customwidgets>`, header = Python module
 path such as `dicogis.ui.wdg_scrollable_table`), never instantiated and added
 to a layout in Python: `tests/test_ui_widgets_in_ui_files.py` fails on any Qt
@@ -155,9 +155,10 @@ widget/layout or `dicogis.ui.wdg_*` class instantiated under `dicogis/ui`
 
 File naming follows a prefix convention:
 
-- `dlg_` — `QDialog` subclasses (`dicogis/ui/dialogs/dlg_database_connection.py`)
+- `dlg_` — `QDialog` subclasses (`dicogis/ui/dialogs/dlg_settings.py`,
+  `dlg_about.py`, `dlg_database_connection.py`)
 - `wdg_` — `QWidget` subclasses, including notebook tab pages
-  (`wdg_tab_files.py`, `wdg_misc_buttons.py`, `wdg_scrollable_table.py`, …)
+  (`wdg_tab_files.py`, `wdg_settings.py`, `wdg_scrollable_table.py`, …)
 - `mw_` — the `QMainWindow` (`dicogis/ui/mw_dicogis.py`)
 
 Plain, unprefixed modules (`workers.py`, `main.py`) hold non-widget code
@@ -167,7 +168,7 @@ Widget names (`objectName` in `.ui` files, and Python attributes holding
 widgets) are snake_case and start with their class prefix: `cbx_` checkbox,
 `cbb_` combo box, `lne_` line edit, `lbl_` label, `btn_` push/tool button,
 `grp_` group box, `sbx_` spin box, `wdg_` plain or custom widget (tab pages are
-`wdg_tab_*`, like their module)… The full table is in `CONTRIBUTING.md` and
+`wdg_tab_*`, like their module), `act_` action… The full table is in `CONTRIBUTING.md` and
 `tests/test_ui_widget_naming.py` enforces it on `.ui` files. Dict keys such as
 `get_filters_state()`'s `opt_*` are `options.ini` keys, not widget names: don't
 rename them, saved settings depend on them.

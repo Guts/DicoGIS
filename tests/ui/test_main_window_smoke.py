@@ -23,8 +23,15 @@ import pytest
 from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
-from dicogis.ui.mw_dicogis import DicoGIS, StatusLevel
+from dicogis.ui.mw_dicogis import (
+    TAB_DATABASE,
+    TAB_FILES,
+    TAB_PUBLISH,
+    DicoGIS,
+    StatusLevel,
+)
 from dicogis.ui.qt_compat.QtCore import QCoreApplication
+from dicogis.ui.qt_compat.QtWidgets import QDialog
 from dicogis.ui.workers import QtProgressReporter
 
 
@@ -37,7 +44,13 @@ def test_main_window_constructs(qtbot):
     window = DicoGIS()
     qtbot.addWidget(window)
 
-    assert window.tab_main.count() == 5
+    # one tab per task: the settings and the credits moved to dialogs
+    assert window.tab_main.count() == 3
+    assert window.tab_main.widget(TAB_FILES) is window.wdg_tab_files
+    assert window.tab_main.widget(TAB_DATABASE) is window.wdg_tab_database
+    # the publication form is the tallest: it scrolls rather than stretch the window
+    assert window.tab_main.widget(TAB_PUBLISH) is window.scr_publish
+    assert window.scr_publish.widget() is window.wdg_tab_publish
 
 
 def test_main_window_tabs_enabled_offline(qtbot, monkeypatch):
@@ -66,7 +79,7 @@ def test_main_window_translates_the_texts_of_qt_itself(qtbot):
         window.set_selected_language("FR")
         window.retranslate_ui()
         assert QCoreApplication.translate("QPlatformTheme", "Cancel") == "Annuler"
-        assert window.lbl_welcome.text().startswith("Bonjour ")
+        assert window.tab_main.tabText(TAB_FILES) == "Fichiers"
     finally:
         # the translators are installed on the application, shared by the tests
         window.set_selected_language("EN")
@@ -109,7 +122,7 @@ def test_main_window_retranslate_ui_all_languages(qtbot):
         window.cbb_lang.setCurrentText(language_code)
         window.retranslate_ui()
 
-        assert window.lbl_welcome.text()
+        assert window.btn_process.text()
         assert window.get_selected_language() == language_code
 
 
@@ -124,7 +137,7 @@ def test_main_window_check_fields_requires_folder(qtbot, monkeypatch):
     )
 
     window.wdg_tab_files.set_target_path("")
-    assert window.check_fields(tab_data_type=0) is False
+    assert window.check_fields(tab_data_type=TAB_FILES) is False
     assert shown_messages
 
 
@@ -141,7 +154,7 @@ def test_main_window_check_fields_requires_format(qtbot, monkeypatch):
     window.wdg_tab_files.set_filters_state(
         {key: "0" for key in window.wdg_tab_files.get_filters_state()}
     )
-    assert window.check_fields(tab_data_type=0) is False
+    assert window.check_fields(tab_data_type=TAB_FILES) is False
 
 
 def test_main_window_check_fields_accepts_any_single_format(
@@ -171,7 +184,7 @@ def test_main_window_check_fields_accepts_any_single_format(
         window.wdg_tab_files.set_filters_state(all_filters_off)
         window.wdg_tab_files.set_filters_state({filter_name: "1"})
 
-        assert window.check_fields(tab_data_type=0) is True, (
+        assert window.check_fields(tab_data_type=TAB_FILES) is True, (
             f"a selection limited to {filter_name} was rejected"
         )
         assert not shown_messages
@@ -188,7 +201,7 @@ def test_main_window_check_fields_requires_publish_input_folder(qtbot, monkeypat
     )
 
     window.wdg_tab_publish.set_input_folder("")
-    assert window.check_fields(tab_data_type=3) is False
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
     assert shown_messages
 
 
@@ -205,7 +218,7 @@ def test_main_window_check_fields_requires_publish_api_key(
 
     window.wdg_tab_publish.set_input_folder(str(tmp_path))
     window.wdg_tab_publish.lne_udata_api_key.setText("")
-    assert window.check_fields(tab_data_type=3) is False
+    assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
 
 
 def test_main_window_status_level_is_not_told_by_color_alone(qtbot):
@@ -234,7 +247,7 @@ def test_main_window_missing_pg_service_is_an_error(qtbot):
     qtbot.addWidget(window)
     window.wdg_tab_database.cbb_pg_services.clear()
 
-    assert window.check_fields(tab_data_type=1) is False
+    assert window.check_fields(tab_data_type=TAB_DATABASE) is False
     assert window.lbl_status_icon.isHidden() is False
     assert "PostgreSQL service" in window.lbl_status.text()
 
@@ -275,11 +288,12 @@ def test_main_window_close_without_a_running_operation(qtbot):
     window.close()
 
 
-def test_main_window_hides_cancel_button_when_a_run_ends(qtbot, monkeypatch):
-    """Every path out of a run hides the cancel button.
+def test_main_window_primary_button_cancels_while_running(qtbot, monkeypatch):
+    """The primary button turns into Cancel along a run, at the same place, and
+    every path out of a run turns it back.
 
-    Regression: each handler hid it on its own and the PostGIS one had been
-    forgotten, so the button stayed visible after a successful database run.
+    Regression: each handler hid the cancel button on its own and the PostGIS
+    one had been forgotten, so it stayed after a successful database run.
     """
     window = DicoGIS()
     qtbot.addWidget(window)
@@ -288,6 +302,8 @@ def test_main_window_hides_cancel_button_when_a_run_ends(qtbot, monkeypatch):
         "dicogis.ui.mw_dicogis.send_system_notify", lambda **kwargs: None
     )
     window.serializer = MagicMock()
+    canceled = []
+    monkeypatch.setattr(window, "_on_cancel_clicked", lambda: canceled.append(True))
 
     for end_of_run in (
         lambda: window._on_db_processing_finished(total_layers=3),
@@ -295,15 +311,114 @@ def test_main_window_hides_cancel_button_when_a_run_ends(qtbot, monkeypatch):
         lambda: window._on_processing_canceled(),
     ):
         window._enable_cancel_button(True)
-        # isHidden() rather than isVisible(): the window itself is never shown
-        # in tests, so every child reports isVisible() False regardless
-        assert window.btn_cancel.isHidden() is False
-        assert window.btn_cancel.isEnabled() is True
+        assert window.btn_process.text() == "Cancel"
+        assert window.btn_process.isEnabled() is True
 
         end_of_run()
 
-        assert window.btn_cancel.isEnabled() is False
-        assert window.btn_cancel.isHidden() is True
+        assert window.btn_process.text() == "Analyze"
+        assert window.btn_process.isEnabled() is True
+
+    window._enable_cancel_button(True)
+    window.btn_process.click()
+    assert canceled == [True]
+
+
+def test_main_window_primary_button_follows_the_tab(qtbot):
+    """The primary button tells what it does, and the output group only shows
+    for the tabs writing an output."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    window.tab_main.setCurrentIndex(TAB_PUBLISH)
+    assert window.btn_process.text() == "Publish"
+    assert window.grp_output.isHidden() is True
+
+    window.tab_main.setCurrentIndex(TAB_DATABASE)
+    assert window.btn_process.text() == "Analyze"
+    assert window.grp_output.isHidden() is False
+
+
+def test_main_window_offers_to_open_the_output(qtbot, monkeypatch):
+    """The Open button shows at the end of a run; the output only opens by
+    itself when the settings ask for it."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    opened = []
+    monkeypatch.setattr(window, "_open_output", lambda: opened.append(True))
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.send_system_notify", lambda **kwargs: None
+    )
+    window.serializer = MagicMock()
+
+    window.wdg_settings.cbx_open_output.setChecked(False)
+    window._on_files_processing_finished(total_files=3)
+    assert window.btn_open_output.isHidden() is False
+    assert opened == []
+
+    window.wdg_settings.cbx_open_output.setChecked(True)
+    window._on_files_processing_finished(total_files=3)
+    assert opened == [True]
+
+
+def test_main_window_restores_a_removed_tab_as_the_first_one(qtbot):
+    """An options.ini saved with the Settings (2) or Credits (4) tab active."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.tab_main.setCurrentIndex(TAB_PUBLISH)
+
+    window.set_active_tab_index(4)
+
+    assert window.get_active_tab_index() == TAB_FILES
+
+
+def test_main_window_asks_before_quitting_during_a_run(qtbot, monkeypatch):
+    """Closing during a run stops it only once confirmed."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window._progress_reporter = QtProgressReporter(window)
+    monkeypatch.setattr(window, "_is_running", lambda: True)
+    answers = [False, True]
+    monkeypatch.setattr(window, "_confirm_quit", lambda: answers.pop(0))
+    window.show()
+
+    window.close()
+    assert window.isVisible() is True
+    assert window._progress_reporter.is_canceled() is False
+
+    window.close()
+    assert window.isVisible() is False
+    assert window._progress_reporter.is_canceled() is True
+
+
+def test_main_window_settings_dialog_cancel_restores_the_settings(qtbot, monkeypatch):
+    """Canceling the settings dialog puts back what it showed when opened."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.wdg_settings.cbx_quick_fail.setChecked(False)
+    saved = []
+    monkeypatch.setattr(window.settings, "save_settings", saved.append)
+
+    def _edit_then(code):
+        def _exec():
+            window.wdg_settings.cbx_quick_fail.setChecked(True)
+            return code
+
+        return _exec
+
+    monkeypatch.setattr(
+        window.dlg_settings, "exec", _edit_then(QDialog.DialogCode.Rejected)
+    )
+    window.edit_settings()
+    assert window.wdg_settings.cbx_quick_fail.isChecked() is False
+    assert saved == []
+
+    monkeypatch.setattr(
+        window.dlg_settings, "exec", _edit_then(QDialog.DialogCode.Accepted)
+    )
+    window.edit_settings()
+    assert window.wdg_settings.cbx_quick_fail.isChecked() is True
+    assert saved == [window]
 
 
 def test_main_window_folder_selected_sets_default_output_name(qtbot):
@@ -510,7 +625,7 @@ def test_main_window_check_fields_requires_an_existing_folder(
 
     window.wdg_tab_files.set_target_path(str(tmp_path / "missing"))
 
-    assert window.check_fields(tab_data_type=0) is False
+    assert window.check_fields(tab_data_type=TAB_FILES) is False
     assert shown_messages
 
 

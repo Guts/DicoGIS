@@ -2,8 +2,9 @@
 
 
 """
-Name:         TabSettings
-Purpose:      Tab containing settings widgets in DicoGIS Notebook.
+Name:         SettingsWidget
+Purpose:      Settings of DicoGIS, shown in the settings dialog (and later in the
+              DicoGIS page of the QGIS options).
 
 Author:       Julien Moura (@geojulien)
 """
@@ -38,8 +39,8 @@ logger = logging.getLogger(__name__)
 # ##################################
 
 
-class TabSettings(QWidget):
-    """Tab form for end-user settings.
+class SettingsWidget(QWidget):
+    """Form of the end-user settings, shown by the settings dialog.
 
     Args:
         QWidget: inherited Qt widget
@@ -49,16 +50,14 @@ class TabSettings(QWidget):
         self,
         parent: QWidget | None = None,
     ):
-        """Initializes UI tab for end-user options.
+        """Initializes the form of the end-user options.
 
         Args:
             parent: Qt parent widget
         """
         super().__init__(parent)
         uic.loadUi(
-            Utilities().resolve_internal_path(
-                internal_path=Path("ui/wdg_tab_settings.ui")
-            ),
+            Utilities().resolve_internal_path(internal_path=Path("ui/wdg_settings.ui")),
             self,
         )
 
@@ -99,6 +98,10 @@ class TabSettings(QWidget):
         self.cbx_quick_fail.setChecked(str2bool(getenv("DICOGIS_QUICK_FAIL", "False")))
         self.cbx_end_process_notification_sound.setChecked(
             str2bool(getenv("DICOGIS_ENABLE_NOTIFICATION_SOUND", "True"))
+        )
+        # off by default: the Open button of the main window opens it on demand
+        self.cbx_open_output.setChecked(
+            str2bool(getenv("DICOGIS_OPEN_OUTPUT", "False"))
         )
         self.cbx_debug.setChecked(str2bool(getenv("DICOGIS_DEBUG", "False")))
         self.cbx_debug.toggled.connect(self.apply_debug_logging)
@@ -178,6 +181,7 @@ class TabSettings(QWidget):
             "export_raw_path": self.cbx_export_raw_path.isChecked(),
             "quick_fail": self.cbx_quick_fail.isChecked(),
             "notification_sound": self.cbx_end_process_notification_sound.isChecked(),
+            "open_output": self.cbx_open_output.isChecked(),
             "debug": self.cbx_debug.isChecked(),
             "listing_parallel_scan": self.cbx_parallel_scan.isChecked(),
             "listing_max_workers": self.sbx_max_workers.value(),
@@ -199,6 +203,8 @@ class TabSettings(QWidget):
             self.cbx_end_process_notification_sound.setChecked(
                 bool(str2bool(values["notification_sound"]))
             )
+        if "open_output" in values:
+            self.cbx_open_output.setChecked(bool(str2bool(values["open_output"])))
         if "debug" in values:
             self.cbx_debug.setChecked(bool(str2bool(values["debug"])))
         if "listing_parallel_scan" in values:
@@ -240,11 +246,13 @@ class TabSettings(QWidget):
         self.cbx_end_process_notification_sound.setText(
             self.tr("Play a notification sound when processing has finished.")
         )
+        self.cbx_open_output.setText(self.tr("Open the output when processing ends"))
         self.cbx_debug.setText(self.tr("Enable verbose (debug) logging"))
-        self.cbx_parallel_scan.setText(
+        self.cbx_parallel_scan.setText(self.tr("Parallelize folder scan"))
+        self.cbx_parallel_scan.setToolTip(
             self.tr(
-                "Parallelize folder scan (recommended only for network-mounted / "
-                "high-latency storage; can be slower on local/fast storage)"
+                "Recommended only for network-mounted / high-latency storage; can be "
+                "slower on local/fast storage"
             )
         )
         self.lbl_max_workers.setText(self.tr("Parallel scan: max workers (0 = auto)"))
@@ -264,6 +272,6 @@ if __name__ == "__main__":
     from dicogis.ui.qt_compat.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
-    widget = TabSettings()
+    widget = SettingsWidget()
     widget.show()
     sys.exit(app.exec())

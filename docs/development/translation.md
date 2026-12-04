@@ -36,7 +36,7 @@ Ubuntu installs those binaries in `/usr/lib/qt6/bin/`, which is not on the `PATH
 1. Write the widget text through `self.tr()`, so it can be extracted:
 
     ```python
-    self.btn_cancel.setText(self.tr("Cancel"))
+    self.btn_open_output.setText(self.tr("Open"))
     ```
 
 1. Update the `.ts` files, once per language. `pylupdate6` reads the whole `dicogis` package (Python modules and Qt Designer forms) and merges: existing translations are preserved, new strings are added as untranslated entries.

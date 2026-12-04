@@ -26,7 +26,7 @@ With `--udata-organization-id`, the datasets are published in the organization i
 
 The default API URL is the one of the demo instance of data.gouv.fr, <https://demo.data.gouv.fr/api/>, to try it out.
 
-From the GUI, pick _uData_ as catalog type in the `Publish` tab, fill the connection, then `Go!`. A recap of the catalog, the folder and the number of files to publish asks for confirmation before anything is sent. The report is shown at the bottom of the tab.
+From the GUI, pick _uData_ as catalog type in the `Publish` tab, fill the connection, then `Publish`. A recap of the catalog, the folder and the number of files to publish asks for confirmation before anything is sent. The report is shown at the bottom of the tab.
 
 ![DicoGIS GUI - Publish tab, uData](../static/img/dicogis_gui_publish_udata.png)
 

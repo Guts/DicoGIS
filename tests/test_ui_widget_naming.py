@@ -45,9 +45,12 @@ WIDGET_PREFIXES: dict[str, str] = {
     "QLineEdit": "lne_",
     "QListWidget": "lst_",
     "QMainWindow": "mw_",
+    "QMenu": "mnu_",
+    "QMenuBar": "mnb_",
     "QProgressBar": "prg_",
     "QPushButton": "btn_",
     "QRadioButton": "rbn_",
+    "QScrollArea": "scr_",
     "QSpinBox": "sbx_",
     "QStackedWidget": "stk_",
     "QTabWidget": "tab_",
@@ -150,6 +153,23 @@ def test_widget_is_named_after_its_class(
     assert name.startswith(prefix) and SNAKE_CASE.match(name), (
         f"{ui_file}: {widget_class} '{name}' should be snake_case and start "
         f"with '{prefix}'"
+    )
+
+
+@pytest.mark.parametrize(
+    ("ui_file", "name"),
+    [
+        (ui_file, action.get("name"))
+        for ui_file, root in _ui_roots()
+        for action in root.iter("action")
+    ],
+    ids=lambda value: str(value),
+)
+def test_action_is_named_after_its_class(ui_file: str, name: str) -> None:
+    """QActions are named like widgets, prefix `act_`: QGIS saves the interface
+    customization by object name."""
+    assert name.startswith("act_") and SNAKE_CASE.match(name), (
+        f"{ui_file}: QAction '{name}' should be snake_case and start with 'act_'"
     )
 
 
