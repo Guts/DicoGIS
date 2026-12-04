@@ -57,7 +57,6 @@ from dicogis.ui.workers import (
     PublishWorker,
     QtProgressReporter,
 )
-from dicogis.utils.checknorris import CheckNorris
 from dicogis.utils.http import get_http_client
 from dicogis.utils.notifier import send_system_notify
 from dicogis.utils.options import OptionsManager
@@ -108,8 +107,6 @@ class DicoGIS(QMainWindow):
 
         # manage settings outside the main class
         self.settings = OptionsManager()
-        # Invoke Check Norris
-        checker = CheckNorris()
 
         # basics settings
         self.setWindowTitle(f"DicoGIS {self.package_about.__version__}")
@@ -229,12 +226,6 @@ class DicoGIS(QMainWindow):
                 )
 
         self.retranslate_ui()
-
-        # checking connection
-        if not checker.check_internet_connection():
-            self.tab_main.setTabEnabled(1, False)
-            self.tab_main.setTabEnabled(2, False)
-            self.tab_main.setTabEnabled(3, False)
 
     # =================================================================================
 

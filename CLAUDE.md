@@ -273,8 +273,7 @@ is involved:
   `~/.dicogis` elsewhere, where `options.ini` lives too).
 - `options.py` / `db_conf_reader.py` — read/write the `options.ini` config
   (template: `options_TPL.ini`) and `pg_service.conf` entries.
-- `formatters.py`, `slugger.py`, `check_path.py`, `str2bound.py`,
-  `checknorris.py` — small pure helpers (size formatting, slugifying, path
+- `formatters.py`, `slugger.py`, `check_path.py`, `str2bound.py` — small pure helpers (size formatting, slugifying, path
   validation) used across readers/exporters; covered directly by unit tests
   named `test_utils_*.py`.
 - `notifier.py` — cross-platform desktop notification (`notify-py`) at the end of
