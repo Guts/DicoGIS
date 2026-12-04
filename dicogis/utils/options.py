@@ -179,9 +179,10 @@ class OptionsManager:
                 str(parent.wdg_tab_files.listing_initial_folder_path.resolve()),
             )
         self.config.set("basics", "def_tab", str(parent.get_active_tab_index()))
-        self.config.set(
-            "basics", "output_format", parent.get_selected_output_format().value
-        )
+        if not parent.output_format_imposed():
+            self.config.set(
+                "basics", "output_format", parent.get_selected_output_format().value
+            )
 
         # settings of the settings dialog, but the ones imposed by an environment
         # variable: the value saved before stays for when the variable is unset
@@ -196,18 +197,27 @@ class OptionsManager:
                 "ui", "style", parent.wdg_settings.get_ui_options()["style"]
             )
 
-        # uData publication settings (the API key is never persisted, for security)
-        publish_options = parent.wdg_tab_publish.get_publish_options()
-        self.config.set("udata", "input_folder", publish_options["input_folder"])
-        self.config.set("udata", "api_url_base", publish_options["udata_api_url_base"])
-        self.config.set("udata", "api_version", publish_options["udata_api_version"])
-        self.config.set(
-            "udata", "organization_id", publish_options["udata_organization_id"]
-        )
-
-        # GeoNetwork publication settings (the password is never persisted, for
-        # security). "%" would be read as an interpolation by the config parser.
-        self.config.set("basics", "publish_target", publish_options["publish_target"])
+        # publication settings (the API key and the password are never persisted,
+        # for security), but the ones imposed by an environment variable
+        imposed_publish_options = parent.wdg_tab_publish.imposed_settings()
+        publish_options = {
+            key: value
+            for key, value in parent.wdg_tab_publish.get_publish_options().items()
+            if key not in imposed_publish_options
+        }
+        for key, option_name in (
+            ("input_folder", "input_folder"),
+            ("udata_api_url_base", "api_url_base"),
+            ("udata_api_version", "api_version"),
+            ("udata_organization_id", "organization_id"),
+        ):
+            if key in publish_options:
+                self.config.set("udata", option_name, publish_options[key])
+        if "publish_target" in publish_options:
+            self.config.set(
+                "basics", "publish_target", publish_options["publish_target"]
+            )
+        # "%" would be read as an interpolation by the config parser
         for option_name, value in publish_options.items():
             if option_name.startswith("geonetwork_"):
                 self.config.set(

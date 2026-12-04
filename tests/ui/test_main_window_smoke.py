@@ -119,7 +119,7 @@ def test_main_window_retranslate_ui_all_languages(qtbot):
     qtbot.addWidget(window)
 
     for language_code in ("EN", "FR", "ES", "EN"):
-        window.cbb_lang.setCurrentText(language_code)
+        window.set_selected_language(language_code)
         window.retranslate_ui()
 
         assert window.btn_process.text()
@@ -444,6 +444,39 @@ def test_main_window_iso_records_take_the_settings(qtbot, tmp_path, monkeypatch)
     assert record_settings.include_original_path is True
 
 
+def test_main_window_languages_by_their_own_name(qtbot):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    names = [window.cbb_lang.itemText(i) for i in range(window.cbb_lang.count())]
+    assert names == ["English", "Français", "Español"]
+    window.set_selected_language("ES")
+    assert window.get_selected_language() == "ES"
+    assert window.cbb_lang.currentText() == "Español"
+
+
+def test_main_window_output_format_imposed_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_OUTPUT_FORMAT", "iso19139")
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    window.set_selected_output_format("excel")
+
+    assert window.get_selected_output_format() == "iso19139"
+    assert window.output_format_imposed() is True
+    assert window.cbb_output_format.isEnabled() is False
+    assert "DICOGIS_OUTPUT_FORMAT" in window.lbl_output_format.text()
+
+
+def test_main_window_unknown_output_format_variable_imposes_nothing(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_OUTPUT_FORMAT", "csv")
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert window.output_format_imposed() is False
+    assert window.cbb_output_format.isEnabled() is True
+
+
 def test_main_window_folder_selected_sets_default_output_name(qtbot):
     window = DicoGIS()
     qtbot.addWidget(window)
@@ -519,7 +552,7 @@ def test_main_window_output_format_labels_are_translated(qtbot):
     qtbot.addWidget(window)
     window.set_selected_output_format("excel")
 
-    window.cbb_lang.setCurrentText("FR")
+    window.set_selected_language("FR")
     window.retranslate_ui()
 
     assert window.cbb_output_format.currentText() == "Classeur Excel (.xlsx)"

@@ -8,7 +8,7 @@ The GUI saves its choices in `options.ini`, at each run and when the settings ar
 
 Some options and arguments can be set with environment variables.
 
-In the GUI, a variable set for a setting of `File > Settings…` imposes it, over `options.ini`: the field shows its value, locked, and says which variable sets it. The value isn't saved: `options.ini` keeps its own for when the variable is unset. For the `Publish` tab and the output format, the variable only sets the initial value: the widget can override it, and the choice persists across runs in `options.ini`.
+In the GUI, a variable imposes its setting over `options.ini`, in `File > Settings…`, in the `Publish` tab and for the output format: the field shows its value, locked, and says which variable sets it, a secret staying hidden. The value isn't saved: `options.ini` keeps its own for when the variable is unset.
 
 ### Shared (CLI and GUI)
 
@@ -71,7 +71,7 @@ The location of the datasets stays out of the records unless asked for, since th
 
 ### Shared (CLI `publish` subcommand and GUI `Publish` tab)
 
-These set the initial value of their `Publish` tab widget, except `DICOGIS_PUBLISH_TIMEOUT`, a setting of `File > Settings…` imposed like the ones above, and `DICOGIS_UDATA_API_KEY` and `DICOGIS_GEONETWORK_PASSWORD`: for security, the API key and the password typed into the GUI are never written to `options.ini`, so they must be re-entered (or re-exposed through the environment variable) on every run.
+In the GUI, they impose their field of the `Publish` tab, `DICOGIS_PUBLISH_TIMEOUT` its setting of `File > Settings…`. For security, the API key and the password typed into the GUI are never written to `options.ini`, so they must be re-entered (or re-exposed through the environment variable) on every run.
 
 | Variable name                    | Corresponding CLI argument    | Default value                    |
 | :------------------------------- | :---------------------------: | :------------------------------: |

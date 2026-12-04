@@ -4,60 +4,60 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="122" />
+        <location filename="../dialogs/dlg_about.py" line="121" />
         <location filename="../dialogs/dlg_about.ui" line="0" />
         <source>About DicoGIS</source>
         <translation>Acerca de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="145" />
+        <location filename="../dialogs/dlg_about.py" line="144" />
         <location filename="../dialogs/dlg_about.ui" line="0" />
         <source>Environment</source>
         <translation>Entorno</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="146" />
+        <location filename="../dialogs/dlg_about.py" line="145" />
         <location filename="../dialogs/dlg_about.ui" line="0" />
         <source>Copy for a bug report</source>
         <translation>Copiar para un informe de error</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="118" />
+        <location filename="../dialogs/dlg_about.py" line="117" />
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="125" />
+        <location filename="../dialogs/dlg_about.py" line="124" />
         <source>Inventory of the geographic datasets of a folder tree or of PostGIS databases, published to data catalogs.</source>
         <translation>Inventario de los datos geográficos de un árbol de carpetas o de bases PostGIS, publicado en catálogos de datos.</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="131" />
+        <location filename="../dialogs/dlg_about.py" line="130" />
         <source>{copyright} - license {license}</source>
         <translation>{copyright} - licencia {license}</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="139" />
+        <location filename="../dialogs/dlg_about.py" line="138" />
         <source>Documentation</source>
         <translation>Documentación</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="140" />
+        <location filename="../dialogs/dlg_about.py" line="139" />
         <source>Report an issue</source>
         <translation>Informar de un problema</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="141" />
+        <location filename="../dialogs/dlg_about.py" line="140" />
         <source>Support</source>
         <translation>Apoyar</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="148" />
+        <location filename="../dialogs/dlg_about.py" line="147" />
         <source>Component</source>
         <translation>Componente</translation>
     </message>
     <message>
-        <location filename="../dialogs/dlg_about.py" line="148" />
+        <location filename="../dialogs/dlg_about.py" line="147" />
         <source>Version</source>
         <translation>Versión</translation>
     </message>
@@ -158,179 +158,179 @@
 </context><context>
     <name>DicoGIS</name>
     <message>
-        <location filename="../mw_dicogis.py" line="327" />
+        <location filename="../mw_dicogis.py" line="341" />
         <source>&amp;File</source>
         <translation>&amp;Archivo</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="328" />
+        <location filename="../mw_dicogis.py" line="342" />
         <source>&amp;Help</source>
         <translation>A&amp;yuda</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="329" />
+        <location filename="../mw_dicogis.py" line="343" />
         <source>Settings…</source>
         <translation>Opciones…</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="330" />
+        <location filename="../mw_dicogis.py" line="344" />
         <source>Quit</source>
         <translation>Salir</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="331" />
+        <location filename="../mw_dicogis.py" line="345" />
         <source>Documentation</source>
         <translation>Documentación</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="332" />
+        <location filename="../mw_dicogis.py" line="346" />
         <source>Report an issue…</source>
         <translation>Informar de un problema…</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="333" />
+        <location filename="../mw_dicogis.py" line="347" />
         <source>Contact the author…</source>
         <translation>Contactar con el autor…</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="334" />
+        <location filename="../mw_dicogis.py" line="348" />
         <source>Support the project…</source>
         <translation>Apoyar el proyecto…</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="335" />
+        <location filename="../mw_dicogis.py" line="349" />
         <source>Open the application folder</source>
         <translation>Abrir la carpeta de la aplicación</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="336" />
+        <location filename="../mw_dicogis.py" line="350" />
         <source>About DicoGIS</source>
         <translation>Acerca de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="337" />
+        <location filename="../mw_dicogis.py" line="351" />
         <source>&amp;Language</source>
         <translation>&amp;Idioma</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="338" />
+        <location filename="../mw_dicogis.py" line="352" />
         <source>Output</source>
         <translation>Salida</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="339" />
+        <location filename="../mw_dicogis.py" line="353" />
         <source>Progression</source>
         <translation>Progresión</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="340" />
+        <location filename="../mw_dicogis.py" line="354" />
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="342" />
+        <location filename="../mw_dicogis.py" line="356" />
         <source>Open the output with the default application</source>
         <translation>Abrir el resultado con la aplicación predeterminada</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="344" />
+        <location filename="../mw_dicogis.py" line="358" />
         <source>&amp;Name of output file:</source>
         <translation>&amp;Nombre del archivo:</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="345" />
+        <location filename="../mw_dicogis.py" line="359" />
         <source>&amp;Output format:</source>
         <translation>&amp;Formato de salida:</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="347" />
+        <location filename="../mw_dicogis.py" line="365" />
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="348" />
+        <location filename="../mw_dicogis.py" line="366" />
         <source>Progress</source>
         <translation>Progreso</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="350" />
+        <location filename="../mw_dicogis.py" line="368" />
         <source>Excel workbook (.xlsx)</source>
         <translation>Libro de Excel (.xlsx)</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="351" />
+        <location filename="../mw_dicogis.py" line="369" />
         <source>JSON files</source>
         <translation>Archivos JSON</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="352" />
+        <location filename="../mw_dicogis.py" line="370" />
         <source>JSON files for uData</source>
         <translation>Archivos JSON para uData</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="353" />
+        <location filename="../mw_dicogis.py" line="371" />
         <source>ISO 19139 XML files</source>
         <translation>Archivos XML ISO 19139</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="363" />
+        <location filename="../mw_dicogis.py" line="381" />
         <source>Files</source>
         <translation>Archivos</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="364" />
+        <location filename="../mw_dicogis.py" line="382" />
         <source>Database</source>
         <translation>Base de datos</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1202" />
-        <location filename="../mw_dicogis.py" line="615" />
-        <location filename="../mw_dicogis.py" line="365" />
+        <location filename="../mw_dicogis.py" line="1220" />
+        <location filename="../mw_dicogis.py" line="633" />
+        <location filename="../mw_dicogis.py" line="383" />
         <source>Publish</source>
         <translation>Publicar</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="475" />
+        <location filename="../mw_dicogis.py" line="493" />
         <source>Error: {message}</source>
         <translation>Error: {message}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="478" />
+        <location filename="../mw_dicogis.py" line="496" />
         <source>Warning: {message}</source>
         <translation>Atención: {message}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="550" />
+        <location filename="../mw_dicogis.py" line="568" />
         <source>Progress: parsing and retrieving compatible files</source>
         <translation>Progresión: análisis de los archivos compatibles</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="611" />
+        <location filename="../mw_dicogis.py" line="629" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="617" />
+        <location filename="../mw_dicogis.py" line="635" />
         <source>Analyze</source>
         <translation>Analizar</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="619" />
+        <location filename="../mw_dicogis.py" line="637" />
         <source>Ctrl+Return</source>
         <translation>Ctrl+Intro</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="650" />
+        <location filename="../mw_dicogis.py" line="668" />
         <source>Canceling...</source>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="664" />
+        <location filename="../mw_dicogis.py" line="682" />
         <source>Folder scan canceled.</source>
         <translation>Análisis de la carpeta cancelado.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="710" />
+        <location filename="../mw_dicogis.py" line="728" />
         <source>Shapefiles: {shp} - MapInfo tables: {tab} - KML: {kml} - GML: {gml} - GeoJSON: {geojson} - GXT: {gxt}
 Rasters: {raster} - File databases: {fdb} - CAD: {cad}
 Folders scanned: {folders}</source>
@@ -339,191 +339,191 @@ Rásters: {raster} - Bases de datos de archivo: {fdb} - CAD: {cad}
 Carpetas recorridas: {folders}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="820" />
+        <location filename="../mw_dicogis.py" line="838" />
         <source>Output: {path}</source>
         <translation>Salida: {path}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="886" />
+        <location filename="../mw_dicogis.py" line="904" />
         <source>The folder {folder} is being scanned. Launch the processing again once the scan has finished.</source>
         <translation>Se está analizando la carpeta {folder}. Vuelva a lanzar el procesamiento cuando haya terminado el análisis.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="904" />
+        <location filename="../mw_dicogis.py" line="922" />
         <source>No dataset of the selected formats found in {folder}.</source>
         <translation>Ningún conjunto de datos de los formatos seleccionados en {folder}.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1095" />
-        <location filename="../mw_dicogis.py" line="1019" />
+        <location filename="../mw_dicogis.py" line="1113" />
+        <location filename="../mw_dicogis.py" line="1037" />
         <source>DicoGIS analysis ended</source>
         <translation>Análisis DicoGIS terminado</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1020" />
+        <location filename="../mw_dicogis.py" line="1038" />
         <source>{count} files processed.</source>
         <translation>{count} archivos procesados.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1037" />
+        <location filename="../mw_dicogis.py" line="1055" />
         <source>Processing canceled. Partial results were saved to the output.</source>
         <translation>Procesamiento cancelado. Los resultados parciales se guardaron en el archivo final.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1096" />
+        <location filename="../mw_dicogis.py" line="1114" />
         <source>{count} PostGIS tables processed.</source>
         <translation>{count} tablas PostGIS procesadas.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1184" />
-        <location filename="../mw_dicogis.py" line="1162" />
+        <location filename="../mw_dicogis.py" line="1202" />
+        <location filename="../mw_dicogis.py" line="1180" />
         <source>Catalog: {url}</source>
         <translation>Catálogo: {url}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1185" />
-        <location filename="../mw_dicogis.py" line="1163" />
+        <location filename="../mw_dicogis.py" line="1203" />
+        <location filename="../mw_dicogis.py" line="1181" />
         <source>Metadata folder: {folder}</source>
         <translation>Carpeta de metadatos: {folder}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1168" />
+        <location filename="../mw_dicogis.py" line="1186" />
         <source>Records already in the catalog will be overwritten.</source>
         <translation>Las fichas ya presentes en el catálogo se sobrescribirán.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1172" />
+        <location filename="../mw_dicogis.py" line="1190" />
         <source>Records already in the catalog: only their empty fields will be filled.</source>
         <translation>Fichas ya presentes en el catálogo: solo se rellenarán sus campos vacíos.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1179" />
+        <location filename="../mw_dicogis.py" line="1197" />
         <source>Records will be visible to everyone.</source>
         <translation>Las fichas serán visibles para todos.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1189" />
+        <location filename="../mw_dicogis.py" line="1207" />
         <source>Confirm the publication</source>
         <translation>Confirmar la publicación</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1194" />
+        <location filename="../mw_dicogis.py" line="1212" />
         <source>Publish {count} metadata files to {catalog}?</source>
         <translation>¿Publicar {count} archivos de metadatos en {catalog}?</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1214" />
+        <location filename="../mw_dicogis.py" line="1232" />
         <source>Publishing...</source>
         <translation>Publicación en curso...</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1248" />
+        <location filename="../mw_dicogis.py" line="1266" />
         <source>Publishing DicoGIS metadata</source>
         <translation>Publicación de los metadatos de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1309" />
+        <location filename="../mw_dicogis.py" line="1327" />
         <source>Publishing: {done}/{total}</source>
         <translation>Publicación: {done}/{total}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1322" />
+        <location filename="../mw_dicogis.py" line="1340" />
         <source>{published} published, {ignored} ignored, {failed} failed.</source>
         <translation>{published} publicados, {ignored} ignorados, {failed} fallidos.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1328" />
+        <location filename="../mw_dicogis.py" line="1346" />
         <source>{up_to_date} already complete.</source>
         <translation>{up_to_date} ya completos.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1333" />
+        <location filename="../mw_dicogis.py" line="1351" />
         <source>Publication canceled: {summary}</source>
         <translation>Publicación cancelada: {summary}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1345" />
+        <location filename="../mw_dicogis.py" line="1363" />
         <source>DicoGIS publication ended</source>
         <translation>Publicación DicoGIS terminada</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1391" />
-        <location filename="../mw_dicogis.py" line="1359" />
+        <location filename="../mw_dicogis.py" line="1409" />
+        <location filename="../mw_dicogis.py" line="1377" />
         <source>No folder selected.</source>
         <translation>Ninguna carpeta seleccionada.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1363" />
+        <location filename="../mw_dicogis.py" line="1381" />
         <source>A uData API key is required to publish.</source>
         <translation>Se requiere una clave API de uData para publicar.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1367" />
+        <location filename="../mw_dicogis.py" line="1385" />
         <source>A GeoNetwork URL is required to publish.</source>
         <translation>Se requiere la URL de GeoNetwork para publicar.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1369" />
+        <location filename="../mw_dicogis.py" line="1387" />
         <source>GeoNetwork requires the numeric identifier of a group to publish.</source>
         <translation>GeoNetwork requiere el identificador numérico de un grupo para publicar.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1375" />
+        <location filename="../mw_dicogis.py" line="1393" />
         <source>A GeoNetwork username and password are required to publish.</source>
         <translation>Se requieren un usuario y una contraseña de GeoNetwork para publicar.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1397" />
+        <location filename="../mw_dicogis.py" line="1415" />
         <source>This folder doesn't exist: {folder}</source>
         <translation>Esta carpeta no existe: {folder}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1408" />
+        <location filename="../mw_dicogis.py" line="1426" />
         <source>No format selected.</source>
         <translation>Ningún formato seleccionado.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1414" />
+        <location filename="../mw_dicogis.py" line="1432" />
         <source>A PostgreSQL service is required.</source>
         <translation>Se necesita un servicio PostgreSQL.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1447" />
+        <location filename="../mw_dicogis.py" line="1465" />
         <source>Connection failed: {reason}</source>
         <translation>La conexión falló: {reason}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1453" />
+        <location filename="../mw_dicogis.py" line="1471" />
         <source>Connection failed</source>
         <translation>Conexión fracasó</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1459" />
+        <location filename="../mw_dicogis.py" line="1477" />
         <source>{count} tables found in the PostGIS database.</source>
         <translation>{count} tablas encontradas en la base PostGIS.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1537" />
+        <location filename="../mw_dicogis.py" line="1566" />
         <source>Quit DicoGIS</source>
         <translation>Salir de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1539" />
+        <location filename="../mw_dicogis.py" line="1568" />
         <source>A processing is running.</source>
         <translation>Hay un procesamiento en curso.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1541" />
+        <location filename="../mw_dicogis.py" line="1570" />
         <source>Stop it and quit DicoGIS? What's already processed stays in the output.</source>
         <translation>¿Detenerlo y salir de DicoGIS? Lo ya procesado se queda en la salida.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1547" />
+        <location filename="../mw_dicogis.py" line="1576" />
         <source>Stop and quit</source>
         <translation>Detener y salir</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1550" />
+        <location filename="../mw_dicogis.py" line="1579" />
         <source>Continue the processing</source>
         <translation>Continuar el procesamiento</translation>
     </message>
@@ -604,6 +604,18 @@ Carpetas recorridas: {folders}</translation>
         <translation type="vanished">campo requerido</translation>
     </message>
 </context><context>
+    <name>ImposedSettings</name>
+    <message>
+        <location filename="../imposed_settings.py" line="132" />
+        <source>Set by the environment variable {variable}={value}</source>
+        <translation>Definido por la variable de entorno {variable}={value}</translation>
+    </message>
+    <message>
+        <location filename="../imposed_settings.py" line="138" />
+        <source>{label} (set by {variable})</source>
+        <translation>{label} (definido por {variable})</translation>
+    </message>
+</context><context>
     <name>MiscButtons</name>
     <message>
         <source>Documentation</source>
@@ -625,7 +637,7 @@ Carpetas recorridas: {folders}</translation>
     <name>PgServicesDialog</name>
     <message>
         <location filename="../dialogs/dlg_pg_services.ui" line="0" />
-        <location filename="../dialogs/dlg_pg_services.py" line="79" />
+        <location filename="../dialogs/dlg_pg_services.py" line="78" />
         <source>PostgreSQL services</source>
         <translation>Servicios PostgreSQL</translation>
     </message>
@@ -652,244 +664,242 @@ Carpetas recorridas: {folders}</translation>
 </context><context>
     <name>SettingsWidget</name>
     <message>
-        <location filename="../wdg_settings.py" line="258" />
-        <source>Set by the environment variable {variable}={value}</source>
-        <translation>Definido por la variable de entorno {variable}={value}</translation>
-    </message>
-    <message>
-        <location filename="../wdg_settings.py" line="263" />
-        <source>{label} (set by {variable})</source>
-        <translation>{label} (definido por {variable})</translation>
-    </message>
-    <message>
-        <location filename="../wdg_settings.py" line="362" />
+        <location filename="../wdg_settings.py" line="302" />
         <source>Farming</source>
         <translation>Agricultura</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="363" />
+        <location filename="../wdg_settings.py" line="303" />
         <source>Biota</source>
         <translation>Biota</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="364" />
+        <location filename="../wdg_settings.py" line="304" />
         <source>Boundaries</source>
         <translation>Límites</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="365" />
+        <location filename="../wdg_settings.py" line="305" />
         <source>Climatology, meteorology, atmosphere</source>
         <translation>Climatología, meteorología, atmósfera</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="368" />
+        <location filename="../wdg_settings.py" line="308" />
         <source>Economy</source>
         <translation>Economía</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="369" />
+        <location filename="../wdg_settings.py" line="309" />
         <source>Elevation</source>
         <translation>Elevación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="370" />
+        <location filename="../wdg_settings.py" line="310" />
         <source>Environment</source>
         <translation>Medio ambiente</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="371" />
+        <location filename="../wdg_settings.py" line="311" />
         <source>Geoscientific information</source>
         <translation>Información geocientífica</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="372" />
+        <location filename="../wdg_settings.py" line="312" />
         <source>Health</source>
         <translation>Salud</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="373" />
+        <location filename="../wdg_settings.py" line="313" />
         <source>Imagery, base maps, earth cover</source>
         <translation>Imágenes, mapas base, cobertura terrestre</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="374" />
+        <location filename="../wdg_settings.py" line="314" />
         <source>Intelligence, military</source>
         <translation>Inteligencia, militar</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="375" />
+        <location filename="../wdg_settings.py" line="315" />
         <source>Inland waters</source>
         <translation>Aguas continentales</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="376" />
+        <location filename="../wdg_settings.py" line="316" />
         <source>Location</source>
         <translation>Localización</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="377" />
+        <location filename="../wdg_settings.py" line="317" />
         <source>Oceans</source>
         <translation>Océanos</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="378" />
+        <location filename="../wdg_settings.py" line="318" />
         <source>Planning, cadastre</source>
         <translation>Planificación, catastro</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="379" />
+        <location filename="../wdg_settings.py" line="319" />
         <source>Society</source>
         <translation>Sociedad</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="380" />
+        <location filename="../wdg_settings.py" line="320" />
         <source>Structure</source>
         <translation>Estructura</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="381" />
+        <location filename="../wdg_settings.py" line="321" />
         <source>Transportation</source>
         <translation>Transporte</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="382" />
+        <location filename="../wdg_settings.py" line="322" />
         <source>Utilities, communication</source>
         <translation>Servicios públicos, comunicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="388" />
+        <location filename="../wdg_settings.py" line="328" />
         <source>Application</source>
         <translation>Aplicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="389" />
+        <location filename="../wdg_settings.py" line="329" />
         <source>Interface &amp;style:</source>
         <translation>E&amp;stilo de la interfaz:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="391" />
+        <location filename="../wdg_settings.py" line="331" />
         <source>Notification sound at the end of a run</source>
         <translation>Sonido de notificación al terminar un procesamiento</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="393" />
+        <location filename="../wdg_settings.py" line="333" />
         <source>Verbose (debug) logging</source>
         <translation>Registro detallado (depuración)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="395" />
+        <location filename="../wdg_settings.py" line="335" />
         <source>Analysis</source>
         <translation>Análisis</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="396" />
+        <location filename="../wdg_settings.py" line="336" />
         <source>Stop at the first error</source>
         <translation>Detener en el primer error</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="397" />
+        <location filename="../wdg_settings.py" line="337" />
         <source>Parallelize folder scan</source>
         <translation>Paralelizar el análisis de carpetas</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="399" />
+        <location filename="../wdg_settings.py" line="339" />
         <source>Recommended only for network-mounted / high-latency storage; can be slower on local/fast storage</source>
         <translation>Recomendado solo para almacenamiento en red o de alta latencia; puede ser más lento en almacenamiento local rápido</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="404" />
+        <location filename="../wdg_settings.py" line="344" />
         <source>Parallel workers:</source>
         <translation>Procesos paralelos:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="405" />
+        <location filename="../wdg_settings.py" line="345" />
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="407" />
+        <location filename="../wdg_settings.py" line="347" />
         <source>Output</source>
         <translation>Salida</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="408" />
+        <location filename="../wdg_settings.py" line="348" />
         <source>Open the output when processing ends</source>
         <translation>Abrir el resultado al terminar el procesamiento</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="410" />
+        <location filename="../wdg_settings.py" line="350" />
         <source>Readable file sizes (KB, MB, GB)</source>
         <translation>Tamaños legibles (KB, MB, GB)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="413" />
+        <location filename="../wdg_settings.py" line="353" />
         <source>Paths as plain text rather than links (Excel)</source>
         <translation>Rutas en texto en lugar de enlaces (Excel)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="416" />
+        <location filename="../wdg_settings.py" line="356" />
         <source>ISO 19139 records</source>
         <translation>Fichas ISO 19139</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="417" />
+        <location filename="../wdg_settings.py" line="357" />
         <source>Contact email:</source>
         <translation>Correo de contacto:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="418" />
+        <location filename="../wdg_settings.py" line="358" />
         <source>Contact organisation:</source>
         <translation>Organización de contacto:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="419" />
+        <location filename="../wdg_settings.py" line="359" />
         <source>Topic category:</source>
         <translation>Categoría ISO:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="420" />
+        <location filename="../wdg_settings.py" line="360" />
         <source>None</source>
         <translation>Ninguna</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="424" />
+        <location filename="../wdg_settings.py" line="364" />
         <source>Include the original location of the datasets</source>
         <translation>Incluir la ubicación original de los datos</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="427" />
+        <location filename="../wdg_settings.py" line="367" />
         <source>Publication</source>
         <translation>Publicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="428" />
+        <location filename="../wdg_settings.py" line="368" />
         <source>Network timeout:</source>
         <translation>Tiempo de espera de red:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="430" />
+        <location filename="../wdg_settings.py" line="370" />
         <source>Environment variables</source>
         <translation>Variables de entorno</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="432" />
+        <location filename="../wdg_settings.py" line="372" />
         <source>A setting given by an environment variable can't be changed here. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND and DICOGIS_UUID_NAMESPACE only exist as variables.</source>
         <translation>Un ajuste dado por una variable de entorno no se cambia aquí. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND y DICOGIS_UUID_NAMESPACE solo existen como variables.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="439" />
+        <location filename="../wdg_settings.py" line="379" />
         <source>Variable</source>
         <translation>Variable</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="439" />
+        <location filename="../wdg_settings.py" line="379" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="441" />
+        <location filename="../wdg_settings.py" line="381" />
         <source>See supported variables</source>
         <translation>Ver variables admitidas</translation>
+    </message>
+    <message>
+        <source>Set by the environment variable {variable}={value}</source>
+        <translation type="vanished">Definido por la variable de entorno {variable}={value}</translation>
+    </message>
+    <message>
+        <source>{label} (set by {variable})</source>
+        <translation type="vanished">{label} (definido por {variable})</translation>
     </message>
     <message>
         <source>Interface</source>
@@ -1050,159 +1060,191 @@ Carpetas recorridas: {folders}</translation>
 </context><context>
     <name>TabPublish</name>
     <message>
-        <location filename="../wdg_tab_publish.py" line="148" />
+        <location filename="../wdg_tab_publish.py" line="194" />
         <source>Pick the folder containing the metadata</source>
         <translation>Seleccionar la carpeta que contiene los metadatos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="169" />
+        <location filename="../wdg_tab_publish.py" line="215" />
         <source>{published} published - {ignored} ignored - {failed} failed</source>
         <translation>{published} publicados - {ignored} ignorados - {failed} fallidos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="175" />
+        <location filename="../wdg_tab_publish.py" line="221" />
         <source>{up_to_date} already complete</source>
         <translation>{up_to_date} ya completos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="182" />
+        <location filename="../wdg_tab_publish.py" line="228" />
         <source>Added: {fields}</source>
         <translation>Añadido: {fields}</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="343" />
+        <location filename="../wdg_tab_publish.py" line="389" />
         <source>Metadata source</source>
         <translation>Origen de los metadatos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="344" />
+        <location filename="../wdg_tab_publish.py" line="390" />
         <source>&amp;Catalog type:</source>
         <translation>&amp;Tipo de catálogo:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="347" />
+        <location filename="../wdg_tab_publish.py" line="393" />
         <source>uData (JSON files for uData)</source>
         <translation>uData (archivos JSON para uData)</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="351" />
+        <location filename="../wdg_tab_publish.py" line="397" />
         <source>GeoNetwork (ISO 19139 XML files)</source>
         <translation>GeoNetwork (archivos XML ISO 19139)</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="353" />
+        <location filename="../wdg_tab_publish.py" line="399" />
         <source>&amp;Metadata folder:</source>
         <translation>&amp;Carpeta de metadatos:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="354" />
+        <location filename="../wdg_tab_publish.py" line="400" />
         <source>&amp;Browse</source>
         <translation>&amp;Explorar</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="355" />
+        <location filename="../wdg_tab_publish.py" line="401" />
         <source>uData catalog</source>
         <translation>Catálogo uData</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="356" />
+        <location filename="../wdg_tab_publish.py" line="402" />
         <source>API URL:</source>
         <translation>URL de la API:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="357" />
+        <location filename="../wdg_tab_publish.py" line="403" />
         <source>API version:</source>
         <translation>Versión de la API:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="358" />
+        <location filename="../wdg_tab_publish.py" line="404" />
         <source>API key:</source>
         <translation>Clave de la API:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="359" />
+        <location filename="../wdg_tab_publish.py" line="405" />
         <source>Organization ID (optional):</source>
         <translation>ID de la organización (opcional):</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="360" />
-        <source>GeoNetwork catalog</source>
-        <translation>Catálogo GeoNetwork</translation>
+        <location filename="../wdg_tab_publish.py" line="406" />
+        <source>GeoNetwork connection</source>
+        <translation>Conexión a GeoNetwork</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="361" />
+        <location filename="../wdg_tab_publish.py" line="407" />
         <source>URL:</source>
         <translation>URL:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="365" />
+        <location filename="../wdg_tab_publish.py" line="411" />
         <source>Portal:</source>
         <translation>Portal:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="366" />
+        <location filename="../wdg_tab_publish.py" line="412" />
         <source>Username:</source>
         <translation>Usuario:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="367" />
+        <location filename="../wdg_tab_publish.py" line="413" />
         <source>Password:</source>
         <translation>Contraseña:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="368" />
+        <location filename="../wdg_tab_publish.py" line="414" />
         <source>QGIS authentication ID:</source>
         <translation>Identificador de autenticación de QGIS:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="369" />
+        <location filename="../wdg_tab_publish.py" line="415" />
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.py" line="416" />
         <source>Group ID:</source>
         <translation>Identificador del grupo:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="371" />
-        <source>Category IDs (comma separated, optional):</source>
-        <translation>Identificadores de las categorías (separados por comas, opcional):</translation>
+        <location filename="../wdg_tab_publish.py" line="417" />
+        <source>number, e.g. 2</source>
+        <translation>número, p. ej. 2</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="374" />
-        <source>Records already in the catalog:</source>
-        <translation>Registros ya presentes en el catálogo:</translation>
+        <location filename="../wdg_tab_publish.py" line="418" />
+        <source>Category IDs:</source>
+        <translation>ID de las categorías:</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="380" />
+        <location filename="../wdg_tab_publish.py" line="420" />
+        <source>optional, comma separated: 2, 5</source>
+        <translation>opcional, separados por comas: 2, 5</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.py" line="422" />
+        <source>Records</source>
+        <translation>Fichas</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.py" line="423" />
+        <source>Already in the catalog:</source>
+        <translation>Ya en el catálogo:</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.py" line="428" />
         <source>Overwrite them</source>
         <translation>Sobrescribirlos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="386" />
+        <location filename="../wdg_tab_publish.py" line="434" />
         <source>Only fill their empty fields</source>
         <translation>Completar solo sus campos vacíos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="389" />
+        <location filename="../wdg_tab_publish.py" line="437" />
         <source>Make the records visible to everyone</source>
         <translation>Hacer visibles los registros para todos</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="392" />
+        <location filename="../wdg_tab_publish.py" line="440" />
         <source>Reject the records invalid against the schema</source>
         <translation>Rechazar los registros no válidos según el esquema</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="394" />
+        <location filename="../wdg_tab_publish.py" line="442" />
         <source>Publication report</source>
         <translation>Informe de publicación</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="397" />
+        <location filename="../wdg_tab_publish.py" line="445" />
         <source>File</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_publish.py" line="398" />
+        <location filename="../wdg_tab_publish.py" line="446" />
         <source>Detail</source>
         <translation>Detalle</translation>
+    </message>
+    <message>
+        <source>GeoNetwork catalog</source>
+        <translation type="vanished">Catálogo GeoNetwork</translation>
+    </message>
+    <message>
+        <source>Category IDs (comma separated, optional):</source>
+        <translation type="vanished">Identificadores de las categorías (separados por comas, opcional):</translation>
+    </message>
+    <message>
+        <source>Records already in the catalog:</source>
+        <translation type="vanished">Registros ya presentes en el catálogo:</translation>
     </message>
     <message>
         <source>&amp;Metadata folder: </source>
@@ -1715,8 +1757,8 @@ Carpetas recorridas: {folders}</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
-        <source>GeoNetwork catalog</source>
-        <translation>Catálogo GeoNetwork</translation>
+        <source>GeoNetwork connection</source>
+        <translation>Conexión a GeoNetwork</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
@@ -1745,18 +1787,28 @@ Carpetas recorridas: {folders}</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.ui" line="0" />
         <source>Group ID:</source>
         <translation>Identificador del grupo:</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
-        <source>Category IDs (comma separated, optional):</source>
-        <translation>Identificadores de las categorías (separados por comas, opcional):</translation>
+        <source>Category IDs:</source>
+        <translation>ID de las categorías:</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
-        <source>Records already in the catalog:</source>
-        <translation>Registros ya presentes en el catálogo:</translation>
+        <source>Records</source>
+        <translation>Fichas</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_publish.ui" line="0" />
+        <source>Already in the catalog:</source>
+        <translation>Ya en el catálogo:</translation>
     </message>
     <message>
         <location filename="../wdg_tab_publish.ui" line="0" />
@@ -1772,6 +1824,18 @@ Carpetas recorridas: {folders}</translation>
         <location filename="../wdg_tab_publish.ui" line="0" />
         <source>Publication report</source>
         <translation>Informe de publicación</translation>
+    </message>
+    <message>
+        <source>GeoNetwork catalog</source>
+        <translation type="vanished">Catálogo GeoNetwork</translation>
+    </message>
+    <message>
+        <source>Category IDs (comma separated, optional):</source>
+        <translation type="vanished">Identificadores de las categorías (separados por comas, opcional):</translation>
+    </message>
+    <message>
+        <source>Records already in the catalog:</source>
+        <translation type="vanished">Registros ya presentes en el catálogo:</translation>
     </message>
     <message>
         <source>JSON metadata folder:</source>

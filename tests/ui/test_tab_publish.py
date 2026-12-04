@@ -193,3 +193,64 @@ def test_tab_publish_show_report_and_clear_report(qtbot):
 
     assert widget.lbl_publish_summary.text() == ""
     assert widget.wdg_publish_errors.tbw_content.rowCount() == 0
+
+
+def test_tab_publish_environment_imposes_its_settings(qtbot, monkeypatch):
+    """A variable imposes its field over options.ini: locked, told in its label;
+    the value of a secret is never shown."""
+    monkeypatch.setenv("DICOGIS_GEONETWORK_URL_BASE", "https://gn.example/geonetwork")
+    monkeypatch.setenv("DICOGIS_GEONETWORK_PASSWORD", "s3cret")
+    monkeypatch.setenv("DICOGIS_GEONETWORK_PUBLISH_TO_ALL", "true")
+    widget = TabPublish()
+    qtbot.addWidget(widget)
+
+    assert widget.imposed_settings() == {
+        "geonetwork_url_base",
+        "geonetwork_password",
+        "geonetwork_publish_to_all",
+    }
+    assert widget.lne_geonetwork_url_base.isEnabled() is False
+    assert "DICOGIS_GEONETWORK_URL_BASE" in widget.lbl_geonetwork_url_base.text()
+    assert "DICOGIS_GEONETWORK_PUBLISH_TO_ALL" in (
+        widget.cbx_geonetwork_publish_to_all.text()
+    )
+    assert "s3cret" not in widget.lne_geonetwork_password.toolTip()
+
+    widget.set_publish_options(
+        {
+            "geonetwork_url_base": "https://other.example",
+            "geonetwork_publish_to_all": "False",
+            "geonetwork_portal": "inspire",
+        }
+    )
+
+    assert widget.get_geonetwork_url_base() == "https://gn.example/geonetwork"
+    assert widget.cbx_geonetwork_publish_to_all.isChecked() is True
+    assert widget.get_geonetwork_portal() == "inspire"
+
+
+def test_tab_publish_imposed_folder_and_target_are_kept(qtbot, monkeypatch, tmp_path):
+    """The end of an export points the tab to its output, unless the environment
+    imposes the folder and the catalog."""
+    monkeypatch.setenv("DICOGIS_PUBLISH_INPUT_FOLDER", str(tmp_path))
+    monkeypatch.setenv("DICOGIS_PUBLISH_TARGET", "geonetwork")
+    widget = TabPublish()
+    qtbot.addWidget(widget)
+
+    widget.set_input_folder(str(tmp_path / "other"))
+    widget.set_publish_target("udata")
+
+    assert widget.get_input_folder() == str(tmp_path)
+    assert widget.get_publish_target() == "geonetwork"
+    assert widget.stk_publish_target.currentIndex() == 1
+    assert widget.btn_browse_input_folder.isEnabled() is False
+
+
+def test_tab_publish_group_takes_digits_only(qtbot):
+    """GeoNetwork identifies a group by a number."""
+    widget = TabPublish()
+    qtbot.addWidget(widget)
+
+    qtbot.keyClicks(widget.lne_geonetwork_group, "a2b")
+
+    assert widget.get_geonetwork_group() == "2"

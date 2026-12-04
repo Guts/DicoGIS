@@ -20,19 +20,23 @@ from pathlib import Path
 # project
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.ui.imposed_settings import (
+    SECRET_MASK,
+    get_env_value,
+    get_widget_value,
+    is_secret,
+    mark_imposed,
+    set_widget_value,
+)
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import QUrl
 from dicogis.ui.qt_compat.QtGui import QDesktopServices
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QCheckBox,
-    QComboBox,
-    QLineEdit,
-    QSpinBox,
     QStyleFactory,
     QWidget,
 )
-from dicogis.utils.str2bool import str2bool
 from dicogis.utils.utils import Utilities
 
 
@@ -89,9 +93,6 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
 # environment variable picking the interface style, saved in the [ui] section
 UI_STYLE_ENV_VAR = "DICOGIS_UI_STYLE"
 
-# words in the name of a variable holding a secret, never shown
-SECRET_ENV_VAR_WORDS: tuple[str, ...] = ("KEY", "PASSWORD", "SECRET", "TOKEN")
-
 # ##############################################################################
 # ########## Classes ###############
 # ##################################
@@ -115,7 +116,7 @@ class SettingsWidget(QWidget):
             self,
         )
 
-        # setting -> value of the environment variable imposing it
+        # setting -> environment variable imposing it
         self._imposed: dict[str, str] = {}
 
         self.cbb_iso_topic_category.addItem("", "")
@@ -148,20 +149,19 @@ class SettingsWidget(QWidget):
             )
         if style_idx >= 0:
             self.cbb_ui_style.setCurrentIndex(style_idx)
-        if getenv(UI_STYLE_ENV_VAR):
-            self._imposed["style"] = getenv(UI_STYLE_ENV_VAR)
+        if get_env_value(UI_STYLE_ENV_VAR) is not None:
+            self._imposed["style"] = UI_STYLE_ENV_VAR
         self.cbb_ui_style.currentTextChanged.connect(self.apply_ui_style)
 
     def _init_settings(self) -> None:
         """Set every setting to its default value, or to the value of its
         environment variable, which then imposes it."""
         for key, (widget_name, env_var, default) in SETTINGS.items():
-            env_value = getenv(env_var)
-            if env_value is not None and env_value.strip():
-                self._imposed[key] = env_value
-                self._set_widget_value(getattr(self, widget_name), env_value)
+            if (env_value := get_env_value(env_var)) is not None:
+                self._imposed[key] = env_var
+                set_widget_value(getattr(self, widget_name), env_value)
             else:
-                self._set_widget_value(getattr(self, widget_name), default)
+                set_widget_value(getattr(self, widget_name), default)
 
     def _init_env_vars(self) -> None:
         """List the DicoGIS environment variables and link to their documentation."""
@@ -176,55 +176,11 @@ class SettingsWidget(QWidget):
         for var_name, var_value in sorted(environ.items()):
             if not var_name.startswith("DICOGIS_"):
                 continue
-            if any(word in var_name for word in SECRET_ENV_VAR_WORDS):
-                var_value = "********"
+            if is_secret(var_name):
+                var_value = SECRET_MASK
             logger.debug(f"{var_name}={var_value}")
             self.wdg_env_vars.add_row(var_name, var_value)
         self.wdg_env_vars.tbw_content.resizeColumnToContents(0)
-
-    # -- Values of the widgets -------------------------------------------------------
-
-    @staticmethod
-    def _set_widget_value(widget: QWidget, value: str | bool | int | float) -> None:
-        """Show a value in a widget, whatever its kind.
-
-        Args:
-            widget: widget holding a setting
-            value: value, as read from the environment or options.ini, or typed
-        """
-        if isinstance(widget, QCheckBox):
-            widget.setChecked(bool(str2bool(value)))
-        elif isinstance(widget, QSpinBox):
-            try:
-                widget.setValue(int(float(value)))
-            except (TypeError, ValueError):
-                logger.warning(f"Invalid value for {widget.objectName()}: '{value}'.")
-        elif isinstance(widget, QComboBox):
-            index = widget.findData(str(value).strip())
-            if index < 0:
-                logger.warning(f"Invalid value for {widget.objectName()}: '{value}'.")
-                index = 0
-            widget.setCurrentIndex(index)
-        elif isinstance(widget, QLineEdit):
-            widget.setText(str(value).strip())
-
-    @staticmethod
-    def _get_widget_value(widget: QWidget) -> bool | int | str:
-        """Read the value of a setting from its widget.
-
-        Args:
-            widget: widget holding a setting
-
-        Returns:
-            value of the setting
-        """
-        if isinstance(widget, QCheckBox):
-            return widget.isChecked()
-        if isinstance(widget, QSpinBox):
-            return widget.value()
-        if isinstance(widget, QComboBox):
-            return widget.currentData()
-        return widget.text().strip()
 
     def _update_dependent_widgets(self) -> None:
         """Enable the number of parallel workers only along the parallel scan."""
@@ -236,33 +192,18 @@ class SettingsWidget(QWidget):
     def _mark_imposed_settings(self) -> None:
         """Lock the settings imposed by an environment variable and tell it in their
         label, not only in a tooltip."""
-        for key, env_value in self._imposed.items():
+        for key, env_var in self._imposed.items():
             if key == "style":
-                widget, label, env_var = (
-                    self.cbb_ui_style,
-                    self.lbl_ui_style,
-                    UI_STYLE_ENV_VAR,
-                )
-            else:
-                widget_name, env_var, _ = SETTINGS[key]
-                widget = getattr(self, widget_name)
-                # field labels are named after their field (lbl_<x> for lne_<x>...)
-                label = (
-                    widget
-                    if isinstance(widget, QCheckBox)
-                    else getattr(self, f"lbl_{widget_name.split('_', 1)[1]}")
-                )
-            widget.setEnabled(False)
-            widget.setToolTip(
-                self.tr("Set by the environment variable {variable}={value}").format(
-                    variable=env_var, value=env_value
-                )
+                mark_imposed(self.cbb_ui_style, self.lbl_ui_style, env_var)
+                continue
+            widget = getattr(self, SETTINGS[key][0])
+            # field labels are named after their field (lbl_<x> for lne_<x>...)
+            label = (
+                None
+                if isinstance(widget, QCheckBox)
+                else getattr(self, f"lbl_{widget.objectName().split('_', 1)[1]}")
             )
-            label.setText(
-                self.tr("{label} (set by {variable})").format(
-                    label=label.text().rstrip(" :"), variable=env_var
-                )
-            )
+            mark_imposed(widget, label, env_var)
 
     # -- Live-apply handlers ---------------------------------------------------------
 
@@ -304,7 +245,7 @@ class SettingsWidget(QWidget):
             setting -> value
         """
         return {
-            key: self._get_widget_value(getattr(self, widget_name))
+            key: get_widget_value(getattr(self, widget_name))
             for key, (widget_name, _, _) in SETTINGS.items()
         }
 
@@ -317,7 +258,7 @@ class SettingsWidget(QWidget):
         """
         for key, value in values.items():
             if key in SETTINGS and key not in self._imposed:
-                self._set_widget_value(getattr(self, SETTINGS[key][0]), value)
+                set_widget_value(getattr(self, SETTINGS[key][0]), value)
         self._update_dependent_widgets()
 
     def get_listing_scan_kwargs(self) -> dict:

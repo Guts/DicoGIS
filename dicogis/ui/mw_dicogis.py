@@ -19,7 +19,6 @@ import locale
 import logging
 from enum import Enum
 from functools import partial
-from os import getenv
 from pathlib import Path
 from sys import platform as opersys
 
@@ -45,6 +44,7 @@ from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
 from dicogis.ui.dialogs.dlg_about import AboutDialog
 from dicogis.ui.dialogs.dlg_settings import SettingsDialog
+from dicogis.ui.imposed_settings import get_env_value, mark_imposed
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import QLibraryInfo, QThread, QTranslator, QUrl
 from dicogis.ui.qt_compat.QtGui import (
@@ -91,6 +91,12 @@ logger = logging.getLogger(__name__)
 
 # tabs of the main window, in the order of mw_dicogis.ui: one per task
 TAB_FILES, TAB_DATABASE, TAB_PUBLISH = 0, 1, 2
+
+# languages of the interface, by their own name: found in any language
+# environment variable imposing the output format
+OUTPUT_FORMAT_ENV_VAR = "DICOGIS_OUTPUT_FORMAT"
+
+LANGUAGE_NAMES: dict[str, str] = {"EN": "English", "FR": "Français", "ES": "Español"}
 
 
 # ##############################################################################
@@ -229,17 +235,25 @@ class DicoGIS(QMainWindow):
         self.wdg_tab_files.folder_selected.connect(self.on_folder_selected)
 
         # language switcher
-        li_lang = [v.value for v in AvailableLocales]
-        self.cbb_lang.addItems(li_lang)
-        self.cbb_lang.setCurrentText(self.def_lang)
+        for locale_member in AvailableLocales:
+            self.cbb_lang.addItem(
+                LANGUAGE_NAMES.get(locale_member.value, locale_member.value),
+                locale_member.value,
+            )
+        self.set_selected_language(self.def_lang)
         self.cbb_lang.activated.connect(lambda _index: self.retranslate_ui())
 
-        # output format switcher (item texts are set in retranslate_ui)
+        # output format switcher (item texts are set in retranslate_ui), imposed by
+        # its environment variable like the settings (see imposed_settings)
         for output_format in OutputFormats:
             self.cbb_output_format.addItem(output_format.value, output_format.value)
+        self._output_format_imposed = False
         self.set_selected_output_format(
-            getenv("DICOGIS_OUTPUT_FORMAT", OutputFormats.excel.value)
+            get_env_value(OUTPUT_FORMAT_ENV_VAR) or OutputFormats.excel.value
         )
+        self._output_format_imposed = (
+            get_env_value(OUTPUT_FORMAT_ENV_VAR) or ""
+        ).strip().lower() == self.get_selected_output_format().value
         self.cbb_output_format.currentIndexChanged.connect(
             self._on_output_format_changed
         )
@@ -318,7 +332,7 @@ class DicoGIS(QMainWindow):
 
     def retranslate_ui(self) -> None:
         """Update widgets text with the language currently selected."""
-        new_lang = self.cbb_lang.currentText()
+        new_lang = self.get_selected_language()
         self._install_qt_translator(new_lang)
         # still needed for the shared processing pipeline (export/georeaders), which
         # has no PyQt6/Qt translator dependency of its own
@@ -343,6 +357,10 @@ class DicoGIS(QMainWindow):
         )
         self.lbl_outxl_filename.setText(self.tr("&Name of output file:"))
         self.lbl_output_format.setText(self.tr("&Output format:"))
+        if self._output_format_imposed:
+            mark_imposed(
+                self.cbb_output_format, self.lbl_output_format, OUTPUT_FORMAT_ENV_VAR
+            )
         # widgets without a label of their own
         self.cbb_lang.setAccessibleName(self.tr("Language"))
         self.prg_layers.setAccessibleName(self.tr("Progress"))
@@ -1468,7 +1486,7 @@ class DicoGIS(QMainWindow):
 
     def get_selected_language(self) -> str:
         """Return the currently selected language code."""
-        return self.cbb_lang.currentText()
+        return self.cbb_lang.currentData()
 
     def set_selected_language(self, language_code: str) -> None:
         """Select a language and retranslate the UI.
@@ -1476,8 +1494,9 @@ class DicoGIS(QMainWindow):
         Args:
             language_code: 2 letters language code (EN, FR, ES)
         """
-        if AvailableLocales.has_value(language_code):
-            self.cbb_lang.setCurrentText(language_code)
+        index = self.cbb_lang.findData(language_code.upper())
+        if index >= 0:
+            self.cbb_lang.setCurrentIndex(index)
 
     def get_selected_output_format(self) -> OutputFormats:
         """Return the currently selected output format."""
@@ -1489,6 +1508,8 @@ class DicoGIS(QMainWindow):
         Args:
             output_format: output format (see OutputFormats: excel, json, udata)
         """
+        if self._output_format_imposed:
+            return
         index = self.cbb_output_format.findData(output_format.strip().lower())
         if index < 0:
             logger.warning(
@@ -1497,6 +1518,14 @@ class DicoGIS(QMainWindow):
             )
             return
         self.cbb_output_format.setCurrentIndex(index)
+
+    def output_format_imposed(self) -> bool:
+        """Tell whether the output format is imposed by its environment variable.
+
+        Returns:
+            True if DICOGIS_OUTPUT_FORMAT gives it: not to save
+        """
+        return self._output_format_imposed
 
     def get_active_tab_index(self) -> int:
         """Return the currently active tab index."""

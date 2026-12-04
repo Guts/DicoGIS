@@ -31,7 +31,7 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     qtbot.addWidget(window)
     window.settings = OptionsManager(str(ini_path))
 
-    window.cbb_lang.setCurrentText("FR")
+    window.set_selected_language("FR")
     window.set_selected_output_format("udata")
     window.wdg_tab_files.set_target_path(str(tmp_path))
     window.wdg_tab_files.set_filters_state({"opt_shp": "1", "opt_tab": "0"})
@@ -193,3 +193,31 @@ def test_environment_variable_wins_over_options_ini(qtbot, tmp_path, monkeypatch
     )
     other_window.settings.save_settings(other_window)
     assert "quick_fail = False" in ini_path.read_text(encoding="UTF-8")
+
+
+def test_imposed_publish_options_and_output_format_are_not_saved(
+    qtbot, tmp_path, monkeypatch
+):
+    ini_path = tmp_path / "options.ini"
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.settings = OptionsManager(str(ini_path))
+    window.set_selected_output_format("json")
+    window.wdg_tab_publish.lne_geonetwork_url_base.setText("https://saved.example")
+    window.settings.save_settings(window)
+
+    monkeypatch.setenv("DICOGIS_OUTPUT_FORMAT", "iso19139")
+    monkeypatch.setenv("DICOGIS_GEONETWORK_URL_BASE", "https://env.example")
+    other_window = DicoGIS()
+    qtbot.addWidget(other_window)
+    other_window.settings = OptionsManager(str(ini_path))
+    other_window.settings.load_settings(other_window)
+    assert other_window.get_selected_output_format() == "iso19139"
+    assert other_window.wdg_tab_publish.get_geonetwork_url_base() == (
+        "https://env.example"
+    )
+    other_window.settings.save_settings(other_window)
+
+    saved = ini_path.read_text(encoding="UTF-8")
+    assert "output_format = json" in saved
+    assert "url_base = https://saved.example" in saved
