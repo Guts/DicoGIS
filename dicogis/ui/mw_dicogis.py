@@ -173,6 +173,11 @@ class DicoGIS(QMainWindow):
         self.global_ignored = 0  # files ignored by an user filter
         self.global_dico_fields = {}
 
+        # folder being scanned and folder whose datasets fill the li_* lists: the
+        # processing only runs on the folder of the field once it's been scanned
+        self._scanning_folder: Path | None = None
+        self._scanned_folder: Path | None = None
+
         # threads/workers references (kept to avoid premature garbage collection)
         self._scan_thread: QThread | None = None
         self._scan_worker: FolderScanWorker | None = None
@@ -398,7 +403,8 @@ class DicoGIS(QMainWindow):
         Args:
             target_folder: folder to walk into.
         """
-        self.wdg_tab_files.btn_browse.setEnabled(False)
+        self._enable_folder_picking(False)
+        self._scanning_folder = absolute_path(target_folder)
         self.set_status_message(
             self.tr("Progress: parsing and retrieving compatible files")
         )
@@ -437,6 +443,15 @@ class DicoGIS(QMainWindow):
         """Drop the reference to the finished folder-scan thread."""
         self._scan_thread = None
 
+    def _enable_folder_picking(self, enabled: bool) -> None:
+        """Allow or prevent picking another folder: one scan at a time.
+
+        Args:
+            enabled: whether a folder can be picked.
+        """
+        self.wdg_tab_files.btn_browse.setEnabled(enabled)
+        self.wdg_tab_files.lne_target.setEnabled(enabled)
+
     def _enable_cancel_button(self, enabled: bool) -> None:
         """Show/hide the cancel button along a cancellable operation.
 
@@ -460,7 +475,7 @@ class DicoGIS(QMainWindow):
         self._enable_cancel_button(False)
         self.prg_layers.setRange(0, 1)
         self.prg_layers.setValue(0)
-        self.wdg_tab_files.btn_browse.setEnabled(True)
+        self._enable_folder_picking(True)
 
     def _on_folder_scan_canceled(self) -> None:
         """React to a folder scan interrupted by the user."""
@@ -503,6 +518,7 @@ class DicoGIS(QMainWindow):
             self.li_file_database_spatialite,
             self.li_file_database_geopackage,
         ) = result
+        self._scanned_folder = self._scanning_folder
 
         # end of listing
         self._enable_cancel_button(False)
@@ -545,7 +561,7 @@ class DicoGIS(QMainWindow):
         self.li_vectors.extend(self.li_gxt)
 
         # reactivating the buttons
-        self.wdg_tab_files.btn_browse.setEnabled(True)
+        self._enable_folder_picking(True)
         self.btn_process.setEnabled(True)
 
     # =================================================================================
@@ -666,6 +682,23 @@ class DicoGIS(QMainWindow):
 
     def process_files(self) -> None:
         """Launch files processing in a background worker."""
+        # the li_* lists hold the datasets of the last scanned folder: processing
+        # them for another folder would mix up the output and the data
+        target_folder = absolute_path(self.wdg_tab_files.get_target_path())
+        if target_folder != self._scanned_folder:
+            if self._scan_thread is None:
+                self._start_folder_scan(str(target_folder))
+            QMessageBox.information(
+                self,
+                "DicoGIS",
+                self.tr(
+                    "The folder {folder} is being scanned. Launch the processing "
+                    "again once the scan has finished."
+                ).format(folder=target_folder),
+            )
+            self._enable_processing_controls()
+            return
+
         # check if there are some layers into the folder structure
         if not (
             len(self.li_vectors)
@@ -682,7 +715,6 @@ class DicoGIS(QMainWindow):
             return
 
         # set output path (default name when left empty) and output serializer
-        target_folder = Path(self.wdg_tab_files.get_target_path())
         self._fill_default_output_name(input_folder=target_folder)
         self._build_serializer(target_folder / self.lne_outxl_filename.text())
 
@@ -1077,6 +1109,15 @@ class DicoGIS(QMainWindow):
             if not len(self.wdg_tab_files.get_target_path()):
                 QMessageBox.critical(
                     self, "DicoGIS - User error", self.tr("Any folder selected")
+                )
+                return False
+            if not Path(self.wdg_tab_files.get_target_path()).is_dir():
+                QMessageBox.critical(
+                    self,
+                    "DicoGIS - User error",
+                    self.tr("This folder doesn't exist: {folder}").format(
+                        folder=self.wdg_tab_files.get_target_path()
+                    ),
                 )
                 return False
 

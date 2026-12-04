@@ -16,6 +16,9 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock
 
+# 3rd party
+import pytest
+
 # package
 from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
@@ -402,11 +405,61 @@ def test_main_window_no_json_folder_without_geodata(qtbot, monkeypatch, tmp_path
     )
     window.set_selected_output_format("json")
     window.wdg_tab_files.set_target_path(str(tmp_path))
+    window._scanned_folder = tmp_path
     window.lne_outxl_filename.setText("inventory")
 
     window.process_files()
 
     assert not (tmp_path / "inventory").exists()
+
+
+def test_main_window_check_fields_requires_an_existing_folder(
+    qtbot, monkeypatch, tmp_path
+):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    shown_messages = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QMessageBox.critical",
+        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
+    )
+
+    window.wdg_tab_files.set_target_path(str(tmp_path / "missing"))
+
+    assert window.check_fields(tab_data_type=0) is False
+    assert shown_messages
+
+
+def test_main_window_processes_only_the_scanned_folder(qtbot, monkeypatch, tmp_path):
+    """Regression: the folder field could be edited without being scanned again,
+    so the output went to the typed folder with the datasets of the browsed one.
+    """
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    shown_messages = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QMessageBox.information",
+        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
+    )
+    started_scans = []
+    monkeypatch.setattr(window, "_start_folder_scan", started_scans.append)
+    monkeypatch.setattr(
+        window,
+        "_build_serializer",
+        lambda output_path: pytest.fail("processing started on an unscanned folder"),
+    )
+    browsed_folder = tmp_path / "browsed"
+    typed_folder = tmp_path / "typed"
+    typed_folder.mkdir()
+    window._scanned_folder = browsed_folder
+    window.li_vectors = [str(browsed_folder / "layer.shp")]
+    window.wdg_tab_files.set_target_path(str(typed_folder))
+
+    window.process_files()
+
+    assert started_scans == [str(typed_folder)]
+    assert shown_messages
+    assert window.btn_process.isEnabled()
 
 
 def test_main_window_prefills_publish_folder_after_udata_export(

@@ -99,7 +99,14 @@ class TabFiles(QWidget):
             )
         )
 
+        # last folder handed over to the owning window, so that leaving the field
+        # without changing it doesn't start the same scan again
+        self._last_selected_folder: str | None = None
+
         self.btn_browse.clicked.connect(self.on_browse_get_initial_listing_folder_path)
+        # a path typed or pasted is scanned like a browsed one: otherwise the
+        # processing would run on the datasets of the previously scanned folder
+        self.lne_target.editingFinished.connect(self._on_target_path_edited)
 
         self.retranslate_ui()
         self.disable_unsupported_format_filters()
@@ -166,12 +173,31 @@ class TabFiles(QWidget):
             return None
 
         self.lne_target.setText(foldername)
-
-        # let the owning window react (default output filename, launch scan worker)
-        self.folder_selected.emit(foldername)
+        self._select_folder(foldername)
 
         # end of function
         return Path(foldername)
+
+    def _on_target_path_edited(self) -> None:
+        """Hand over a folder path typed or pasted in the field, once it's an
+        existing folder. A wrong path is reported when launching the processing."""
+        foldername = self.lne_target.text().strip()
+        if not foldername or foldername == self._last_selected_folder:
+            return
+        if not Path(foldername).is_dir():
+            logger.info(f"Typed folder path is not an existing folder: {foldername}")
+            return
+        self._select_folder(foldername)
+
+    def _select_folder(self, foldername: str) -> None:
+        """Let the owning window react to a new folder (default output filename,
+        launch scan worker).
+
+        Args:
+            foldername: selected folder path.
+        """
+        self._last_selected_folder = foldername
+        self.folder_selected.emit(foldername)
 
     # -- Accessors used by OptionsManager -------------------------------------------
 
