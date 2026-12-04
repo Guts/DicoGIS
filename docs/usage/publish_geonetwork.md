@@ -24,7 +24,7 @@ The account needs at least the `Editor` profile. The group is mandatory and give
 dicogis-cli publish --target geonetwork --input-folder ./my_records --geonetwork-url-base https://catalogue.example/geonetwork --geonetwork-group 2
 ```
 
-The username and the password are asked for unless given through their options or environment variables. From the GUI, pick _GeoNetwork_ as catalog type in the `Publish` tab, then `Go!`.
+The username and the password are asked for unless given through their options or environment variables. From the GUI, pick _GeoNetwork_ as catalog type in the `Publish` tab, then `Go!`. A recap of the catalog, the folder, the number of files and what happens to the records already published asks for confirmation before anything is sent: when they're overwritten or made visible to everyone, `Cancel` is the default button.
 
 ![DicoGIS GUI - Publish tab, GeoNetwork](../static/img/dicogis_gui_publish_geonetwork.png)
 

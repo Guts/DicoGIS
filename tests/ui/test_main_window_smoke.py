@@ -16,11 +16,14 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock
 
+# 3rd party
+import pytest
+
 # package
 from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
-from dicogis.ui.mw_dicogis import DicoGIS
+from dicogis.ui.mw_dicogis import DicoGIS, StatusLevel
 from dicogis.ui.workers import QtProgressReporter
 
 
@@ -158,6 +161,45 @@ def test_main_window_check_fields_requires_publish_api_key(
     window.wdg_tab_publish.set_input_folder(str(tmp_path))
     window.wdg_tab_publish.lne_udata_api_key.setText("")
     assert window.check_fields(tab_data_type=3) is False
+
+
+def test_main_window_status_level_is_not_told_by_color_alone(qtbot):
+    """A warning or an error gets an icon and a prefix: a color alone is lost on
+    colorblind users and on dark palettes."""
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    window.set_status_message("disk full", StatusLevel.ERROR)
+    # isHidden() rather than isVisible(): the window itself is never shown
+    assert window.lbl_status_icon.isHidden() is False
+    assert not window.lbl_status_icon.pixmap().isNull()
+    assert window.lbl_status.text() == "Error: disk full"
+
+    window.set_status_message("2 failed", StatusLevel.WARNING)
+    assert window.lbl_status_icon.isHidden() is False
+    assert window.lbl_status.text() == "Warning: 2 failed"
+
+    window.set_status_message("Publishing...")
+    assert window.lbl_status_icon.isHidden() is True
+    assert window.lbl_status.text() == "Publishing..."
+
+
+def test_main_window_missing_pg_service_is_an_error(qtbot):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.wdg_tab_database.cbb_pg_services.clear()
+
+    assert window.check_fields(tab_data_type=1) is False
+    assert window.lbl_status_icon.isHidden() is False
+    assert "PostgreSQL service" in window.lbl_status.text()
+
+
+def test_main_window_unlabelled_widgets_have_an_accessible_name(qtbot):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert window.cbb_lang.accessibleName()
+    assert window.prg_layers.accessibleName()
 
 
 def test_main_window_close_requests_cancellation(qtbot):
@@ -402,11 +444,61 @@ def test_main_window_no_json_folder_without_geodata(qtbot, monkeypatch, tmp_path
     )
     window.set_selected_output_format("json")
     window.wdg_tab_files.set_target_path(str(tmp_path))
+    window._scanned_folder = tmp_path
     window.lne_outxl_filename.setText("inventory")
 
     window.process_files()
 
     assert not (tmp_path / "inventory").exists()
+
+
+def test_main_window_check_fields_requires_an_existing_folder(
+    qtbot, monkeypatch, tmp_path
+):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    shown_messages = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QMessageBox.critical",
+        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
+    )
+
+    window.wdg_tab_files.set_target_path(str(tmp_path / "missing"))
+
+    assert window.check_fields(tab_data_type=0) is False
+    assert shown_messages
+
+
+def test_main_window_processes_only_the_scanned_folder(qtbot, monkeypatch, tmp_path):
+    """Regression: the folder field could be edited without being scanned again,
+    so the output went to the typed folder with the datasets of the browsed one.
+    """
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    shown_messages = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QMessageBox.information",
+        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
+    )
+    started_scans = []
+    monkeypatch.setattr(window, "_start_folder_scan", started_scans.append)
+    monkeypatch.setattr(
+        window,
+        "_build_serializer",
+        lambda output_path: pytest.fail("processing started on an unscanned folder"),
+    )
+    browsed_folder = tmp_path / "browsed"
+    typed_folder = tmp_path / "typed"
+    typed_folder.mkdir()
+    window._scanned_folder = browsed_folder
+    window.li_vectors = [str(browsed_folder / "layer.shp")]
+    window.wdg_tab_files.set_target_path(str(typed_folder))
+
+    window.process_files()
+
+    assert started_scans == [str(typed_folder)]
+    assert shown_messages
+    assert window.btn_process.isEnabled()
 
 
 def test_main_window_prefills_publish_folder_after_udata_export(

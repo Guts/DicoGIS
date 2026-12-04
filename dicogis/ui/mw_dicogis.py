@@ -18,6 +18,7 @@ Julien Moura (@geojulien)
 import getpass
 import locale
 import logging
+from enum import Enum
 from functools import partial
 from os import getenv
 from pathlib import Path
@@ -27,6 +28,7 @@ from sys import platform as opersys
 from dicogis import __about__
 from dicogis.constants import (
     AvailableLocales,
+    GeonetworkUpdateModes,
     JsonFlavors,
     OutputFormats,
     PublishTargets,
@@ -48,6 +50,7 @@ from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QMainWindow,
     QMessageBox,
+    QStyle,
     QWidget,
 )
 from dicogis.ui.workers import (
@@ -81,6 +84,15 @@ logger = logging.getLogger(__name__)
 # ##############################################################################
 # ############ Classes #############
 # ##################################
+
+
+class StatusLevel(Enum):
+    """Level of a status message, told by an icon and a text rather than a color:
+    a color alone is lost on colorblind users and on dark palettes."""
+
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
 
 
 class DicoGIS(QMainWindow):
@@ -173,6 +185,11 @@ class DicoGIS(QMainWindow):
         self.global_ignored = 0  # files ignored by an user filter
         self.global_dico_fields = {}
 
+        # folder being scanned and folder whose datasets fill the li_* lists: the
+        # processing only runs on the folder of the field once it's been scanned
+        self._scanning_folder: Path | None = None
+        self._scanned_folder: Path | None = None
+
         # threads/workers references (kept to avoid premature garbage collection)
         self._scan_thread: QThread | None = None
         self._scan_worker: FolderScanWorker | None = None
@@ -243,8 +260,11 @@ class DicoGIS(QMainWindow):
         self.grp_progress.setTitle(self.tr("Progression"))
         self.btn_process.setText(self.tr("Go!"))
         self.btn_cancel.setText(self.tr("Cancel"))
-        self.lbl_outxl_filename.setText(self.tr("Name of output file: "))
-        self.lbl_output_format.setText(self.tr("Output format: "))
+        self.lbl_outxl_filename.setText(self.tr("&Name of output file: "))
+        self.lbl_output_format.setText(self.tr("&Output format: "))
+        # widgets without a label of their own
+        self.cbb_lang.setAccessibleName(self.tr("Language"))
+        self.prg_layers.setAccessibleName(self.tr("Progress"))
         output_format_labels = {
             OutputFormats.excel: self.tr("Excel workbook (.xlsx)"),
             OutputFormats.json: self.tr("JSON files"),
@@ -329,13 +349,34 @@ class DicoGIS(QMainWindow):
         except locale.Error:
             logger.error("Selected locale is not installed")
 
-    def set_status_message(self, message: str) -> None:
-        """Update the status label text.
+    def set_status_message(
+        self, message: str, level: StatusLevel = StatusLevel.INFO
+    ) -> None:
+        """Update the status label text, a warning or an error getting an icon and
+        a prefix.
 
         Args:
             message: message to display.
+            level: level of the message.
         """
-        self.lbl_status.setText(message)
+        if level == StatusLevel.INFO:
+            self.lbl_status_icon.clear()
+            self.lbl_status_icon.setVisible(False)
+            self.lbl_status.setText(message)
+            return
+
+        if level == StatusLevel.ERROR:
+            icon = QStyle.StandardPixmap.SP_MessageBoxCritical
+            text = self.tr("Error: {message}").format(message=message)
+        else:
+            icon = QStyle.StandardPixmap.SP_MessageBoxWarning
+            text = self.tr("Warning: {message}").format(message=message)
+        icon_size = self.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize)
+        self.lbl_status_icon.setPixmap(
+            self.style().standardIcon(icon).pixmap(icon_size, icon_size)
+        )
+        self.lbl_status_icon.setVisible(True)
+        self.lbl_status.setText(text)
 
     # =================================================================================
     # -- Folder listing (Files tab) ---------------------------------------------------
@@ -398,7 +439,8 @@ class DicoGIS(QMainWindow):
         Args:
             target_folder: folder to walk into.
         """
-        self.wdg_tab_files.btn_browse.setEnabled(False)
+        self._enable_folder_picking(False)
+        self._scanning_folder = absolute_path(target_folder)
         self.set_status_message(
             self.tr("Progress: parsing and retrieving compatible files")
         )
@@ -437,6 +479,15 @@ class DicoGIS(QMainWindow):
         """Drop the reference to the finished folder-scan thread."""
         self._scan_thread = None
 
+    def _enable_folder_picking(self, enabled: bool) -> None:
+        """Allow or prevent picking another folder: one scan at a time.
+
+        Args:
+            enabled: whether a folder can be picked.
+        """
+        self.wdg_tab_files.btn_browse.setEnabled(enabled)
+        self.wdg_tab_files.lne_target.setEnabled(enabled)
+
     def _enable_cancel_button(self, enabled: bool) -> None:
         """Show/hide the cancel button along a cancellable operation.
 
@@ -460,7 +511,7 @@ class DicoGIS(QMainWindow):
         self._enable_cancel_button(False)
         self.prg_layers.setRange(0, 1)
         self.prg_layers.setValue(0)
-        self.wdg_tab_files.btn_browse.setEnabled(True)
+        self._enable_folder_picking(True)
 
     def _on_folder_scan_canceled(self) -> None:
         """React to a folder scan interrupted by the user."""
@@ -503,6 +554,7 @@ class DicoGIS(QMainWindow):
             self.li_file_database_spatialite,
             self.li_file_database_geopackage,
         ) = result
+        self._scanned_folder = self._scanning_folder
 
         # end of listing
         self._enable_cancel_button(False)
@@ -545,7 +597,7 @@ class DicoGIS(QMainWindow):
         self.li_vectors.extend(self.li_gxt)
 
         # reactivating the buttons
-        self.wdg_tab_files.btn_browse.setEnabled(True)
+        self._enable_folder_picking(True)
         self.btn_process.setEnabled(True)
 
     # =================================================================================
@@ -578,7 +630,11 @@ class DicoGIS(QMainWindow):
         # uData publication has its own dedicated pipeline: no output serializer,
         # no geodata listing, no PostGIS connection needed.
         if self.typo == 3:
-            logger.info("PROCESS LAUNCHED: uData publication")
+            if not self._confirm_publication():
+                logger.info("Publication canceled by the user before it started.")
+                self._enable_processing_controls()
+                return
+            logger.info("PROCESS LAUNCHED: publication")
             self.process_publish()
             return
 
@@ -589,8 +645,6 @@ class DicoGIS(QMainWindow):
             if pg_reader is None:
                 self._on_check_failed()
                 return
-
-        self.lbl_status.setStyleSheet("color: DodgerBlue;")
 
         # process files or PostGIS database
         if self.typo == 0:
@@ -649,9 +703,11 @@ class DicoGIS(QMainWindow):
 
     def _on_check_failed(self) -> None:
         """React to a check_fields()/test_connection() failure."""
-        self.lbl_status.setStyleSheet("color: red;")
         self._enable_processing_controls()
         self.tab_main.setCurrentIndex(self.typo)
+        if self.typo == 1:
+            # the service is what to change, whether missing or failing to connect
+            self.wdg_tab_database.cbb_pg_services.setFocus()
 
     def _on_processing_error(self, message: str) -> None:
         """React to a processing worker failure.
@@ -660,12 +716,29 @@ class DicoGIS(QMainWindow):
             message: error message.
         """
         logger.error(f"Processing failed: {message}")
-        self.lbl_status.setStyleSheet("color: red;")
+        self.set_status_message(message, StatusLevel.ERROR)
         self._enable_processing_controls()
         QMessageBox.critical(self, "DicoGIS", message)
 
     def process_files(self) -> None:
         """Launch files processing in a background worker."""
+        # the li_* lists hold the datasets of the last scanned folder: processing
+        # them for another folder would mix up the output and the data
+        target_folder = absolute_path(self.wdg_tab_files.get_target_path())
+        if target_folder != self._scanned_folder:
+            if self._scan_thread is None:
+                self._start_folder_scan(str(target_folder))
+            QMessageBox.information(
+                self,
+                "DicoGIS",
+                self.tr(
+                    "The folder {folder} is being scanned. Launch the processing "
+                    "again once the scan has finished."
+                ).format(folder=target_folder),
+            )
+            self._enable_processing_controls()
+            return
+
         # check if there are some layers into the folder structure
         if not (
             len(self.li_vectors)
@@ -682,7 +755,6 @@ class DicoGIS(QMainWindow):
             return
 
         # set output path (default name when left empty) and output serializer
-        target_folder = Path(self.wdg_tab_files.get_target_path())
         self._fill_default_output_name(input_folder=target_folder)
         self._build_serializer(target_folder / self.lne_outxl_filename.text())
 
@@ -906,6 +978,71 @@ class DicoGIS(QMainWindow):
             verbose=True,
         )
 
+    def _confirm_publication(self) -> bool:
+        """Recap what's about to be sent to the catalog and ask to go on: what a
+        catalog receives can't be undone from DicoGIS.
+
+        The default button is Cancel when records already published may be
+        overwritten or made visible to everyone.
+
+        Returns:
+            True if the user confirmed the publication
+        """
+        tab = self.wdg_tab_publish
+        input_folder = Path(tab.get_input_folder())
+        risky = False
+        if tab.get_publish_target() == PublishTargets.geonetwork:
+            catalog_name, catalog_url = "GeoNetwork", tab.get_geonetwork_url_base()
+            files_count = len(list(input_folder.glob("*.xml")))
+            details = [
+                self.tr("Catalog: {url}").format(url=catalog_url),
+                self.tr("Metadata folder: {folder}").format(folder=input_folder),
+            ]
+            if tab.get_geonetwork_update_mode() == GeonetworkUpdateModes.overwrite:
+                risky = True
+                details.append(
+                    self.tr("Records already in the catalog will be overwritten.")
+                )
+            else:
+                details.append(
+                    self.tr(
+                        "Records already in the catalog: only their empty fields "
+                        "will be filled."
+                    )
+                )
+            if tab.cbx_geonetwork_publish_to_all.isChecked():
+                risky = True
+                details.append(self.tr("Records will be visible to everyone."))
+        else:
+            catalog_name, catalog_url = "uData", tab.get_udata_api_url_base()
+            files_count = len(list(input_folder.glob("*.json")))
+            details = [
+                self.tr("Catalog: {url}").format(url=catalog_url),
+                self.tr("Metadata folder: {folder}").format(folder=input_folder),
+            ]
+
+        confirmation = QMessageBox(self)
+        confirmation.setWindowTitle(self.tr("Confirm the publication"))
+        confirmation.setIcon(
+            QMessageBox.Icon.Warning if risky else QMessageBox.Icon.Question
+        )
+        confirmation.setText(
+            self.tr("Publish {count} metadata files to {catalog}?").format(
+                count=files_count, catalog=catalog_name
+            )
+        )
+        confirmation.setInformativeText("\n".join(details))
+        # a button of its own rather than a renamed Yes: QMessageBox gives back their
+        # default text to its standard buttons when the language changes
+        publish_button = confirmation.addButton(
+            self.tr("Publish"), QMessageBox.ButtonRole.AcceptRole
+        )
+        cancel_button = confirmation.addButton(QMessageBox.StandardButton.Cancel)
+        confirmation.setDefaultButton(cancel_button if risky else publish_button)
+        confirmation.setEscapeButton(cancel_button)
+        confirmation.exec()
+        return confirmation.clickedButton() is publish_button
+
     def process_publish(self) -> None:
         """Launch the publication in the background: in a QgsTask inside QGIS, the way
         it expects long operations to run, in a worker thread otherwise."""
@@ -1021,9 +1158,16 @@ class DicoGIS(QMainWindow):
         if report.up_to_date:
             summary += f" {report.up_to_date} already complete."
         self.set_status_message(
-            self.tr("Publication canceled: {summary}").format(summary=summary)
-            if report.canceled
-            else summary
+            (
+                self.tr("Publication canceled: {summary}").format(summary=summary)
+                if report.canceled
+                else summary
+            ),
+            (
+                StatusLevel.WARNING
+                if report.canceled or report.failed
+                else StatusLevel.INFO
+            ),
         )
         self.wdg_tab_publish.show_report(report)
         send_system_notify(
@@ -1079,6 +1223,15 @@ class DicoGIS(QMainWindow):
                     self, "DicoGIS - User error", self.tr("Any folder selected")
                 )
                 return False
+            if not Path(self.wdg_tab_files.get_target_path()).is_dir():
+                QMessageBox.critical(
+                    self,
+                    "DicoGIS - User error",
+                    self.tr("This folder doesn't exist: {folder}").format(
+                        folder=self.wdg_tab_files.get_target_path()
+                    ),
+                )
+                return False
 
             # check if at least a format has been choosen. Every value of
             # get_filters_state() is a format filter, so testing them all
@@ -1092,9 +1245,8 @@ class DicoGIS(QMainWindow):
 
         elif tab_data_type == 1:
             if not self.wdg_tab_database.get_selected_pg_service():
-                self.wdg_tab_database.cbb_pg_services.setStyleSheet("color: red;")
                 self.set_status_message(
-                    f"PG service name is a {self.tr('required field')}"
+                    self.tr("A PostgreSQL service is required."), StatusLevel.ERROR
                 )
                 return False
 
@@ -1126,7 +1278,10 @@ class DicoGIS(QMainWindow):
         # check connection state
         if sgbd_reader.conn is None:
             fail_reason = sgbd_reader.db_connection.state_msg
-            self.set_status_message(f"Connection failed: {fail_reason}.")
+            self.set_status_message(
+                self.tr("Connection failed: {reason}").format(reason=fail_reason),
+                StatusLevel.ERROR,
+            )
             logger.error(f"PostGIS connection failed: {fail_reason}.")
             QMessageBox.critical(
                 self,

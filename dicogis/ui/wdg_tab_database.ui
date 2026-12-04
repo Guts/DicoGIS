@@ -22,6 +22,9 @@
      <layout class="QFormLayout" name="form_layout">
       <item row="0" column="0">
        <widget class="QLabel" name="lbl_pg_services">
+        <property name="buddy">
+         <cstring>cbb_pg_services</cstring>
+        </property>
         <property name="toolTip">
          <string>Choose a PostgreSQL service to allow DicoGIS authenticates with your database</string>
         </property>

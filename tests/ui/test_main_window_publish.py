@@ -27,6 +27,7 @@ from dicogis.export.to_iso19139 import MetadatasetSerializerIso19139
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
 from dicogis.ui.mw_dicogis import DicoGIS
+from dicogis.ui.qt_compat.QtWidgets import QMessageBox, QPushButton
 from dicogis.utils.http.backend_qgis import QgisHttpClient
 from dicogis.utils.http.backend_requests import RequestsHttpClient
 
@@ -182,6 +183,120 @@ def test_check_geonetwork_authcfg_replaces_the_account(qtbot, errors, tmp_path):
 
     assert main_window.check_fields(tab_data_type=3) is True
     assert not errors
+
+
+# #############################################################################
+# ########## Confirmation tests ####
+# ##################################
+
+
+def _button(box: QMessageBox, role: QMessageBox.ButtonRole) -> QPushButton:
+    """Button of a message box by its role."""
+    return next(button for button in box.buttons() if box.buttonRole(button) == role)
+
+
+@pytest.fixture
+def confirmations(window, monkeypatch) -> list[QMessageBox]:
+    """Record the confirmation boxes, answered by clicking their button of role
+    `window.boxes_answer[0]` (Cancel by default), and the publications started in
+    `window.publications_started`, without saving the options or publishing.
+    """
+    boxes: list[QMessageBox] = []
+    boxes_answer = [QMessageBox.ButtonRole.RejectRole]
+
+    def _exec(box: QMessageBox) -> int:
+        boxes.append(box)
+        _button(box, boxes_answer[0]).click()
+        return 0
+
+    monkeypatch.setattr("dicogis.ui.mw_dicogis.QMessageBox.exec", _exec)
+    monkeypatch.setattr(window.settings, "save_settings", lambda parent: None)
+    window.publications_started = []
+    monkeypatch.setattr(
+        window,
+        "process_publish",
+        lambda: window.publications_started.append(True),
+    )
+    window.boxes_answer = boxes_answer
+    window.tab_main.setCurrentIndex(3)
+    return boxes
+
+
+def test_publication_canceled_before_it_starts(window, confirmations):
+    _fill_geonetwork(window)
+
+    window.process()
+
+    assert len(confirmations) == 1
+    assert window.publications_started == []
+    assert window.btn_process.isEnabled()
+    assert all(window.tab_main.isTabEnabled(index) for index in range(4))
+
+
+def test_publication_starts_once_confirmed(window, confirmations):
+    _fill_geonetwork(window)
+    window.boxes_answer[0] = QMessageBox.ButtonRole.AcceptRole
+
+    window.process()
+
+    assert window.publications_started == [True]
+
+
+def test_overwriting_geonetwork_records_defaults_to_cancel(
+    window, confirmations, tmp_path
+):
+    """What a catalog receives can't be undone from DicoGIS: overwriting records
+    already published is recapped, and Enter doesn't confirm it."""
+    for name in ("a.xml", "b.xml", "c.json"):
+        (tmp_path / name).touch()
+    _fill_geonetwork(window)
+    window.wdg_tab_publish._set_geonetwork_update_mode("overwrite")
+
+    window.process()
+
+    box = confirmations[0]
+    assert box.icon() == QMessageBox.Icon.Warning
+    assert box.defaultButton() is _button(box, QMessageBox.ButtonRole.RejectRole)
+    assert "2 " in box.text()
+    assert "https://gn.example/geonetwork" in box.informativeText()
+    assert "overwritten" in box.informativeText()
+
+
+def test_making_records_public_defaults_to_cancel(window, confirmations):
+    _fill_geonetwork(window)
+    window.wdg_tab_publish._set_geonetwork_update_mode("complete")
+    window.wdg_tab_publish.cbx_geonetwork_publish_to_all.setChecked(True)
+
+    window.process()
+
+    box = confirmations[0]
+    assert box.defaultButton() is _button(box, QMessageBox.ButtonRole.RejectRole)
+    assert "everyone" in box.informativeText()
+
+
+def test_completing_private_records_defaults_to_publish(window, confirmations):
+    _fill_geonetwork(window)
+    window.wdg_tab_publish._set_geonetwork_update_mode("complete")
+    window.wdg_tab_publish.cbx_geonetwork_publish_to_all.setChecked(False)
+
+    window.process()
+
+    box = confirmations[0]
+    assert box.icon() == QMessageBox.Icon.Question
+    assert box.defaultButton() is _button(box, QMessageBox.ButtonRole.AcceptRole)
+
+
+def test_udata_publication_counts_json_files(window, confirmations, tmp_path):
+    for name in ("a.json", "b.xml"):
+        (tmp_path / name).touch()
+    window.wdg_tab_publish.set_publish_target("udata")
+    window.wdg_tab_publish.lne_udata_api_key.setText("key")
+
+    window.process()
+
+    box = confirmations[0]
+    assert "1 " in box.text()
+    assert "uData" in box.text()
 
 
 # #############################################################################

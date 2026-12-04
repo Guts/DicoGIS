@@ -59,6 +59,7 @@ The GUI is designed to run both standalone and as a QGIS plugin (QGIS >= 4.4, so
 | `QgsSpinBox` | `qsbx_` |
 
 - **Object names**: give every `QAction` and toolbar an `objectName`, so QGIS can save the interface state and offer them in its interface customization.
+- **Accessibility**: a field label `lbl_<x>` is the `buddy` of its field (`lne_<x>`, `cbb_<x>`, `sbx_<x>`…): screen readers name the field after it, and its mnemonic (`&`) gives the field the focus. A widget without a label gets an accessible name (`setAccessibleName()`). No hard-coded color, nor style sheet: it ignores the palette of the style, a dark one included, and a color must never be the only cue of a state; `set_status_message()` of the main window tells a warning or an error with an icon and a prefix. A test checks both.
 
 ## Commit messages
 

@@ -22,6 +22,9 @@
      <layout class="QGridLayout" name="source_layout">
       <item row="0" column="0">
        <widget class="QLabel" name="lbl_publish_target">
+        <property name="buddy">
+         <cstring>cbb_publish_target</cstring>
+        </property>
         <property name="text">
          <string>Catalog type:</string>
         </property>
@@ -32,6 +35,9 @@
       </item>
       <item row="1" column="0">
        <widget class="QLabel" name="lbl_input_folder">
+        <property name="buddy">
+         <cstring>lne_input_folder</cstring>
+        </property>
         <property name="text">
          <string>Metadata folder:</string>
         </property>
@@ -74,6 +80,9 @@
          <layout class="QFormLayout" name="udata_layout">
           <item row="0" column="0">
            <widget class="QLabel" name="lbl_udata_api_url_base">
+            <property name="buddy">
+             <cstring>lne_udata_api_url_base</cstring>
+            </property>
             <property name="text">
              <string>API URL:</string>
             </property>
@@ -84,6 +93,9 @@
           </item>
           <item row="1" column="0">
            <widget class="QLabel" name="lbl_udata_api_version">
+            <property name="buddy">
+             <cstring>lne_udata_api_version</cstring>
+            </property>
             <property name="text">
              <string>API version:</string>
             </property>
@@ -94,6 +106,9 @@
           </item>
           <item row="2" column="0">
            <widget class="QLabel" name="lbl_udata_api_key">
+            <property name="buddy">
+             <cstring>lne_udata_api_key</cstring>
+            </property>
             <property name="text">
              <string>API key:</string>
             </property>
@@ -108,6 +123,9 @@
           </item>
           <item row="3" column="0">
            <widget class="QLabel" name="lbl_udata_organization_id">
+            <property name="buddy">
+             <cstring>lne_udata_organization_id</cstring>
+            </property>
             <property name="text">
              <string>Organization ID (optional):</string>
             </property>
@@ -143,6 +161,9 @@
          <layout class="QFormLayout" name="geonetwork_layout">
           <item row="0" column="0">
            <widget class="QLabel" name="lbl_geonetwork_url_base">
+            <property name="buddy">
+             <cstring>lne_geonetwork_url_base</cstring>
+            </property>
             <property name="text">
              <string>URL:</string>
             </property>
@@ -153,6 +174,9 @@
           </item>
           <item row="1" column="0">
            <widget class="QLabel" name="lbl_geonetwork_portal">
+            <property name="buddy">
+             <cstring>lne_geonetwork_portal</cstring>
+            </property>
             <property name="text">
              <string>Portal:</string>
             </property>
@@ -163,6 +187,9 @@
           </item>
           <item row="2" column="0">
            <widget class="QLabel" name="lbl_geonetwork_username">
+            <property name="buddy">
+             <cstring>lne_geonetwork_username</cstring>
+            </property>
             <property name="text">
              <string>Username:</string>
             </property>
@@ -173,6 +200,9 @@
           </item>
           <item row="3" column="0">
            <widget class="QLabel" name="lbl_geonetwork_password">
+            <property name="buddy">
+             <cstring>lne_geonetwork_password</cstring>
+            </property>
             <property name="text">
              <string>Password:</string>
             </property>
@@ -187,6 +217,9 @@
           </item>
           <item row="4" column="0">
            <widget class="QLabel" name="lbl_geonetwork_authcfg">
+            <property name="buddy">
+             <cstring>lne_geonetwork_authcfg</cstring>
+            </property>
             <property name="text">
              <string>QGIS authentication ID:</string>
             </property>
@@ -197,6 +230,9 @@
           </item>
           <item row="5" column="0">
            <widget class="QLabel" name="lbl_geonetwork_group">
+            <property name="buddy">
+             <cstring>lne_geonetwork_group</cstring>
+            </property>
             <property name="text">
              <string>Group ID:</string>
             </property>
@@ -207,6 +243,9 @@
           </item>
           <item row="6" column="0">
            <widget class="QLabel" name="lbl_geonetwork_categories">
+            <property name="buddy">
+             <cstring>lne_geonetwork_categories</cstring>
+            </property>
             <property name="text">
              <string>Category IDs (comma separated, optional):</string>
             </property>
@@ -217,6 +256,9 @@
           </item>
           <item row="7" column="0">
            <widget class="QLabel" name="lbl_geonetwork_update_mode">
+            <property name="buddy">
+             <cstring>cbb_geonetwork_update_mode</cstring>
+            </property>
             <property name="text">
              <string>Records already in the catalog:</string>
             </property>

@@ -109,6 +109,33 @@ def test_checkbox_to_format_mapping_matches_raster_formats_constant():
     assert "cbx_rast" not in CHECKBOX_TO_FORMAT
 
 
+def test_typed_folder_path_is_handed_over_once(qtbot, tmp_path):
+    """A folder typed or pasted is scanned like a browsed one, and leaving the
+    field again without changing it doesn't start the same scan twice."""
+    widget = TabFiles()
+    qtbot.addWidget(widget)
+    selected_folders = []
+    widget.folder_selected.connect(selected_folders.append)
+
+    widget.lne_target.setText(str(tmp_path))
+    widget.lne_target.editingFinished.emit()
+    widget.lne_target.editingFinished.emit()
+
+    assert selected_folders == [str(tmp_path)]
+
+
+def test_typed_path_of_a_missing_folder_is_not_handed_over(qtbot, tmp_path):
+    widget = TabFiles()
+    qtbot.addWidget(widget)
+    selected_folders = []
+    widget.folder_selected.connect(selected_folders.append)
+
+    widget.lne_target.setText(str(tmp_path / "missing"))
+    widget.lne_target.editingFinished.emit()
+
+    assert selected_folders == []
+
+
 # #############################################################################
 # ##### Main #######################
 # ##################################

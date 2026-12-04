@@ -172,6 +172,11 @@ widgets) are snake_case and start with their class prefix: `cbx_` checkbox,
 `get_filters_state()`'s `opt_*` are `options.ini` keys, not widget names: don't
 rename them, saved settings depend on them.
 
+A field label `lbl_<x>` is the `buddy` of its field (`lne_<x>`, `cbb_<x>`…), and
+no widget gets a hard-coded color or style sheet: a warning or an error goes
+through `DicoGIS.set_status_message(message, StatusLevel.…)`, which adds an icon
+and a prefix (`tests/test_ui_accessibility.py` checks both).
+
 ### Processing pipeline
 
 1. **Listing** (`dicogis/listing/geodata_listing.py`) — `find_geodata_files()`

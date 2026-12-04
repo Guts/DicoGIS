@@ -22,6 +22,9 @@
      <layout class="QGridLayout" name="path_layout">
       <item row="0" column="0">
        <widget class="QLabel" name="lbl_target">
+        <property name="buddy">
+         <cstring>lne_target</cstring>
+        </property>
         <property name="text">
          <string>Folder path: </string>
         </property>
