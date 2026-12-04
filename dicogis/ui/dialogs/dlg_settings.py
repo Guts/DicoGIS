@@ -67,12 +67,12 @@ class SettingsDialog(QDialog):
         Returns:
             True if the settings were validated
         """
-        export_options = self.wdg_settings.get_export_options()
+        settings = self.wdg_settings.get_settings()
         ui_options = self.wdg_settings.get_ui_options()
         if self.exec() == QDialog.DialogCode.Accepted:
             return True
 
-        self.wdg_settings.set_export_options(export_options)
+        self.wdg_settings.set_settings(settings)
         self.wdg_settings.set_ui_options(ui_options)
         return False
 

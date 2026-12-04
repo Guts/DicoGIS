@@ -24,7 +24,9 @@ In the `Output` group, below the tabs, `Output format` picks an Excel workbook, 
 
 ![DicoGIS GUI - Settings](../static/img/dicogis_gui_options.png)
 
-`File > Settings…` holds the interface style, the export options (sizes, paths, quick fail), the notification sound, the opening of the output at the end of a run, the debug logs and the parallel folder scan. They match the options of the command line, see [settings](./settings.md). `OK` saves them, `Cancel` puts back the previous ones.
+`File > Settings…` holds the interface style, the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the contact and the topic category of the ISO 19139 records, and the network timeout of the publication. `OK` saves them, `Cancel` puts back the previous ones.
+
+They match the options and environment variables of the command line, see [settings](./settings.md). A setting given by an environment variable is locked and says so; the environment variables of DicoGIS are listed at the bottom, secrets hidden.
 
 ## Help
 

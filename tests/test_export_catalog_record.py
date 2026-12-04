@@ -279,6 +279,22 @@ def test_settings_from_environment(monkeypatch):
     assert settings.include_original_path is True
 
 
+def test_settings_given_values_win_over_environment(monkeypatch):
+    """The GUI gives the values of its settings dialog; the environment only fills
+    what it leaves empty."""
+    monkeypatch.setenv("DICOGIS_ISO_CONTACT_ORGANISATION", "Org")
+    monkeypatch.setenv("DICOGIS_ISO_CONTACT_EMAIL", "a@example.org")
+    monkeypatch.setenv("DICOGIS_ISO_TOPIC_CATEGORY", "planningCadastre")
+
+    settings = CatalogRecordSettings.from_environment(
+        contact_email="b@example.org", topic_category="environment"
+    )
+
+    assert settings.contact_organisation == "Org"
+    assert settings.contact_email == "b@example.org"
+    assert settings.topic_category == "environment"
+
+
 def test_settings_unknown_topic_category_is_refused(monkeypatch):
     """The XSD would refuse every record: better stop before exporting any."""
     monkeypatch.setenv("DICOGIS_ISO_TOPIC_CATEGORY", "planning")

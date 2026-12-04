@@ -20,6 +20,8 @@ from dicogis.utils.texts import TextsManager
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dicogis.export.catalog_record import CatalogRecordSettings
+
 
 # ############################################################################
 # ######### Globals ############
@@ -103,6 +105,7 @@ class MetadatasetSerializerBase:
         localized_strings: dict | None = None,
         language: str | tuple | None = None,
         opt_include_original_path: bool | None = None,
+        catalog_record_settings: CatalogRecordSettings | None = None,
     ) -> MetadatasetSerializerBase:
         """Initiate the adequat serializer depending on parameters.
 
@@ -118,6 +121,9 @@ class MetadatasetSerializerBase:
             opt_include_original_path: publish the location of the datasets in the
                 metadata records (iso19139). Defaults to the
                 DICOGIS_ISO_INCLUDE_ORIGINAL_PATH environment variable.
+            catalog_record_settings: settings of the metadata records (iso19139),
+                built by the caller. Replaces language and opt_include_original_path,
+                and the environment variables.
 
         Returns:
             serializer already initialized
@@ -157,7 +163,8 @@ class MetadatasetSerializerBase:
             )
         elif format_or_serializer == OutputFormats.iso19139:
             output_serializer = MetadatasetSerializerIso19139(
-                settings=CatalogRecordSettings.from_environment(
+                settings=catalog_record_settings
+                or CatalogRecordSettings.from_environment(
                     language=language,
                     include_original_path=opt_include_original_path,
                 ),

@@ -68,24 +68,103 @@ def test_parallel_scan_options_read_from_env_vars(qtbot):
     }
 
 
-def test_get_set_export_options_round_trip_for_parallel_scan(qtbot):
+def test_get_set_settings_round_trip_for_parallel_scan(qtbot):
     """listing_parallel_scan/listing_max_workers round-trip through
-    get_export_options()/set_export_options(), like every other setting
+    get_settings()/set_settings(), like every other setting
     persisted by OptionsManager."""
     widget = SettingsWidget()
     qtbot.addWidget(widget)
 
-    widget.set_export_options(
-        {"listing_parallel_scan": "True", "listing_max_workers": "5"}
-    )
+    widget.set_settings({"listing_parallel_scan": "True", "listing_max_workers": "5"})
 
-    options = widget.get_export_options()
+    options = widget.get_settings()
     assert options["listing_parallel_scan"] is True
     assert options["listing_max_workers"] == 5
     assert widget.get_listing_scan_kwargs() == {
         "parallel_scan": True,
         "max_workers": 5,
     }
+
+
+def test_environment_variable_imposes_its_setting(qtbot, monkeypatch):
+    """A setting given by an environment variable is locked, says so in its label,
+    and keeps its value whatever options.ini holds."""
+    monkeypatch.setenv("DICOGIS_QUICK_FAIL", "true")
+    monkeypatch.setenv("DICOGIS_ISO_CONTACT_EMAIL", "sig@example.org")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.cbx_quick_fail.isChecked() is True
+    assert widget.cbx_quick_fail.isEnabled() is False
+    assert "DICOGIS_QUICK_FAIL" in widget.cbx_quick_fail.text()
+    assert widget.lne_iso_contact_email.text() == "sig@example.org"
+    assert widget.lne_iso_contact_email.isEnabled() is False
+    assert "DICOGIS_ISO_CONTACT_EMAIL" in widget.lbl_iso_contact_email.text()
+    assert widget.imposed_settings() == {"quick_fail", "iso_contact_email"}
+
+    widget.set_settings({"quick_fail": "False", "iso_contact_email": "other@x.org"})
+
+    assert widget.cbx_quick_fail.isChecked() is True
+    assert widget.lne_iso_contact_email.text() == "sig@example.org"
+
+
+def test_settings_without_variable_stay_editable(qtbot):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.imposed_settings() == frozenset()
+    assert widget.cbx_quick_fail.isEnabled() is True
+    assert "(" not in widget.cbx_quick_fail.text()
+
+
+def test_max_workers_only_along_the_parallel_scan(qtbot):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    widget.cbx_parallel_scan.setChecked(False)
+    assert widget.sbx_max_workers.isEnabled() is False
+    widget.cbx_parallel_scan.setChecked(True)
+    assert widget.sbx_max_workers.isEnabled() is True
+
+
+def test_topic_category_from_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_ISO_TOPIC_CATEGORY", "planningCadastre")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_settings()["iso_topic_category"] == "planningCadastre"
+    assert widget.cbb_iso_topic_category.currentText() == "Planning, cadastre"
+
+
+def test_unknown_topic_category_falls_back_to_none(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_ISO_TOPIC_CATEGORY", "not-a-category")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_settings()["iso_topic_category"] == ""
+
+
+def test_secrets_are_not_shown_with_the_variables(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_UDATA_API_KEY", "super-secret-key")
+    monkeypatch.setenv("DICOGIS_GEONETWORK_PASSWORD", "s3cret")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    table = widget.wdg_env_vars.tbw_content
+    rows = {
+        table.item(row, 0).text(): table.item(row, 1).text()
+        for row in range(table.rowCount())
+    }
+    assert rows["DICOGIS_UDATA_API_KEY"] == "********"
+    assert rows["DICOGIS_GEONETWORK_PASSWORD"] == "********"  # noqa: S105 - the mask
+
+
+def test_publish_timeout_from_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_PUBLISH_TIMEOUT", "12.5")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_publish_timeout() == 12.0
 
 
 # #############################################################################
