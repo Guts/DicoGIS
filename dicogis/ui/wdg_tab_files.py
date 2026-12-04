@@ -20,7 +20,7 @@ from pathlib import Path
 from dicogis.constants import FormatsRaster
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import pyqtSignal
-from dicogis.ui.qt_compat.QtWidgets import QFileDialog, QMessageBox, QWidget
+from dicogis.ui.qt_compat.QtWidgets import QFileDialog, QWidget
 from dicogis.utils.check_path import check_path
 from dicogis.utils.environment import (
     get_available_gdal_drivers,
@@ -159,17 +159,12 @@ class TabFiles(QWidget):
 
         foldername = QFileDialog.getExistingDirectory(
             self,
-            self.tr("Any folder selected"),
+            self.tr("Pick the folder to analyze"),
             str(self.listing_initial_folder_path),
         )
 
-        # check if a folder has been choosen
+        # canceled by the user: nothing to tell
         if not foldername:
-            QMessageBox.information(
-                self,
-                self.tr("Any folder selected"),
-                self.tr("Any folder selected"),
-            )
             return None
 
         self.lne_target.setText(foldername)
@@ -246,9 +241,9 @@ class TabFiles(QWidget):
 
     def retranslate_ui(self) -> None:
         """Update widgets texts for the currently active language."""
-        self.grp_path.setTitle(self.tr(" Folders structure target "))
-        self.grp_filters.setTitle(self.tr(" Formats "))
-        self.lbl_target.setText(self.tr("&Folder path: "))
+        self.grp_path.setTitle(self.tr("Folder to analyze"))
+        self.grp_filters.setTitle(self.tr("Formats"))
+        self.lbl_target.setText(self.tr("&Folder path:"))
         self.btn_browse.setText(self.tr("&Browse"))
 
 

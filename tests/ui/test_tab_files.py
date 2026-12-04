@@ -136,6 +136,21 @@ def test_typed_path_of_a_missing_folder_is_not_handed_over(qtbot, tmp_path):
     assert selected_folders == []
 
 
+def test_canceling_the_folder_picker_tells_nothing(qtbot, monkeypatch):
+    """Canceling is a choice of the user: no message box, no scan."""
+    widget = TabFiles()
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        "dicogis.ui.wdg_tab_files.QFileDialog.getExistingDirectory",
+        staticmethod(lambda *args, **kwargs: ""),
+    )
+    selected_folders = []
+    widget.folder_selected.connect(selected_folders.append)
+
+    assert widget.on_browse_get_initial_listing_folder_path() is None
+    assert selected_folders == []
+
+
 # #############################################################################
 # ##### Main #######################
 # ##################################

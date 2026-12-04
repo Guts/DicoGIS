@@ -18,7 +18,7 @@ The window holds a tab per task, then the progression, the output and the button
 
 ## Output
 
-In the `Output file` group, below the tabs, `Output format` picks an Excel workbook, JSON files, JSON files for uData or ISO 19139 XML files. The output name is set when the folder is picked, from its name and the date, and follows the format: a `.xlsx` file for a workbook, a folder for the others. A relative name is relative to the analyzed folder. For a database, the default name comes from the service and the date, in the working folder. A name typed in the field is kept.
+In the `Output` group, below the tabs, `Output format` picks an Excel workbook, JSON files, JSON files for uData or ISO 19139 XML files. The output name is set when the folder is picked, from its name and the date, and follows the format: a `.xlsx` file for a workbook, a folder for the others. A relative name is relative to the analyzed folder. For a database, the default name comes from the service and the date, in the working folder. A name typed in the field is kept.
 
 ## Settings
 

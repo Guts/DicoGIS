@@ -45,4 +45,4 @@ In the `Database` tab, pick the service.
 
 The `PG service` dropdown lists the services of `pg_service.conf`. `+` creates a new one from a form and writes it into `pg_service.conf`, password included.
 
-The `See views?` checkbox includes the views or not (GDAL >= 3.7). From the command line, views are always included.
+The `Include views` checkbox includes the views or not (GDAL >= 3.7). From the command line, views are always included.
