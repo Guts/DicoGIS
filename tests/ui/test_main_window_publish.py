@@ -103,7 +103,7 @@ class _FakeTask:
 
 
 @pytest.fixture
-def in_qgis(monkeypatch) -> list[_FakeTask]:
+def in_qgis(monkeypatch, fake_qgis_auth_select) -> list[_FakeTask]:
     """Pretend to run inside QGIS, recording the tasks started."""
     tasks: list[_FakeTask] = []
 

@@ -18,7 +18,7 @@ At the end of an analysis, `Open` opens the output with the default application.
 
 ## Output
 
-In the `Output` group, below the tabs, `Output format` picks an Excel workbook, JSON files, JSON files for uData or ISO 19139 XML files. The output name is set when the folder is picked, from its name and the date, and follows the format: a `.xlsx` file for a workbook, a folder for the others. A relative name is relative to the analyzed folder. For a database, the default name comes from the service and the date, in the working folder. A name typed in the field is kept. A publication writes no output: the group is hidden in the `Publish` tab.
+In the `Output` group, below the tabs, `Output format` picks an Excel workbook, JSON files, JSON files for uData or ISO 19139 XML files. The output name is set when the folder is picked, from its name and the date, and follows the format: a `.xlsx` file for a workbook, a folder for the others. A relative name is relative to the analyzed folder. For a database, the default name comes from the service and the date, in the working folder. A name typed in the field, or picked with `Browse…`, is kept. A publication writes no output: the group is hidden in the `Publish` tab.
 
 ## Settings
 
@@ -38,6 +38,6 @@ The dropdown at the right of the menu bar switches the interface and the output 
 
 ## Settings and logs
 
-Choices are saved at each run and when the settings are validated, in `options.ini`, and restored at the next start. API keys and passwords are never saved.
+Choices are saved at each run and when the settings are validated, in `options.ini`, and restored at the next start, with the size and position of the window, saved when closing. API keys and passwords are never saved: `Show` displays the one typed, to check it.
 
 `options.ini` and the logs (`logs` subfolder) are stored in `%APPDATA%\DicoGIS` on Windows, `~/.dicogis` elsewhere. `Help > Open the application folder` opens it.

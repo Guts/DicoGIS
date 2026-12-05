@@ -139,7 +139,9 @@ def test_tab_publish_options_do_not_include_the_password(qtbot):
     assert not [key for key in options if "password" in key]
 
 
-def test_tab_publish_authcfg_only_within_qgis(qtbot, monkeypatch):
+def test_tab_publish_authcfg_only_within_qgis(
+    qtbot, monkeypatch, fake_qgis_auth_select
+):
     widget = TabPublish()
     qtbot.addWidget(widget)
     widget.lne_geonetwork_authcfg.setText("abc1234")
@@ -154,8 +156,17 @@ def test_tab_publish_authcfg_only_within_qgis(qtbot, monkeypatch):
     qtbot.addWidget(in_qgis_widget)
     in_qgis_widget.lne_geonetwork_authcfg.setText("abc1234")
 
-    assert not in_qgis_widget.lne_geonetwork_authcfg.isHidden()
-    assert in_qgis_widget.get_geonetwork_authcfg() == "abc1234"
+    # the selector of QGIS replaces the field, which holds the identifier
+    selector = in_qgis_widget.auth_config_select
+    assert selector is fake_qgis_auth_select[0]
+    assert not selector.isHidden()
+    assert in_qgis_widget.lne_geonetwork_authcfg.isHidden()
+    assert selector.configId() == "abc1234"
+    assert in_qgis_widget.lbl_geonetwork_authcfg.buddy() is selector
+
+    selector.setConfigId("xyz9876")
+
+    assert in_qgis_widget.get_geonetwork_authcfg() == "xyz9876"
 
 
 def test_tab_publish_report_details(qtbot):

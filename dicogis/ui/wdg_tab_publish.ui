@@ -138,11 +138,25 @@
            </widget>
           </item>
           <item row="2" column="1">
-           <widget class="QLineEdit" name="lne_udata_api_key">
-            <property name="echoMode">
-             <enum>QLineEdit::Password</enum>
-            </property>
-           </widget>
+           <layout class="QHBoxLayout" name="udata_api_key_layout">
+            <item>
+             <widget class="QLineEdit" name="lne_udata_api_key">
+              <property name="echoMode">
+               <enum>QLineEdit::Password</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="btn_show_udata_api_key">
+              <property name="checkable">
+               <bool>true</bool>
+              </property>
+              <property name="text">
+               <string>Show</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
           <item row="3" column="0">
            <widget class="QLabel" name="lbl_udata_organization_id">
@@ -245,11 +259,25 @@
            </widget>
           </item>
           <item row="3" column="1">
-           <widget class="QLineEdit" name="lne_geonetwork_password">
-            <property name="echoMode">
-             <enum>QLineEdit::Password</enum>
-            </property>
-           </widget>
+           <layout class="QHBoxLayout" name="geonetwork_password_layout">
+            <item>
+             <widget class="QLineEdit" name="lne_geonetwork_password">
+              <property name="echoMode">
+               <enum>QLineEdit::Password</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="btn_show_geonetwork_password">
+              <property name="checkable">
+               <bool>true</bool>
+              </property>
+              <property name="text">
+               <string>Show</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
 
           <item row="4" column="0">
