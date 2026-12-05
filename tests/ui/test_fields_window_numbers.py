@@ -114,8 +114,14 @@ def test_window_size_kept_from_a_run_to_the_next(qtbot, tmp_path):
     qtbot.addWidget(window)
     window.settings = OptionsManager(str(ini_path))
     window.show()
+    default_height = window.height()
     # within the offscreen screen (800 x 600): Qt keeps a window on its screen
     window.resize(760, 560)
+    # the minimum width depends on the style and its fonts: on Windows, 874 px,
+    # wider than the screen, that Qt fits back into it, more or less
+    width, height = window.width(), window.height()
+    width_fits = width <= window.screen().availableGeometry().width()
+    assert height != default_height
 
     window.close()
 
@@ -124,7 +130,9 @@ def test_window_size_kept_from_a_run_to_the_next(qtbot, tmp_path):
     qtbot.addWidget(other_window)
     other_window.settings = OptionsManager(str(ini_path))
     other_window.settings.load_settings(other_window)
-    assert (other_window.width(), other_window.height()) == (760, 560)
+    assert other_window.height() == height
+    if width_fits:
+        assert other_window.width() == width
 
 
 def test_invalid_window_geometry_ignored(window, caplog):
