@@ -172,7 +172,8 @@ def _show_in_group_hint(widget: QWidget, assignment: str) -> None:
     hint_name = f"lbl_{group.objectName().removeprefix('grp_')}_imposed"
     hint = group.findChild(QLabel, hint_name)
     if hint is None:
-        logger.warning(f"No {hint_name} label to tell {assignment}.")
+        # not the value: it may be a secret
+        logger.warning(f"No {hint_name} label for {widget.objectName()}.")
         return
 
     assignments = list(hint.property("dicogis_imposed") or [])
