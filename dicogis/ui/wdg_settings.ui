@@ -301,7 +301,7 @@
       <item>
        <widget class="QPushButton" name="btn_doc_env_vars">
         <property name="dicogis_icon" stdset="0">
-         <string>book-open</string>
+         <string notr="true">book-open</string>
         </property>
         <property name="text">
          <string>See supported variables</string>

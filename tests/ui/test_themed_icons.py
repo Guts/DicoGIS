@@ -75,6 +75,15 @@ def test_icons_declared_in_ui_files_exist(ui_file: Path):
         assert icon_path(icon_name).is_file(), f"{object_name}: no icon {icon_name}"
 
 
+@pytest.mark.parametrize("ui_file", UI_FILES, ids=lambda path: path.name)
+def test_icon_names_not_to_translate(ui_file: Path):
+    """pylupdate6 extracts the strings of a .ui file, but the notr ones."""
+    tree = ET.parse(ui_file)  # noqa: S314 (repo files, trusted)
+    for prop in tree.iter("property"):
+        if prop.get("name") == PROPERTY_NAME:
+            assert prop.find("string").get("notr") == "true", prop.findtext("string")
+
+
 def test_icons_named_in_python_exist():
     for module in UI_FOLDER.rglob("*.py"):
         source = module.read_text(encoding="UTF-8")

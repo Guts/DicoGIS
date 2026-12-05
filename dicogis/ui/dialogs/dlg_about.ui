@@ -90,7 +90,7 @@
      <item>
       <widget class="QPushButton" name="btn_copy_versions">
        <property name="dicogis_icon" stdset="0">
-        <string>copy</string>
+        <string notr="true">copy</string>
        </property>
        <property name="text">
         <string>Copy for a bug report</string>

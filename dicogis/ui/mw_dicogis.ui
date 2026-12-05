@@ -53,7 +53,7 @@
       </property>
       <widget class="TabFiles" name="wdg_tab_files">
        <property name="dicogis_icon" stdset="0">
-        <string>folder-search</string>
+        <string notr="true">folder-search</string>
        </property>
        <attribute name="title">
         <string>Files</string>
@@ -61,7 +61,7 @@
       </widget>
       <widget class="TabDatabaseServer" name="wdg_tab_database">
        <property name="dicogis_icon" stdset="0">
-        <string>database</string>
+        <string notr="true">database</string>
        </property>
        <attribute name="title">
         <string>Database</string>
@@ -69,7 +69,7 @@
       </widget>
       <widget class="QScrollArea" name="scr_publish">
        <property name="dicogis_icon" stdset="0">
-        <string>cloud-upload</string>
+        <string notr="true">cloud-upload</string>
        </property>
        <property name="widgetResizable">
         <bool>true</bool>
@@ -119,7 +119,7 @@
        <item row="1" column="2">
         <widget class="QPushButton" name="btn_browse_output">
          <property name="dicogis_icon" stdset="0">
-          <string>folder-open</string>
+          <string notr="true">folder-open</string>
          </property>
          <property name="text">
           <string>Browse…</string>
@@ -180,7 +180,7 @@
          <item>
           <widget class="QPushButton" name="btn_open_output">
            <property name="dicogis_icon" stdset="0">
-            <string>external-link</string>
+            <string notr="true">external-link</string>
            </property>
            <property name="visible">
             <bool>false</bool>
@@ -254,7 +254,7 @@
   </widget>
   <action name="act_settings">
    <property name="dicogis_icon" stdset="0">
-    <string>settings</string>
+    <string notr="true">settings</string>
    </property>
    <property name="text">
     <string>Settings…</string>
@@ -262,7 +262,7 @@
   </action>
   <action name="act_quit">
    <property name="dicogis_icon" stdset="0">
-    <string>log-out</string>
+    <string notr="true">log-out</string>
    </property>
    <property name="text">
     <string>Quit</string>
@@ -270,7 +270,7 @@
   </action>
   <action name="act_documentation">
    <property name="dicogis_icon" stdset="0">
-    <string>book-open</string>
+    <string notr="true">book-open</string>
    </property>
    <property name="text">
     <string>Documentation</string>
@@ -278,7 +278,7 @@
   </action>
   <action name="act_report_issue">
    <property name="dicogis_icon" stdset="0">
-    <string>bug</string>
+    <string notr="true">bug</string>
    </property>
    <property name="text">
     <string>Report an issue…</string>
@@ -286,7 +286,7 @@
   </action>
   <action name="act_contact">
    <property name="dicogis_icon" stdset="0">
-    <string>mail</string>
+    <string notr="true">mail</string>
    </property>
    <property name="text">
     <string>Contact the author…</string>
@@ -294,7 +294,7 @@
   </action>
   <action name="act_support">
    <property name="dicogis_icon" stdset="0">
-    <string>life-buoy</string>
+    <string notr="true">life-buoy</string>
    </property>
    <property name="text">
     <string>Support the project…</string>
@@ -302,7 +302,7 @@
   </action>
   <action name="act_open_app_dir">
    <property name="dicogis_icon" stdset="0">
-    <string>folder-cog</string>
+    <string notr="true">folder-cog</string>
    </property>
    <property name="text">
     <string>Open the application folder</string>
@@ -310,7 +310,7 @@
   </action>
   <action name="act_about">
    <property name="dicogis_icon" stdset="0">
-    <string>info</string>
+    <string notr="true">info</string>
    </property>
    <property name="text">
     <string>About DicoGIS</string>
