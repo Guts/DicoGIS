@@ -2,7 +2,7 @@
 
 ## Options file
 
-The GUI saves its choices in `options.ini`, at each run and when the settings are validated, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
+The GUI saves its choices in `options.ini`, at each run and when the settings are validated, the size and position of its window when closing, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
 
 ## Using environment variables
 

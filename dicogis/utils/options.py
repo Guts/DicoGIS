@@ -76,6 +76,11 @@ class OptionsManager:
 
     def load_settings(self, parent: "DicoGIS") -> None:
         """load settings from last execution"""
+        # the window first: closing before any run saves it alone
+        parent.set_window_geometry(self.config.get("ui", "geometry", fallback=""))
+        if not self.config.has_section("basics"):
+            return
+
         # basics
         parent.set_selected_language(self.config.get("basics", "def_codelang"))
         parent.wdg_tab_files.listing_initial_folder_path = Path(
@@ -145,6 +150,21 @@ class OptionsManager:
         # log
         logger.info("Last options loaded")
 
+    def save_window_geometry(self, parent: "DicoGIS") -> bool:
+        """Save the size and position of the window only, when it closes: the other
+        settings are saved at each run and when validated.
+
+        Args:
+            parent: main window
+
+        Returns:
+            True if saved
+        """
+        if not self.config.has_section("ui"):
+            self.config.add_section("ui")
+        self.config.set("ui", "geometry", parent.get_window_geometry())
+        return self._write()
+
     def save_settings(self, parent: "DicoGIS") -> bool:
         """save last options in order to make the next excution more easy"""
 
@@ -192,6 +212,7 @@ class OptionsManager:
                 self.config.set("basics", key, str(value))
 
         # interface settings
+        self.config.set("ui", "geometry", parent.get_window_geometry())
         if "style" not in imposed_settings:
             self.config.set(
                 "ui", "style", parent.wdg_settings.get_ui_options()["style"]
@@ -243,7 +264,14 @@ class OptionsManager:
         # proxy settings of former versions, never applied to the network requests
         self.config.remove_section("proxy")
 
-        # Writing the configuration file
+        return self._write()
+
+    def _write(self) -> bool:
+        """Write the options to options.ini.
+
+        Returns:
+            True if written
+        """
         Path(self.confile).parent.mkdir(parents=True, exist_ok=True)
         with Path(self.confile).open(mode="w", encoding="UTF-8") as configfile:
             try:

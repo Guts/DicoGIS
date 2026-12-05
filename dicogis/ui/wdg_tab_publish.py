@@ -25,10 +25,11 @@ from dicogis.ui.imposed_settings import (
     mark_imposed,
     set_widget_value,
 )
+from dicogis.ui.locale_format import format_number
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import QRegularExpression
 from dicogis.ui.qt_compat.QtGui import QRegularExpressionValidator
-from dicogis.ui.qt_compat.QtWidgets import QCheckBox, QFileDialog, QWidget
+from dicogis.ui.qt_compat.QtWidgets import QCheckBox, QFileDialog, QLineEdit, QWidget
 from dicogis.utils.check_path import check_path
 from dicogis.utils.qgis_runtime import qgis_application_is_running
 from dicogis.utils.utils import Utilities
@@ -169,6 +170,64 @@ class TabPublish(FormErrorsMixin, QWidget):
         in_qgis = qgis_application_is_running()
         self.lbl_geonetwork_authcfg.setVisible(in_qgis)
         self.lne_geonetwork_authcfg.setVisible(in_qgis)
+        self.auth_config_select: QWidget | None = None
+        if in_qgis:
+            self._use_qgis_auth_config_select()
+
+        # the secrets typed can be shown, to check them; not the ones imposed by
+        # the environment, never shown
+        for button, line_edit, key in (
+            (self.btn_show_udata_api_key, self.lne_udata_api_key, "udata_api_key"),
+            (
+                self.btn_show_geonetwork_password,
+                self.lne_geonetwork_password,
+                "geonetwork_password",
+            ),
+        ):
+            button.toggled.connect(
+                lambda shown, line_edit=line_edit, button=button: self._show_secret(
+                    line_edit, button, shown
+                )
+            )
+            button.setEnabled(key not in self._imposed)
+
+    def _use_qgis_auth_config_select(self) -> None:
+        """Pick the authentication configuration in the selector of QGIS rather
+        than typing its identifier. The field stays, hidden, holding the identifier
+        for the rest of the tab and options.ini."""
+        # needs QGIS: can't be imported any earlier, nor from dicogis.ui
+        from dicogis.publishing.qgis_auth_select import create_auth_config_select
+
+        selector = create_auth_config_select(self)
+        selector.setObjectName("wdg_geonetwork_authcfg")
+        selector.setConfigId(self.lne_geonetwork_authcfg.text())
+        selector.selectedConfigIdChanged.connect(self.lne_geonetwork_authcfg.setText)
+
+        def _select(config_id: str) -> None:
+            """Follow an identifier set in the field, from options.ini..."""
+            if config_id != selector.configId():
+                selector.setConfigId(config_id)
+
+        self.lne_geonetwork_authcfg.textChanged.connect(_select)
+        self.geonetwork_connection_layout.replaceWidget(
+            self.lne_geonetwork_authcfg, selector
+        )
+        self.lne_geonetwork_authcfg.setVisible(False)
+        self.lbl_geonetwork_authcfg.setBuddy(selector)
+        self.auth_config_select = selector
+
+    def _show_secret(self, line_edit: QWidget, button: QWidget, shown: bool) -> None:
+        """Show or hide a secret typed in a field.
+
+        Args:
+            line_edit: field of the secret
+            button: button showing it
+            shown: whether to show it
+        """
+        line_edit.setEchoMode(
+            QLineEdit.EchoMode.Normal if shown else QLineEdit.EchoMode.Password
+        )
+        button.setText(self.tr("Hide") if shown else self.tr("Show"))
 
     def on_browse_input_folder(self) -> Path | None:
         """Browse and insert the path of the folder containing metadata files.
@@ -218,11 +277,13 @@ class TabPublish(FormErrorsMixin, QWidget):
         summary = self.tr(
             "{published} published - {ignored} ignored - {failed} failed"
         ).format(
-            published=report.published, ignored=report.ignored, failed=report.failed
+            published=format_number(report.published),
+            ignored=format_number(report.ignored),
+            failed=format_number(report.failed),
         )
         if report.up_to_date:
             summary += " - " + self.tr("{up_to_date} already complete").format(
-                up_to_date=report.up_to_date
+                up_to_date=format_number(report.up_to_date)
             )
         self.lbl_publish_summary.setText(summary)
         for file_name, added_fields in report.added_fields.items():
@@ -453,6 +514,18 @@ class TabPublish(FormErrorsMixin, QWidget):
                 self.tr("Detail"),
             ]
         )
+        for button, line_edit, secret in (
+            (self.btn_show_udata_api_key, self.lne_udata_api_key, self.tr("API key")),
+            (
+                self.btn_show_geonetwork_password,
+                self.lne_geonetwork_password,
+                self.tr("password"),
+            ),
+        ):
+            shown = line_edit.echoMode() == QLineEdit.EchoMode.Normal
+            button.setText(self.tr("Hide") if shown else self.tr("Show"))
+            # two Show buttons can be on screen: tell what each one shows
+            button.setAccessibleName(self.tr("Show the {secret}").format(secret=secret))
         self._mark_imposed_settings()
 
     def _mark_imposed_settings(self) -> None:
@@ -472,6 +545,8 @@ class TabPublish(FormErrorsMixin, QWidget):
                 None if isinstance(widget, QCheckBox) else getattr(self, label_name),
                 env_var,
             )
+            if key == "geonetwork_authcfg" and self.auth_config_select is not None:
+                self.auth_config_select.setEnabled(False)
 
 
 # #############################################################################

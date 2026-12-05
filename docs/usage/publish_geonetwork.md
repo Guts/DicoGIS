@@ -49,4 +49,4 @@ On a fresh GeoNetwork 4.4, every Schematron rule set is required, the DataCite a
 
 ## Inside QGIS
 
-The publication goes through the network stack of QGIS, with its proxy settings, and runs in a task of its task manager. In the `Publish` tab, the identifier of a configuration of the QGIS authentication manager can replace the username and the password. Behind a single sign-on (Keycloak, CAS...), GeoNetwork may not accept a basic authentication: such a configuration may cover it, to be tested on the instance. Outside QGIS, only the basic authentication is available.
+The publication goes through the network stack of QGIS, with its proxy settings, and runs in a task of its task manager. In the `Publish` tab, a configuration of the QGIS authentication manager, picked in its selector, can replace the username and the password. Behind a single sign-on (Keycloak, CAS...), GeoNetwork may not accept a basic authentication: such a configuration may cover it, to be tested on the instance. Outside QGIS, only the basic authentication is available.

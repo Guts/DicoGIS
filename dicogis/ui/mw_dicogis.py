@@ -45,10 +45,13 @@ from dicogis.publishing.report import PublishReport
 from dicogis.ui.dialogs.dlg_about import AboutDialog
 from dicogis.ui.dialogs.dlg_settings import SettingsDialog
 from dicogis.ui.imposed_settings import get_env_value, mark_imposed
+from dicogis.ui.locale_format import LOCALE_NAMES, format_number
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import (
+    QByteArray,
     QEvent,
     QLibraryInfo,
+    QLocale,
     QObject,
     Qt,
     QThread,
@@ -64,6 +67,7 @@ from dicogis.ui.qt_compat.QtGui import (
 )
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
+    QFileDialog,
     QMainWindow,
     QMessageBox,
     QStyle,
@@ -276,6 +280,7 @@ class DicoGIS(QMainWindow):
         for keys in ("Ctrl+Return", "Ctrl+Enter"):
             QShortcut(QKeySequence(keys), self, self._on_run_shortcut)
         self.btn_open_output.clicked.connect(self._open_output)
+        self.btn_browse_output.clicked.connect(self._browse_output)
         self.tab_main.currentChanged.connect(self._on_tab_changed)
         self._init_menus()
 
@@ -364,6 +369,9 @@ class DicoGIS(QMainWindow):
         self.grp_output.setTitle(self.tr("Output"))
         self.grp_progress.setTitle(self.tr("Progression"))
         self.btn_open_output.setText(self.tr("Open"))
+        self.btn_browse_output.setText(self.tr("Browse…"))
+        # two Browse buttons can show at once: tell them apart
+        self.btn_browse_output.setAccessibleName(self.tr("Browse for the output"))
         self.btn_open_output.setToolTip(
             self.tr("Open the output with the default application")
         )
@@ -464,6 +472,11 @@ class DicoGIS(QMainWindow):
         Args:
             new_lang: 2 letters language code (EN, FR, ES)
         """
+        # numbers written the way of the language (see format_number); inside QGIS,
+        # the locale of the application is the one of QGIS
+        if not qgis_application_is_running():
+            QLocale.setDefault(QLocale(LOCALE_NAMES.get(new_lang.upper(), "en_GB")))
+
         try:
             if opersys == "win32":
                 if new_lang.lower() == "fr":
@@ -780,16 +793,16 @@ class DicoGIS(QMainWindow):
                 "Rasters: {raster} - File databases: {fdb} - CAD: {cad}\n"
                 "Folders scanned: {folders}"
             ).format(
-                shp=len(self.li_shapefiles),
-                tab=len(self.li_mapinfo_tab),
-                kml=len(self.li_kml),
-                gml=len(self.li_gml),
-                geojson=len(self.li_geojson),
-                gxt=len(self.li_gxt),
-                raster=len(self.li_raster),
-                fdb=len(self.li_file_databases),
-                cad=len(self.li_cdao),
-                folders=self.num_folders,
+                shp=format_number(len(self.li_shapefiles)),
+                tab=format_number(len(self.li_mapinfo_tab)),
+                kml=format_number(len(self.li_kml)),
+                gml=format_number(len(self.li_gml)),
+                geojson=format_number(len(self.li_geojson)),
+                gxt=format_number(len(self.li_gxt)),
+                raster=format_number(len(self.li_raster)),
+                fdb=format_number(len(self.li_file_databases)),
+                cad=format_number(len(self.li_cdao)),
+                folders=format_number(self.num_folders),
             )
         )
 
@@ -1070,6 +1083,33 @@ class DicoGIS(QMainWindow):
         if self.wdg_settings.cbx_open_output.isChecked():
             self._open_output()
 
+    def _browse_output(self) -> None:
+        """Pick where to write the output: a .xlsx file for a workbook, a folder for
+        the other formats."""
+        current = self.lne_outxl_filename.text().strip()
+        start = current or str(Path.home())
+        if self.get_selected_output_format() == OutputFormats.excel:
+            output_path, _ = QFileDialog.getSaveFileName(
+                self,
+                self.tr("Pick the output workbook"),
+                start,
+                self.tr("Excel workbook (*.xlsx)"),
+            )
+        else:
+            output_path = QFileDialog.getExistingDirectory(
+                self, self.tr("Pick the output folder"), start
+            )
+        # canceled by the user: nothing to change
+        if output_path:
+            self.lne_outxl_filename.setText(
+                str(
+                    match_output_path_to_format(
+                        output_path=Path(output_path),
+                        output_format=self.get_selected_output_format(),
+                    )
+                )
+            )
+
     def _open_output(self) -> None:
         """Open the inventory output (Excel file or JSON folder) with the
         desktop's default application."""
@@ -1101,7 +1141,7 @@ class DicoGIS(QMainWindow):
         send_system_notify(
             notification_title=self.tr("DicoGIS analysis ended"),
             notification_message=self.tr("{count} files processed.").format(
-                count=total_files
+                count=format_number(total_files)
             ),
             notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
@@ -1177,7 +1217,7 @@ class DicoGIS(QMainWindow):
         send_system_notify(
             notification_title=self.tr("DicoGIS analysis ended"),
             notification_message=self.tr("{count} PostGIS tables processed.").format(
-                count=total_layers
+                count=format_number(total_layers)
             ),
             notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
@@ -1275,7 +1315,7 @@ class DicoGIS(QMainWindow):
         )
         confirmation.setText(
             self.tr("Publish {count} metadata files to {catalog}?").format(
-                count=files_count, catalog=catalog_name
+                count=format_number(files_count), catalog=catalog_name
             )
         )
         confirmation.setInformativeText("\n".join(details))
@@ -1390,7 +1430,8 @@ class DicoGIS(QMainWindow):
         self.prg_layers.setValue(files_done)
         self.set_status_message(
             self.tr("Publishing: {done}/{total}").format(
-                done=files_done, total=self.prg_layers.maximum()
+                done=format_number(files_done),
+                total=format_number(self.prg_layers.maximum()),
             )
         )
 
@@ -1405,11 +1446,13 @@ class DicoGIS(QMainWindow):
         summary = self.tr(
             "{published} published, {ignored} ignored, {failed} failed."
         ).format(
-            published=report.published, ignored=report.ignored, failed=report.failed
+            published=format_number(report.published),
+            ignored=format_number(report.ignored),
+            failed=format_number(report.failed),
         )
         if report.up_to_date:
             summary += " " + self.tr("{up_to_date} already complete.").format(
-                up_to_date=report.up_to_date
+                up_to_date=format_number(report.up_to_date)
             )
         self.set_status_message(
             (
@@ -1570,7 +1613,7 @@ class DicoGIS(QMainWindow):
 
         self.set_status_message(
             self.tr("{count} tables found in the PostGIS database.").format(
-                count=sgbd_reader.conn.GetLayerCount()
+                count=format_number(sgbd_reader.conn.GetLayerCount())
             )
         )
 
@@ -1621,6 +1664,26 @@ class DicoGIS(QMainWindow):
             True if DICOGIS_OUTPUT_FORMAT gives it: not to save
         """
         return self._output_format_imposed
+
+    def get_window_geometry(self) -> str:
+        """Return the size and position of the window, for options.ini.
+
+        Returns:
+            geometry, encoded in base64
+        """
+        return bytes(self.saveGeometry().toBase64()).decode("ascii")
+
+    def set_window_geometry(self, geometry: str) -> None:
+        """Restore the size and position of the window. Qt keeps it on a screen
+        still there, so a geometry saved on a missing screen does no harm.
+
+        Args:
+            geometry: geometry from get_window_geometry()
+        """
+        if geometry and not self.restoreGeometry(
+            QByteArray.fromBase64(geometry.encode("ascii"))
+        ):
+            logger.warning("Invalid window geometry in options.ini: ignored.")
 
     def get_active_tab_index(self) -> int:
         """Return the currently active tab index."""
@@ -1691,6 +1754,9 @@ class DicoGIS(QMainWindow):
         if self._is_running() and not self._confirm_quit():
             event.ignore()
             return
+
+        # where and how large the window was, for the next start
+        self.settings.save_window_geometry(self)
 
         if self._progress_reporter is not None:
             self._progress_reporter.request_cancel()

@@ -13,6 +13,8 @@ Usage from the repo root folder:
 
 # standard library
 import os
+import sys
+import types
 from pathlib import Path
 
 # 3rd party
@@ -20,6 +22,8 @@ import pytest
 
 # package
 from dicogis.ui.qt_compat import QT_API_ENV_VAR
+from dicogis.ui.qt_compat.QtCore import pyqtSignal
+from dicogis.ui.qt_compat.QtWidgets import QLineEdit
 
 
 # #############################################################################
@@ -47,3 +51,39 @@ def isolated_user_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> P
         if env_var.startswith("DICOGIS_") and env_var != QT_API_ENV_VAR:
             monkeypatch.delenv(env_var)
     return ini_path
+
+
+class FakeAuthConfigSelect(QLineEdit):
+    """Stand-in for QgsAuthConfigSelect, outside QGIS."""
+
+    selectedConfigIdChanged = pyqtSignal(str)  # noqa: N815 - QGIS's name
+
+    def setConfigId(self, config_id: str) -> None:  # noqa: N802 - QGIS's name
+        """Select a configuration, as picked in the selector."""
+        self.setText(config_id)
+        self.selectedConfigIdChanged.emit(config_id)
+
+    def configId(self) -> str:  # noqa: N802 - QGIS's name
+        """Return the identifier of the selected configuration."""
+        return self.text()
+
+
+@pytest.fixture
+def fake_qgis_auth_select(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[FakeAuthConfigSelect]:
+    """Replace the module creating the selector of QGIS, which imports QGIS.
+
+    Returns:
+        the selectors created
+    """
+    selectors: list[FakeAuthConfigSelect] = []
+
+    def _create(parent):
+        selectors.append(FakeAuthConfigSelect(parent))
+        return selectors[-1]
+
+    fake_module = types.ModuleType("dicogis.publishing.qgis_auth_select")
+    fake_module.create_auth_config_select = _create
+    monkeypatch.setitem(sys.modules, "dicogis.publishing.qgis_auth_select", fake_module)
+    return selectors
