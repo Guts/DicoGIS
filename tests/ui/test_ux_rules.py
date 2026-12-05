@@ -135,6 +135,9 @@ def test_long_status_message_is_elided_but_kept_whole(window):
     """A long path mustn't widen the window nor be cut at its end."""
     window.resize(820, 600)
     window.show()
+    # the minimum width depends on the style and its fonts (874 px on Windows):
+    # the message mustn't change it, whatever it is
+    minimum_width = window.minimumSizeHint().width()
     message = "Output: /" + "/".join(["a_folder_with_a_long_name"] * 10) + "/out.xlsx"
 
     window.set_status_message(message)
@@ -143,4 +146,4 @@ def test_long_status_message_is_elided_but_kept_whole(window):
     assert window.lbl_status.text().endswith("out.xlsx")
     assert window.lbl_status.toolTip() == message
     assert window.lbl_status.accessibleName() == message
-    assert window.minimumSizeHint().width() < 820
+    assert window.minimumSizeHint().width() == minimum_width
