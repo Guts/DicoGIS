@@ -102,7 +102,10 @@ class OptionsManager:
 
         # interface settings
         parent.wdg_settings.set_ui_options(
-            {"style": self.config.get("ui", "style", fallback="")}
+            {
+                "style": self.config.get("ui", "style", fallback=""),
+                "color_scheme": self.config.get("ui", "color_scheme", fallback=""),
+            }
         )
 
         # uData publication settings (backward compatibility: older options.ini files
@@ -213,10 +216,10 @@ class OptionsManager:
 
         # interface settings
         self.config.set("ui", "geometry", parent.get_window_geometry())
-        if "style" not in imposed_settings:
-            self.config.set(
-                "ui", "style", parent.wdg_settings.get_ui_options()["style"]
-            )
+        ui_options = parent.wdg_settings.get_ui_options()
+        for key in ("style", "color_scheme"):
+            if key not in imposed_settings:
+                self.config.set("ui", key, ui_options[key])
 
         # publication settings (the API key and the password are never persisted,
         # for security), but the ones imposed by an environment variable

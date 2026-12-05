@@ -18,7 +18,14 @@ Usage from the repo root folder:
 # standard library
 from unittest.mock import patch
 
+# 3rd party
+import pytest
+
+from dicogis.ui.color_scheme import apply_color_scheme
+
 # package
+from dicogis.ui.imposed_settings import set_widget_value
+from dicogis.ui.qt_compat.QtCore import Qt
 from dicogis.ui.wdg_settings import SettingsWidget
 
 
@@ -179,3 +186,80 @@ if __name__ == "__main__":
     import sys
 
     sys.exit(__import__("pytest").main([__file__]))
+
+
+class FakeStyleHints:
+    """Record what's asked of the style hints: the offscreen platform ignores it."""
+
+    def __init__(self):
+        self.calls = []
+
+    def setColorScheme(self, scheme):  # noqa: N802 - Qt API
+        self.calls.append(scheme)
+
+    def unsetColorScheme(self):  # noqa: N802 - Qt API
+        self.calls.append(None)
+
+
+@pytest.fixture
+def style_hints(monkeypatch) -> FakeStyleHints:
+    hints = FakeStyleHints()
+    monkeypatch.setattr(
+        "dicogis.ui.color_scheme.QGuiApplication.styleHints", lambda: hints
+    )
+    return hints
+
+
+@pytest.mark.parametrize(
+    ("scheme", "expected"),
+    [
+        ("light", Qt.ColorScheme.Light),
+        ("DARK", Qt.ColorScheme.Dark),
+        ("system", None),
+        ("pink", None),
+        (None, None),
+    ],
+)
+def test_color_scheme_asked_to_qt(style_hints, scheme, expected):
+    apply_color_scheme(scheme)
+
+    assert style_hints.calls == [expected]
+
+
+def test_color_scheme_left_to_qgis(style_hints, monkeypatch):
+    monkeypatch.setattr("dicogis.ui.color_scheme.QT_API", "qgis")
+
+    apply_color_scheme("dark")
+
+    assert style_hints.calls == []
+
+
+def test_color_scheme_applied_when_picked(qtbot, style_hints):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    set_widget_value(widget.cbb_ui_color_scheme, "dark")
+
+    assert style_hints.calls[-1] == Qt.ColorScheme.Dark
+    assert widget.get_ui_options()["color_scheme"] == "dark"
+
+
+def test_color_scheme_imposed_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_UI_COLOR_SCHEME", "light")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    widget.set_ui_options({"color_scheme": "dark"})
+
+    assert widget.get_ui_options()["color_scheme"] == "light"
+    assert "color_scheme" in widget.imposed_settings()
+    assert not widget.cbb_ui_color_scheme.isEnabled()
+
+
+def test_style_and_color_scheme_hidden_inside_qgis(qtbot, monkeypatch):
+    monkeypatch.setattr("dicogis.ui.wdg_settings.QT_API", "qgis")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    for combo in (widget.cbb_ui_style, widget.cbb_ui_color_scheme):
+        assert not widget.application_layout.isRowVisible(combo)

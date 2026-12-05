@@ -125,6 +125,7 @@ def dicogis_gui():
     except ValueError as err:
         _exit_with_critical_error(str(err))
 
+    from dicogis.ui.color_scheme import UI_COLOR_SCHEME_ENV_VAR, apply_color_scheme
     from dicogis.ui.mw_dicogis import DicoGIS
 
     # launch the main UI
@@ -133,6 +134,10 @@ def dicogis_gui():
         ui_style = getenv("DICOGIS_UI_STYLE") or _get_persisted_option("ui", "style")
         if ui_style:
             app.setStyle(ui_style)
+        apply_color_scheme(
+            getenv(UI_COLOR_SCHEME_ENV_VAR)
+            or _get_persisted_option("ui", "color_scheme")
+        )
         window = DicoGIS()
     except Exception as err:
         logger.critical(
