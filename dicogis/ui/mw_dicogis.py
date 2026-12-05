@@ -44,6 +44,7 @@ from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
 from dicogis.ui.dialogs.dlg_about import AboutDialog
 from dicogis.ui.dialogs.dlg_settings import SettingsDialog
+from dicogis.ui.error_color import refresh_error_colors, set_error_color
 from dicogis.ui.imposed_settings import get_env_value, mark_imposed
 from dicogis.ui.locale_format import LOCALE_NAMES, format_number
 from dicogis.ui.qt_compat import uic
@@ -501,12 +502,13 @@ class DicoGIS(QMainWindow):
         self, message: str, level: StatusLevel = StatusLevel.INFO
     ) -> None:
         """Update the status label text, a warning or an error getting an icon and
-        a prefix.
+        a prefix, an error in red too.
 
         Args:
             message: message to display.
             level: level of the message.
         """
+        set_error_color(self.lbl_status, level == StatusLevel.ERROR)
         if level == StatusLevel.INFO:
             self.lbl_status_icon.clear()
             self.lbl_status_icon.setVisible(False)
@@ -1740,6 +1742,21 @@ class DicoGIS(QMainWindow):
         confirmation.setEscapeButton(keep_button)
         confirmation.exec()
         return confirmation.clickedButton() is quit_button
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt override
+        """Pick the red of the errors again when the theme changes: a label with a
+        palette of its own isn't told.
+
+        Args:
+            event: change event
+        """
+        # the window, with no palette of its own, gets it as PaletteChange
+        if event.type() in (
+            QEvent.Type.ApplicationPaletteChange,
+            QEvent.Type.PaletteChange,
+        ):
+            refresh_error_colors(self)
+        super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt override
         """Ensure background threads are stopped before the window closes.
