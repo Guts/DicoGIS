@@ -17,7 +17,7 @@ Usage from the repo root folder:
 import pytest
 
 # package
-from dicogis.ui.mw_dicogis import DicoGIS
+from dicogis.ui.mw_dicogis import TAB_PUBLISH, DicoGIS
 from dicogis.ui.qt_compat.QtWidgets import QGroupBox, QLabel, QWidget
 from dicogis.ui.wdg_settings import SETTINGS
 from dicogis.ui.wdg_tab_files import TabFiles
@@ -147,3 +147,58 @@ def test_long_status_message_is_elided_but_kept_whole(window):
     assert window.lbl_status.toolTip() == message
     assert window.lbl_status.accessibleName() == message
     assert window.minimumSizeHint().width() == minimum_width
+
+
+@pytest.fixture
+def no_message_box(monkeypatch) -> None:
+    """Fail on any message box: a mistake the user can fix is told in the form."""
+    for kind in ("critical", "information", "warning"):
+        monkeypatch.setattr(
+            f"dicogis.ui.mw_dicogis.QMessageBox.{kind}",
+            staticmethod(lambda *args, **kwargs: pytest.fail("message box shown")),
+        )
+
+
+@pytest.mark.usefixtures("no_message_box")
+def test_form_error_told_in_the_form_and_focused(window, monkeypatch, tmp_path):
+    """A missing field is told at the top of its tab, prefixed, in the status, and
+    in the accessible description of the field, which gets the focus once the tab
+    is enabled again; editing the form removes it."""
+    monkeypatch.setattr(window.settings, "save_settings", lambda parent: None)
+    window.show()
+    window.tab_main.setCurrentIndex(TAB_PUBLISH)
+    tab = window.wdg_tab_publish
+    tab.set_publish_target("udata")
+    tab.set_input_folder(str(tmp_path))
+    tab.lne_udata_api_key.setText("")
+
+    window.process()
+
+    assert tab.has_form_error()
+    assert tab.lbl_form_error.text().startswith("Error: ")
+    assert "uData API key" in window.lbl_status.text()
+    assert tab.lne_udata_api_key.accessibleDescription()
+    # focusWidget(): an offscreen window is never active, hasFocus() stays False
+    assert window.focusWidget() is tab.lne_udata_api_key
+
+    tab.lne_udata_api_key.textEdited.emit("k")
+
+    assert not tab.has_form_error()
+    assert tab.lne_udata_api_key.accessibleDescription() == ""
+
+
+@pytest.mark.usefixtures("no_message_box")
+def test_connection_failure_told_in_the_database_tab(window, monkeypatch):
+    class _FailingReader:
+        def __init__(self, **kwargs) -> None:
+            self.conn = None
+            self.db_connection = type("C", (), {"state_msg": "server unreachable"})
+
+        def get_connection(self) -> None:
+            pass
+
+    monkeypatch.setattr("dicogis.ui.mw_dicogis.ReadPostGIS", _FailingReader)
+
+    assert window.test_connection() is None
+    assert "server unreachable" in window.wdg_tab_database.lbl_form_error.text()
+    assert "server unreachable" in window.lbl_status.text()
