@@ -143,6 +143,9 @@ class AboutDialog(QDialog):
         )
         self.grp_environment.setTitle(self.tr("Environment"))
         self.btn_copy_versions.setText(self.tr("Copy for a bug report"))
+        self.wdg_versions.tbw_content.setAccessibleName(
+            self.tr("Versions of DicoGIS and of its dependencies")
+        )
         self.wdg_versions.tbw_content.setHorizontalHeaderLabels(
             [self.tr("Component"), self.tr("Version")]
         )

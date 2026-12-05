@@ -137,6 +137,14 @@ class TabFiles(QWidget):
             self.cbx_rast.setEnabled(False)
             self.cbx_rast.setToolTip(unavailable_tooltip)
 
+        # a disabled checkbox can't take the focus: its reason must be visible text
+        self.lbl_formats_hint.setVisible(
+            any(
+                not getattr(self, name).isEnabled()
+                for name in (*CHECKBOX_TO_FORMAT, "cbx_rast")
+            )
+        )
+
     def on_browse_get_initial_listing_folder_path(self) -> Path | None:
         """Browse and insert the path of target folder.
 
@@ -245,6 +253,12 @@ class TabFiles(QWidget):
         self.grp_filters.setTitle(self.tr("Formats"))
         self.lbl_target.setText(self.tr("Folder &path:"))
         self.btn_browse.setText(self.tr("&Browse"))
+        self.lbl_formats_hint.setText(
+            self.tr(
+                "Greyed out formats are not available: the installed GDAL build does "
+                "not include their driver."
+            )
+        )
 
 
 # #############################################################################

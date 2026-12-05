@@ -414,11 +414,12 @@ class TabPublish(QWidget):
         self.lbl_geonetwork_authcfg.setText(self.tr("QGIS authentication ID:"))
         self.grp_geonetwork_destination.setTitle(self.tr("Destination"))
         self.lbl_geonetwork_group.setText(self.tr("Group ID:"))
-        self.lne_geonetwork_group.setPlaceholderText(self.tr("number, e.g. 2"))
-        self.lbl_geonetwork_categories.setText(self.tr("Category IDs:"))
-        self.lne_geonetwork_categories.setPlaceholderText(
-            self.tr("optional, comma separated: 2, 5")
+        # placeholders are examples only: they vanish once typing, in a low contrast
+        self.lne_geonetwork_group.setPlaceholderText(self.tr("e.g. 2"))
+        self.lbl_geonetwork_categories.setText(
+            self.tr("Category IDs (optional, comma separated):")
         )
+        self.lne_geonetwork_categories.setPlaceholderText(self.tr("e.g. 2, 5"))
         self.grp_geonetwork_records.setTitle(self.tr("Records"))
         self.lbl_geonetwork_update_mode.setText(self.tr("Already in the catalog:"))
         self.cbb_geonetwork_update_mode.setItemText(
@@ -440,6 +441,9 @@ class TabPublish(QWidget):
             self.tr("Reject the records invalid against the schema")
         )
         self.grp_report.setTitle(self.tr("Publication report"))
+        self.wdg_publish_errors.tbw_content.setAccessibleName(
+            self.tr("Details of the publication report")
+        )
         self.wdg_publish_errors.tbw_content.setHorizontalHeaderLabels(
             [
                 self.tr("File"),

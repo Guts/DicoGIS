@@ -23,8 +23,10 @@ from os import getenv
 # project
 from dicogis.ui.qt_compat.QtCore import QCoreApplication
 from dicogis.ui.qt_compat.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QComboBox,
+    QGroupBox,
     QLabel,
     QLineEdit,
     QSpinBox,
@@ -118,8 +120,13 @@ def get_widget_value(widget: QWidget) -> bool | int | str:
 
 
 def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
-    """Lock a setting imposed by an environment variable and tell it, in its label
-    and not only in a tooltip. To call after each translation of the label.
+    """Lock a setting imposed by an environment variable and tell it in plain text,
+    not only in a tooltip. To call after each translation of the label.
+
+    A text or number field becomes read-only: its value stays readable, in the
+    contrast of the enabled text, and reachable with the keyboard. A checkbox or a
+    combo box, which Qt can't make read-only, is disabled: the hint of its group,
+    enabled text, lists the variables of the group and their values.
 
     Args:
         widget: widget holding the setting
@@ -127,7 +134,13 @@ def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
         env_var: name of the variable imposing it
     """
     value = SECRET_MASK if is_secret(env_var) else getenv(env_var, "")
-    widget.setEnabled(False)
+    if isinstance(widget, QLineEdit):
+        widget.setReadOnly(True)
+    elif isinstance(widget, QAbstractSpinBox):
+        widget.setReadOnly(True)
+        widget.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+    else:
+        widget.setEnabled(False)
     widget.setToolTip(
         QCoreApplication.translate(
             "ImposedSettings", "Set by the environment variable {variable}={value}"
@@ -139,3 +152,37 @@ def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
             "ImposedSettings", "{label} (set by {variable})"
         ).format(label=label.text().rstrip(" :"), variable=env_var)
     )
+    _show_in_group_hint(widget, f"{env_var}={value}")
+
+
+def _show_in_group_hint(widget: QWidget, assignment: str) -> None:
+    """Add a variable to the hint of the group holding a widget: the QLabel named
+    after the group (lbl_<x>_imposed in grp_<x>), hidden until then.
+
+    Args:
+        widget: widget holding an imposed setting
+        assignment: variable and its value, as `NAME=value`
+    """
+    group = widget.parentWidget()
+    while group is not None and not isinstance(group, QGroupBox):
+        group = group.parentWidget()
+    if group is None:
+        logger.warning(f"{widget.objectName()} isn't in a group: no hint to update.")
+        return
+    hint_name = f"lbl_{group.objectName().removeprefix('grp_')}_imposed"
+    hint = group.findChild(QLabel, hint_name)
+    if hint is None:
+        # not the value: it may be a secret
+        logger.warning(f"No {hint_name} label for {widget.objectName()}.")
+        return
+
+    assignments = list(hint.property("dicogis_imposed") or [])
+    if assignment not in assignments:
+        assignments.append(assignment)
+        hint.setProperty("dicogis_imposed", assignments)
+    hint.setText(
+        QCoreApplication.translate(
+            "ImposedSettings", "Set by the environment, not editable here: {variables}"
+        ).format(variables=", ".join(assignments))
+    )
+    hint.setVisible(True)

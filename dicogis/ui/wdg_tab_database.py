@@ -69,6 +69,8 @@ class TabDatabaseServer(QWidget):
         self.refresh_services()
 
         self.btn_edit_services.setEnabled(pg_service_editor_available())
+        # a disabled button can't take the focus: its reason must be visible text
+        self.lbl_edit_services_hint.setVisible(not pg_service_editor_available())
         self.btn_edit_services.clicked.connect(self.edit_services)
 
         self.retranslate_ui()
@@ -121,8 +123,9 @@ class TabDatabaseServer(QWidget):
             self.tr("Create, change or remove the services of {path}").format(
                 path=pgserviceparser.conf_path()
             )
-            if pg_service_editor_available()
-            else self.tr(
+        )
+        self.lbl_edit_services_hint.setText(
+            self.tr(
                 "The services editor can't run outside QGIS next to the QGIS Python "
                 "bindings: edit {path} directly."
             ).format(path=pgserviceparser.conf_path())
