@@ -61,6 +61,9 @@
       </item>
       <item row="1" column="2">
        <widget class="QPushButton" name="btn_browse_input_folder">
+        <property name="dicogis_icon" stdset="0">
+         <string>folder-open</string>
+        </property>
         <property name="text">
          <string>Browse</string>
         </property>
@@ -148,6 +151,9 @@
             </item>
             <item>
              <widget class="QPushButton" name="btn_show_udata_api_key">
+              <property name="dicogis_icon" stdset="0">
+               <string>eye</string>
+              </property>
               <property name="checkable">
                <bool>true</bool>
               </property>
@@ -269,6 +275,9 @@
             </item>
             <item>
              <widget class="QPushButton" name="btn_show_geonetwork_password">
+              <property name="dicogis_icon" stdset="0">
+               <string>eye</string>
+              </property>
               <property name="checkable">
                <bool>true</bool>
               </property>

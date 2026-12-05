@@ -37,6 +37,7 @@ from dicogis.ui.qt_compat.QtWidgets import (
     QStyleFactory,
     QWidget,
 )
+from dicogis.ui.themed_icons import apply_icons
 from dicogis.utils.utils import Utilities
 
 
@@ -115,6 +116,7 @@ class SettingsWidget(QWidget):
             Utilities().resolve_internal_path(internal_path=Path("ui/wdg_settings.ui")),
             self,
         )
+        apply_icons(self)
 
         # setting -> environment variable imposing it
         self._imposed: dict[str, str] = {}

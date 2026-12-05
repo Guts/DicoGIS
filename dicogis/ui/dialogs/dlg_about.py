@@ -35,6 +35,7 @@ from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import PYQT_VERSION_STR, qVersion
 from dicogis.ui.qt_compat.QtGui import QPixmap
 from dicogis.ui.qt_compat.QtWidgets import QApplication, QDialog, QWidget
+from dicogis.ui.themed_icons import apply_icons
 from dicogis.utils.environment import get_gdal_version, get_proj_version
 from dicogis.utils.utils import Utilities
 
@@ -65,6 +66,7 @@ class AboutDialog(QDialog):
             utils.resolve_internal_path(internal_path=Path("ui/dialogs/dlg_about.ui")),
             self,
         )
+        apply_icons(self)
 
         self.lbl_logo.setPixmap(
             QPixmap(

@@ -153,6 +153,16 @@ to a layout in Python: `tests/test_ui_widgets_in_ui_files.py` fails on any Qt
 widget/layout or `dicogis.ui.wdg_*` class instantiated under `dicogis/ui`
 (dialogs opened at runtime and `__main__` blocks aside).
 
+Icons are Lucide SVG files (`dicogis/ui/icons/`, ISC license in `LICENSE.txt`, from
+`lucide-static`), declared in the `.ui` file by the dynamic property `dicogis_icon`
+(`stdset="0"`, the SVG name without extension) of a widget, tab page or action, and
+applied by `apply_icons(self)` right after `loadUi()`
+(`dicogis/ui/themed_icons.py`). They're drawn in the text color of the palette,
+read at paint time, so they follow a light or dark theme; an icon that changes with
+a state (primary button, Show/Hide) is set with `themed_icon()`. An icon never
+replaces a text. To add one, copy the SVG of the same `lucide-static` version
+(`tests/ui/test_themed_icons.py` checks the names).
+
 File naming follows a prefix convention:
 
 - `dlg_` — `QDialog` subclasses (`dicogis/ui/dialogs/dlg_settings.py`,

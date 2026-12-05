@@ -22,6 +22,7 @@ from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import pyqtSignal
 from dicogis.ui.qt_compat.QtWidgets import QFileDialog, QWidget
+from dicogis.ui.themed_icons import apply_icons
 from dicogis.utils.check_path import check_path
 from dicogis.utils.environment import (
     get_available_gdal_drivers,
@@ -88,6 +89,7 @@ class TabFiles(FormErrorsMixin, QWidget):
             ),
             self,
         )
+        apply_icons(self)
 
         # browse default path
         self.listing_initial_folder_path = listing_initial_folder

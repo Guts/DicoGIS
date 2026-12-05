@@ -48,6 +48,9 @@
       </item>
       <item row="0" column="2">
        <widget class="QPushButton" name="btn_browse">
+        <property name="dicogis_icon" stdset="0">
+         <string>folder-open</string>
+        </property>
         <property name="text">
          <string>Browse</string>
         </property>

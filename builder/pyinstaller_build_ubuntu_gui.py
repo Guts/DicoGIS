@@ -42,6 +42,7 @@ PyInstaller.__main__.run(
             (package_folder / "ui/dialogs/*.ui").resolve()
         ),
         "--add-data={}:ui/i18n/".format((package_folder / "ui/i18n/*.qm").resolve()),
+        "--add-data={}:ui/icons/".format((package_folder / "ui/icons/").resolve()),
         "--add-data=options_TPL.ini:.",
         "--add-data=LICENSE:.",
         "--add-data=README.md:.",

@@ -89,6 +89,9 @@
     <layout class="QHBoxLayout" name="buttons_layout">
      <item>
       <widget class="QPushButton" name="btn_copy_versions">
+       <property name="dicogis_icon" stdset="0">
+        <string>copy</string>
+       </property>
        <property name="text">
         <string>Copy for a bug report</string>
        </property>

@@ -27,6 +27,7 @@ from dicogis.ui.dialogs.dlg_pg_services import (
 from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtWidgets import QWidget
+from dicogis.ui.themed_icons import apply_icons
 from dicogis.utils.utils import Utilities
 
 
@@ -65,6 +66,7 @@ class TabDatabaseServer(FormErrorsMixin, QWidget):
             ),
             self,
         )
+        apply_icons(self)
 
         self.pg_services_names: list[str] = []
         self.refresh_services()
