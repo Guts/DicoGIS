@@ -53,6 +53,16 @@
         </property>
        </widget>
       </item>
+      <item row="2" column="0" colspan="3">
+       <widget class="QLabel" name="lbl_source_imposed">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -133,6 +143,16 @@
           </item>
           <item row="3" column="1">
            <widget class="QLineEdit" name="lne_udata_organization_id"/>
+          </item>
+          <item row="4" column="0" colspan="2">
+           <widget class="QLabel" name="lbl_udata_imposed">
+            <property name="visible">
+             <bool>false</bool>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -232,6 +252,16 @@
           <item row="4" column="1">
            <widget class="QLineEdit" name="lne_geonetwork_authcfg"/>
           </item>
+          <item row="5" column="0" colspan="2">
+           <widget class="QLabel" name="lbl_geonetwork_connection_imposed">
+            <property name="visible">
+             <bool>false</bool>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>
@@ -270,6 +300,16 @@
           <item row="1" column="1">
            <widget class="QLineEdit" name="lne_geonetwork_categories"/>
           </item>
+          <item row="2" column="0" colspan="2">
+           <widget class="QLabel" name="lbl_geonetwork_destination_imposed">
+            <property name="visible">
+             <bool>false</bool>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>
@@ -306,6 +346,16 @@
            <widget class="QCheckBox" name="cbx_geonetwork_reject_if_invalid">
             <property name="text">
              <string>Reject the records invalid against the schema</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="0" colspan="2">
+           <widget class="QLabel" name="lbl_geonetwork_records_imposed">
+            <property name="visible">
+             <bool>false</bool>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
             </property>
            </widget>
           </item>

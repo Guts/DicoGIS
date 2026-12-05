@@ -80,7 +80,9 @@ def test_editor_button_disabled_when_unavailable(qtbot, pg_service_file, monkeyp
     qtbot.addWidget(tab)
 
     assert tab.btn_edit_services.isEnabled() is False
-    assert str(pg_service_file) in tab.btn_edit_services.toolTip()
+    # a disabled button can't take the focus: its reason is visible text
+    assert tab.lbl_edit_services_hint.isHidden() is False
+    assert str(pg_service_file) in tab.lbl_edit_services_hint.text()
 
 
 def test_editor_dialog_edits_the_services_file(qtbot, pg_service_file):

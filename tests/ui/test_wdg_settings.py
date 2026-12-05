@@ -98,7 +98,12 @@ def test_environment_variable_imposes_its_setting(qtbot, monkeypatch):
     assert widget.cbx_quick_fail.isEnabled() is False
     assert "DICOGIS_QUICK_FAIL" in widget.cbx_quick_fail.text()
     assert widget.lne_iso_contact_email.text() == "sig@example.org"
-    assert widget.lne_iso_contact_email.isEnabled() is False
+    # read-only rather than disabled: readable in the contrast of enabled text
+    assert widget.lne_iso_contact_email.isReadOnly() is True
+    assert widget.lne_iso_contact_email.isEnabled() is True
+    # a disabled checkbox is told about in its group, in enabled text
+    assert widget.lbl_analysis_imposed.isHidden() is False
+    assert "DICOGIS_QUICK_FAIL=true" in widget.lbl_analysis_imposed.text()
     assert "DICOGIS_ISO_CONTACT_EMAIL" in widget.lbl_iso_contact_email.text()
     assert widget.imposed_settings() == {"quick_fail", "iso_contact_email"}
 

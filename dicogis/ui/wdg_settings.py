@@ -335,10 +335,10 @@ class SettingsWidget(QWidget):
         self.grp_analysis.setTitle(self.tr("Analysis"))
         self.cbx_quick_fail.setText(self.tr("Stop at the first error"))
         self.cbx_parallel_scan.setText(self.tr("Parallelize folder scan"))
-        self.cbx_parallel_scan.setToolTip(
+        self.lbl_parallel_scan_hint.setText(
             self.tr(
                 "Recommended only for network-mounted / high-latency storage; can be "
-                "slower on local/fast storage"
+                "slower on local/fast storage."
             )
         )
         self.lbl_max_workers.setText(self.tr("Parallel workers:"))
@@ -374,6 +374,9 @@ class SettingsWidget(QWidget):
                 "DICOGIS_QT_API, DICOGIS_HTTP_BACKEND and DICOGIS_UUID_NAMESPACE only "
                 "exist as variables."
             )
+        )
+        self.wdg_env_vars.tbw_content.setAccessibleName(
+            self.tr("Environment variables of DicoGIS")
         )
         self.wdg_env_vars.tbw_content.setHorizontalHeaderLabels(
             [self.tr("Variable"), self.tr("Value")]

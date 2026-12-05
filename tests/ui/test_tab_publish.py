@@ -209,12 +209,18 @@ def test_tab_publish_environment_imposes_its_settings(qtbot, monkeypatch):
         "geonetwork_password",
         "geonetwork_publish_to_all",
     }
-    assert widget.lne_geonetwork_url_base.isEnabled() is False
+    assert widget.lne_geonetwork_url_base.isReadOnly() is True
+    assert widget.lne_geonetwork_url_base.isEnabled() is True
     assert "DICOGIS_GEONETWORK_URL_BASE" in widget.lbl_geonetwork_url_base.text()
     assert "DICOGIS_GEONETWORK_PUBLISH_TO_ALL" in (
         widget.cbx_geonetwork_publish_to_all.text()
     )
     assert "s3cret" not in widget.lne_geonetwork_password.toolTip()
+    assert widget.lbl_geonetwork_connection_imposed.isHidden() is False
+    assert "DICOGIS_GEONETWORK_PASSWORD=********" in (
+        widget.lbl_geonetwork_connection_imposed.text()
+    )
+    assert "s3cret" not in widget.lbl_geonetwork_connection_imposed.text()
 
     widget.set_publish_options(
         {

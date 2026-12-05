@@ -46,7 +46,15 @@ from dicogis.ui.dialogs.dlg_about import AboutDialog
 from dicogis.ui.dialogs.dlg_settings import SettingsDialog
 from dicogis.ui.imposed_settings import get_env_value, mark_imposed
 from dicogis.ui.qt_compat import uic
-from dicogis.ui.qt_compat.QtCore import QLibraryInfo, QThread, QTranslator, QUrl
+from dicogis.ui.qt_compat.QtCore import (
+    QEvent,
+    QLibraryInfo,
+    QObject,
+    Qt,
+    QThread,
+    QTranslator,
+    QUrl,
+)
 from dicogis.ui.qt_compat.QtGui import (
     QCloseEvent,
     QDesktopServices,
@@ -257,6 +265,10 @@ class DicoGIS(QMainWindow):
         self.cbb_output_format.currentIndexChanged.connect(
             self._on_output_format_changed
         )
+
+        # full status message, elided to fit its label (see _show_status_text)
+        self._status_text = ""
+        self.lbl_status.installEventFilter(self)
 
         # primary button: runs what the current tab is for, cancels while running
         self._cancellable = False
@@ -485,7 +497,8 @@ class DicoGIS(QMainWindow):
         if level == StatusLevel.INFO:
             self.lbl_status_icon.clear()
             self.lbl_status_icon.setVisible(False)
-            self.lbl_status.setText(message)
+            self._status_text = message
+            self._show_status_text()
             return
 
         if level == StatusLevel.ERROR:
@@ -499,7 +512,40 @@ class DicoGIS(QMainWindow):
             self.style().standardIcon(icon).pixmap(icon_size, icon_size)
         )
         self.lbl_status_icon.setVisible(True)
-        self.lbl_status.setText(text)
+        self._status_text = text
+        self._show_status_text()
+
+    def _show_status_text(self) -> None:
+        """Show the status message, each line elided in its middle to fit the label:
+        a long path mustn't widen the window nor be cut at its end. The whole
+        message stays in the tooltip and in the accessible name."""
+        lines = self._status_text.splitlines()
+        if self.lbl_status.isVisible():
+            metrics = self.lbl_status.fontMetrics()
+            width = self.lbl_status.contentsRect().width()
+            lines = [
+                metrics.elidedText(line, Qt.TextElideMode.ElideMiddle, width)
+                for line in lines
+            ]
+        shown = "\n".join(lines)
+        self.lbl_status.setText(shown)
+        elided = shown != self._status_text
+        self.lbl_status.setToolTip(self._status_text if elided else "")
+        self.lbl_status.setAccessibleName(self._status_text if elided else "")
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        """Elide the status message again when its label is resized.
+
+        Args:
+            watched: object the event is for
+            event: event
+
+        Returns:
+            False: the event goes on
+        """
+        if watched is self.lbl_status and event.type() == QEvent.Type.Resize:
+            self._show_status_text()
+        return super().eventFilter(watched, event)
 
     # =================================================================================
     # -- Folder listing (Files tab) ---------------------------------------------------
