@@ -36,21 +36,34 @@
       <item row="0" column="1">
        <widget class="QComboBox" name="cbb_ui_style"/>
       </item>
-      <item row="1" column="0" colspan="2">
+      <item row="1" column="0">
+       <widget class="QLabel" name="lbl_ui_color_scheme">
+        <property name="text">
+         <string>Appearance:</string>
+        </property>
+        <property name="buddy">
+         <cstring>cbb_ui_color_scheme</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QComboBox" name="cbb_ui_color_scheme"/>
+      </item>
+      <item row="2" column="0" colspan="2">
        <widget class="QCheckBox" name="cbx_end_process_notification_sound">
         <property name="text">
          <string>Notification sound at the end of a run</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="0" colspan="2">
+      <item row="3" column="0" colspan="2">
        <widget class="QCheckBox" name="cbx_debug">
         <property name="text">
          <string>Verbose (debug) logging</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="0" colspan="2">
+      <item row="4" column="0" colspan="2">
        <widget class="QLabel" name="lbl_application_imposed">
         <property name="visible">
          <bool>false</bool>

@@ -15,6 +15,7 @@ Usage from the repo root folder:
 from pathlib import Path
 
 # package
+from dicogis.ui.imposed_settings import set_widget_value
 from dicogis.ui.mw_dicogis import DicoGIS
 from dicogis.utils.options import OptionsManager
 
@@ -42,6 +43,7 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     window.wdg_tab_publish.lne_udata_api_version.setText("2")
     window.wdg_tab_publish.lne_udata_organization_id.setText("some-org-id")
     window.wdg_tab_publish.lne_udata_api_key.setText("super-secret-key")
+    set_widget_value(window.wdg_settings.cbb_ui_color_scheme, "dark")
 
     assert window.settings.save_settings(window) is True
     assert ini_path.is_file()
@@ -55,6 +57,7 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     other_window.settings.load_settings(other_window)
 
     assert other_window.get_selected_language() == "FR"
+    assert other_window.wdg_settings.get_ui_options()["color_scheme"] == "dark"
     assert other_window.get_selected_output_format() == "udata"
     assert other_window.wdg_tab_files.get_filters_state()["opt_shp"] is True
     assert other_window.wdg_tab_files.get_filters_state()["opt_tab"] is False

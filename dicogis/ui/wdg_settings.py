@@ -20,6 +20,11 @@ from pathlib import Path
 # project
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.ui.color_scheme import (
+    COLOR_SCHEMES,
+    UI_COLOR_SCHEME_ENV_VAR,
+    apply_color_scheme,
+)
 from dicogis.ui.imposed_settings import (
     SECRET_MASK,
     get_env_value,
@@ -28,7 +33,7 @@ from dicogis.ui.imposed_settings import (
     mark_imposed,
     set_widget_value,
 )
-from dicogis.ui.qt_compat import uic
+from dicogis.ui.qt_compat import QT_API, uic
 from dicogis.ui.qt_compat.QtCore import QUrl
 from dicogis.ui.qt_compat.QtGui import QDesktopServices
 from dicogis.ui.qt_compat.QtWidgets import (
@@ -136,7 +141,8 @@ class SettingsWidget(QWidget):
         self.retranslate_ui()
 
     def _init_interface_options(self) -> None:
-        """Populate and wire the interface style combobox."""
+        """Populate and wire the interface style and appearance combo boxes. Inside
+        QGIS, they're hidden: QGIS sets the style and the theme of the application."""
         self.cbb_ui_style.addItems(QStyleFactory.keys())
         current_style = getenv(UI_STYLE_ENV_VAR) or self.style().objectName()
         style_idx = self.cbb_ui_style.findText(current_style)
@@ -154,6 +160,19 @@ class SettingsWidget(QWidget):
         if get_env_value(UI_STYLE_ENV_VAR) is not None:
             self._imposed["style"] = UI_STYLE_ENV_VAR
         self.cbb_ui_style.currentTextChanged.connect(self.apply_ui_style)
+
+        for scheme in COLOR_SCHEMES:
+            self.cbb_ui_color_scheme.addItem(scheme, scheme)  # text: retranslate_ui()
+        if (env_value := get_env_value(UI_COLOR_SCHEME_ENV_VAR)) is not None:
+            self._imposed["color_scheme"] = UI_COLOR_SCHEME_ENV_VAR
+            set_widget_value(self.cbb_ui_color_scheme, env_value)
+        self.cbb_ui_color_scheme.currentIndexChanged.connect(
+            lambda: apply_color_scheme(self.cbb_ui_color_scheme.currentData())
+        )
+
+        if QT_API == "qgis":
+            for widget in (self.cbb_ui_style, self.cbb_ui_color_scheme):
+                self.application_layout.setRowVisible(widget, False)
 
     def _init_settings(self) -> None:
         """Set every setting to its default value, or to the value of its
@@ -197,6 +216,11 @@ class SettingsWidget(QWidget):
         for key, env_var in self._imposed.items():
             if key == "style":
                 mark_imposed(self.cbb_ui_style, self.lbl_ui_style, env_var)
+                continue
+            if key == "color_scheme":
+                mark_imposed(
+                    self.cbb_ui_color_scheme, self.lbl_ui_color_scheme, env_var
+                )
                 continue
             widget = getattr(self, SETTINGS[key][0])
             # field labels are named after their field (lbl_<x> for lne_<x>...)
@@ -283,10 +307,17 @@ class SettingsWidget(QWidget):
 
     def get_ui_options(self) -> dict:
         """Return interface options as a dict."""
-        return {"style": self.cbb_ui_style.currentText()}
+        return {
+            "style": self.cbb_ui_style.currentText(),
+            "color_scheme": self.cbb_ui_color_scheme.currentData(),
+        }
 
     def set_ui_options(self, values: dict) -> None:
         """Apply interface options from a dict, unless imposed by the environment."""
+        if "color_scheme" not in self._imposed and (
+            scheme := values.get("color_scheme")
+        ):
+            set_widget_value(self.cbb_ui_color_scheme, scheme)
         if "style" in self._imposed:
             return
         if style := values.get("style"):
@@ -329,6 +360,11 @@ class SettingsWidget(QWidget):
         """Update widgets texts for the currently active language."""
         self.grp_application.setTitle(self.tr("Application"))
         self.lbl_ui_style.setText(self.tr("Interface &style:"))
+        self.lbl_ui_color_scheme.setText(self.tr("&Appearance:"))
+        for index, label in enumerate(
+            (self.tr("System"), self.tr("Light"), self.tr("Dark"))
+        ):
+            self.cbb_ui_color_scheme.setItemText(index, label)
         self.cbx_end_process_notification_sound.setText(
             self.tr("Notification sound at the end of a run")
         )

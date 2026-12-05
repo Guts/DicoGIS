@@ -42,6 +42,7 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | Variable name      | Description                                                               | Default value |
 | :----------------- | :------------------------------------------------------------------------ | :-----------: |
 | `DICOGIS_UI_STYLE` | UI style, imposed like the other settings. Can be any Qt style available on the running platform (e.g. `Fusion`, `Windows`) | unset (uses the Qt platform default) |
+| `DICOGIS_UI_COLOR_SCHEME` | Light or dark appearance of the GUI, imposed like the other settings: `system`, `light` or `dark`. Ignored inside QGIS, which sets its own theme, and by a platform not supporting it | `system` |
 | `DICOGIS_QT_API` | Qt binding used by the GUI: `auto` uses `qgis.PyQt` when running inside QGIS and PyQt6 otherwise, `qgis` or `pyqt6` force one. Only useful for development and troubleshooting. | `auto` |
 
 ### CLI only: `inventory` subcommand
