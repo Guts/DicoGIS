@@ -19,6 +19,7 @@ from pathlib import Path
 # project
 from dicogis.constants import GeonetworkUpdateModes, PublishTargets
 from dicogis.publishing.report import PublishReport
+from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.imposed_settings import (
     get_env_value,
     mark_imposed,
@@ -106,7 +107,7 @@ PUBLISH_SETTINGS: dict[str, tuple[str, str, str]] = {
 # ##################################
 
 
-class TabPublish(QWidget):
+class TabPublish(FormErrorsMixin, QWidget):
     """Tab form to publish DicoGIS metadata files to a catalog.
 
     Args:
@@ -160,6 +161,7 @@ class TabPublish(QWidget):
 
         self._init_geonetwork_fields()
         self.retranslate_ui()
+        self.clear_form_error_on_edit()
 
     def _init_geonetwork_fields(self) -> None:
         """Show the GeoNetwork fields that make sense where DicoGIS runs."""
@@ -199,6 +201,7 @@ class TabPublish(QWidget):
             return None
 
         self.lne_input_folder.setText(foldername)
+        self.clear_form_error()
         return Path(foldername)
 
     def clear_report(self) -> None:

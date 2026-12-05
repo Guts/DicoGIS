@@ -12,7 +12,7 @@ The window holds a tab per task, then the output, the progression and the button
 | `Database` | `Analyze` the database of the service, see [Inventory of PostGIS databases](./inventory_postgis.md) |
 | `Publish`  | `Publish` a folder of metadata to a catalog, see [uData](./publish_udata.md) and [GeoNetwork](./publish_geonetwork.md) |
 
-`Ctrl+Return` runs it too. While running, the button turns into `Cancel`. Closing the window during a run asks for a confirmation first; what's already processed stays in the output.
+`Ctrl+Return` runs it too. A missing or wrong field is told at the top of its tab and in the progression, and gets the focus. While running, the button turns into `Cancel`. Closing the window during a run asks for a confirmation first; what's already processed stays in the output.
 
 At the end of an analysis, `Open` opens the output with the default application. The settings can open it each time.
 

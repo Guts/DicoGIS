@@ -24,6 +24,7 @@ from dicogis.ui.dialogs.dlg_pg_services import (
     PgServicesDialog,
     pg_service_editor_available,
 )
+from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtWidgets import QWidget
 from dicogis.utils.utils import Utilities
@@ -41,7 +42,7 @@ logger = logging.getLogger(__name__)
 # ##################################
 
 
-class TabDatabaseServer(QWidget):
+class TabDatabaseServer(FormErrorsMixin, QWidget):
     """Tab form for server database connections.
 
     Args:
@@ -74,6 +75,7 @@ class TabDatabaseServer(QWidget):
         self.btn_edit_services.clicked.connect(self.edit_services)
 
         self.retranslate_ui()
+        self.clear_form_error_on_edit()
 
     def refresh_services(self) -> None:
         """List the services of pg_service.conf, keeping the selected one if it's

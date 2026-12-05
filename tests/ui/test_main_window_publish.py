@@ -26,6 +26,7 @@ from dicogis.export.catalog_record import CatalogRecordSettings
 from dicogis.export.to_iso19139 import MetadatasetSerializerIso19139
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
+from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.mw_dicogis import TAB_PUBLISH, DicoGIS
 from dicogis.ui.qt_compat.QtWidgets import QMessageBox, QPushButton
 from dicogis.utils.http.backend_qgis import QgisHttpClient
@@ -54,12 +55,15 @@ def window(qtbot, monkeypatch, tmp_path) -> DicoGIS:
 
 @pytest.fixture
 def errors(monkeypatch) -> list[str]:
-    """Record what's shown in error message boxes."""
+    """Record the errors told in the forms."""
     messages: list[str] = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.critical",
-        lambda _parent, _title, message: messages.append(message),
-    )
+    show_form_error = FormErrorsMixin.show_form_error
+
+    def _record(form, message: str, field=None) -> None:
+        messages.append(message)
+        show_form_error(form, message, field)
+
+    monkeypatch.setattr(FormErrorsMixin, "show_form_error", _record)
     return messages
 
 

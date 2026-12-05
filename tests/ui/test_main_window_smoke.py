@@ -130,15 +130,9 @@ def test_main_window_check_fields_requires_folder(qtbot, monkeypatch):
     window = DicoGIS()
     qtbot.addWidget(window)
 
-    shown_messages = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.critical",
-        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
-    )
-
     window.wdg_tab_files.set_target_path("")
     assert window.check_fields(tab_data_type=TAB_FILES) is False
-    assert shown_messages
+    assert window.wdg_tab_files.has_form_error()
 
 
 def test_main_window_check_fields_requires_format(qtbot, monkeypatch):
@@ -170,11 +164,6 @@ def test_main_window_check_fields_accepts_any_single_format(
     window = DicoGIS()
     qtbot.addWidget(window)
 
-    shown_messages = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.critical",
-        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
-    )
     window.wdg_tab_files.set_target_path(str(tmp_path))
 
     all_filters_off = {key: "0" for key in window.wdg_tab_files.get_filters_state()}
@@ -187,22 +176,16 @@ def test_main_window_check_fields_accepts_any_single_format(
         assert window.check_fields(tab_data_type=TAB_FILES) is True, (
             f"a selection limited to {filter_name} was rejected"
         )
-        assert not shown_messages
+        assert not window.wdg_tab_files.has_form_error()
 
 
 def test_main_window_check_fields_requires_publish_input_folder(qtbot, monkeypatch):
     window = DicoGIS()
     qtbot.addWidget(window)
 
-    shown_messages = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.critical",
-        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
-    )
-
     window.wdg_tab_publish.set_input_folder("")
     assert window.check_fields(tab_data_type=TAB_PUBLISH) is False
-    assert shown_messages
+    assert window.wdg_tab_publish.has_form_error()
 
 
 def test_main_window_check_fields_requires_publish_api_key(
@@ -673,16 +656,10 @@ def test_main_window_check_fields_requires_an_existing_folder(
 ):
     window = DicoGIS()
     qtbot.addWidget(window)
-    shown_messages = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.critical",
-        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
-    )
-
     window.wdg_tab_files.set_target_path(str(tmp_path / "missing"))
 
     assert window.check_fields(tab_data_type=TAB_FILES) is False
-    assert shown_messages
+    assert "missing" in window.wdg_tab_files.lbl_form_error.text()
 
 
 def test_main_window_processes_only_the_scanned_folder(qtbot, monkeypatch, tmp_path):
@@ -691,11 +668,6 @@ def test_main_window_processes_only_the_scanned_folder(qtbot, monkeypatch, tmp_p
     """
     window = DicoGIS()
     qtbot.addWidget(window)
-    shown_messages = []
-    monkeypatch.setattr(
-        "dicogis.ui.mw_dicogis.QMessageBox.information",
-        staticmethod(lambda *args, **kwargs: shown_messages.append(args)),
-    )
     started_scans = []
     monkeypatch.setattr(window, "_start_folder_scan", started_scans.append)
     monkeypatch.setattr(
@@ -713,7 +685,7 @@ def test_main_window_processes_only_the_scanned_folder(qtbot, monkeypatch, tmp_p
     window.process_files()
 
     assert started_scans == [str(typed_folder)]
-    assert shown_messages
+    assert "being scanned" in window.lbl_status.text()
     assert window.btn_process.isEnabled()
 
 

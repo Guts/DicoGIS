@@ -18,6 +18,7 @@ from pathlib import Path
 
 # project
 from dicogis.constants import FormatsRaster
+from dicogis.ui.form_errors import FormErrorsMixin
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import pyqtSignal
 from dicogis.ui.qt_compat.QtWidgets import QFileDialog, QWidget
@@ -59,7 +60,7 @@ RASTER_FORMATS: tuple[str, ...] = tuple(fmt.name for fmt in FormatsRaster)
 # ##################################
 
 
-class TabFiles(QWidget):
+class TabFiles(FormErrorsMixin, QWidget):
     """Tab for listing and picking geodata files formats.
 
     Args:
@@ -110,6 +111,7 @@ class TabFiles(QWidget):
 
         self.retranslate_ui()
         self.disable_unsupported_format_filters()
+        self.clear_form_error_on_edit()
 
     def disable_unsupported_format_filters(self) -> None:
         """Grey out (and uncheck) filters for formats the installed GDAL
@@ -200,6 +202,7 @@ class TabFiles(QWidget):
             foldername: selected folder path.
         """
         self._last_selected_folder = foldername
+        self.clear_form_error()
         self.folder_selected.emit(foldername)
 
     # -- Accessors used by OptionsManager -------------------------------------------

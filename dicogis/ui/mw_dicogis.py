@@ -735,7 +735,10 @@ class DicoGIS(QMainWindow):
         """
         logger.error(f"Folder scan failed: {message}")
         self._reset_progress_after_interruption()
-        QMessageBox.critical(self, "DicoGIS", message)
+        self._show_form_error(
+            self.wdg_tab_files, message, self.wdg_tab_files.lne_target
+        )
+        self.wdg_tab_files.focus_form_error()
 
     def _on_folder_scan_finished(self, result: tuple) -> None:
         """React to a successful folder scan: store the resulting file lists.
@@ -814,6 +817,9 @@ class DicoGIS(QMainWindow):
         if self.typo not in (TAB_FILES, TAB_DATABASE, TAB_PUBLISH):
             logger.debug("Active tab does not allow execution.")
             return
+
+        # a new attempt: the error told in the form may be fixed
+        self._tab_forms()[self.typo].clear_form_error()
 
         # saving settings
         self.settings.save_settings(self)
@@ -921,9 +927,21 @@ class DicoGIS(QMainWindow):
         """React to a check_fields()/test_connection() failure."""
         self._enable_processing_controls()
         self.tab_main.setCurrentIndex(self.typo)
-        if self.typo == TAB_DATABASE:
-            # the service is what to change, whether missing or failing to connect
-            self.wdg_tab_database.cbb_pg_services.setFocus()
+        # the tabs were disabled while checking: the faulty field can only take the
+        # focus now
+        self._tab_forms()[self.typo].focus_form_error()
+
+    def _tab_forms(self) -> dict[int, QWidget]:
+        """Forms of the tabs, whatever wraps them (the Publish tab scrolls).
+
+        Returns:
+            tab index -> form (FormErrorsMixin)
+        """
+        return {
+            TAB_FILES: self.wdg_tab_files,
+            TAB_DATABASE: self.wdg_tab_database,
+            TAB_PUBLISH: self.wdg_tab_publish,
+        }
 
     def _on_processing_error(self, message: str) -> None:
         """React to a processing worker failure.
@@ -944,15 +962,15 @@ class DicoGIS(QMainWindow):
         if target_folder != self._scanned_folder:
             if self._scan_thread is None:
                 self._start_folder_scan(str(target_folder))
-            QMessageBox.information(
-                self,
-                "DicoGIS",
+            self._enable_processing_controls()
+            # the scan runs: the primary button cancels it, a message box would
+            # only stand in the way
+            self.set_status_message(
                 self.tr(
                     "The folder {folder} is being scanned. Launch the processing "
                     "again once the scan has finished."
-                ).format(folder=target_folder),
+                ).format(folder=target_folder)
             )
-            self._enable_processing_controls()
             return
 
         # check if there are some layers into the folder structure
@@ -962,14 +980,15 @@ class DicoGIS(QMainWindow):
             + len(self.li_file_databases)
             + len(self.li_cdao)
         ):
-            QMessageBox.critical(
-                self,
-                "DicoGIS",
+            self._enable_processing_controls()
+            self._show_form_error(
+                self.wdg_tab_files,
                 self.tr("No dataset of the selected formats found in {folder}.").format(
                     folder=self.wdg_tab_files.get_target_path()
                 ),
+                self.wdg_tab_files.lne_target,
             )
-            self._enable_processing_controls()
+            self.wdg_tab_files.focus_form_error()
             return
 
         # set output path (default name when left empty) and output serializer
@@ -1412,34 +1431,64 @@ class DicoGIS(QMainWindow):
         )
         self._enable_processing_controls()
 
-    def _missing_publish_field(self) -> str | None:
+    def _missing_publish_field(self) -> tuple[str, QWidget] | None:
         """Look for what prevents from publishing to the selected catalog.
 
         Returns:
-            message telling what's wrong, None if the form is complete
+            message telling what's wrong and the field to fill, None if the form is
+            complete
         """
         tab = self.wdg_tab_publish
         if not tab.get_input_folder():
-            return self.tr("No folder selected.")
+            return self.tr("No folder selected."), tab.lne_input_folder
 
         if tab.get_publish_target() == PublishTargets.udata:
             if not tab.get_udata_api_key():
-                return self.tr("A uData API key is required to publish.")
+                return (
+                    self.tr("A uData API key is required to publish."),
+                    tab.lne_udata_api_key,
+                )
             return None
 
         if not tab.get_geonetwork_url_base():
-            return self.tr("A GeoNetwork URL is required to publish.")
+            return (
+                self.tr("A GeoNetwork URL is required to publish."),
+                tab.lne_geonetwork_url_base,
+            )
         if not tab.get_geonetwork_group().isdigit():
-            return self.tr(
-                "GeoNetwork requires the numeric identifier of a group to publish."
+            return (
+                self.tr(
+                    "GeoNetwork requires the numeric identifier of a group to publish."
+                ),
+                tab.lne_geonetwork_group,
             )
         if not tab.get_geonetwork_authcfg() and not (
             tab.get_geonetwork_username() and tab.get_geonetwork_password()
         ):
-            return self.tr(
-                "A GeoNetwork username and password are required to publish."
+            return (
+                self.tr("A GeoNetwork username and password are required to publish."),
+                tab.lne_geonetwork_username
+                if not tab.get_geonetwork_username()
+                else tab.lne_geonetwork_password,
             )
         return None
+
+    def _show_form_error(
+        self, tab: QWidget, message: str, field: QWidget | None = None
+    ) -> bool:
+        """Tell a mistake the user can fix in the tab holding it, and in the status.
+
+        Args:
+            tab: tab holding the faulty field (FormErrorsMixin)
+            message: what's wrong and how to fix it
+            field: faulty field, focused once the tab is enabled again
+
+        Returns:
+            False, for the checks to return it
+        """
+        tab.show_form_error(message, field)
+        self.set_status_message(message, StatusLevel.ERROR)
+        return False
 
     def check_fields(self, tab_data_type: int) -> bool:
         """Check if required form fields are not empty.
@@ -1451,39 +1500,40 @@ class DicoGIS(QMainWindow):
             True if everything is OK
         """
         if tab_data_type == TAB_FILES:
-            if not len(self.wdg_tab_files.get_target_path()):
-                QMessageBox.critical(self, "DicoGIS", self.tr("No folder selected."))
-                return False
-            if not Path(self.wdg_tab_files.get_target_path()).is_dir():
-                QMessageBox.critical(
-                    self,
-                    "DicoGIS",
-                    self.tr("This folder doesn't exist: {folder}").format(
-                        folder=self.wdg_tab_files.get_target_path()
-                    ),
+            tab = self.wdg_tab_files
+            if not len(tab.get_target_path()):
+                return self._show_form_error(
+                    tab, self.tr("No folder selected."), tab.lne_target
                 )
-                return False
+            if not Path(tab.get_target_path()).is_dir():
+                return self._show_form_error(
+                    tab,
+                    self.tr("This folder doesn't exist: {folder}").format(
+                        folder=tab.get_target_path()
+                    ),
+                    tab.lne_target,
+                )
 
             # check if at least a format has been choosen. Every value of
             # get_filters_state() is a format filter, so testing them all
             # keeps this in sync when a format is added - enumerating them
             # by hand had already let "opt_gxt" be forgotten.
-            if not any(self.wdg_tab_files.get_filters_state().values()):
-                QMessageBox.critical(self, "DicoGIS", self.tr("No format selected."))
-                return False
+            if not any(tab.get_filters_state().values()):
+                return self._show_form_error(
+                    tab, self.tr("No format selected."), tab.cbx_shp
+                )
 
         elif tab_data_type == TAB_DATABASE:
             if not self.wdg_tab_database.get_selected_pg_service():
-                self.set_status_message(
-                    self.tr("A PostgreSQL service is required."), StatusLevel.ERROR
+                return self._show_form_error(
+                    self.wdg_tab_database,
+                    self.tr("A PostgreSQL service is required."),
+                    self.wdg_tab_database.cbb_pg_services,
                 )
-                return False
 
         elif tab_data_type == TAB_PUBLISH:
-            missing_field = self._missing_publish_field()
-            if missing_field:
-                QMessageBox.critical(self, "DicoGIS", missing_field)
-                return False
+            if missing := self._missing_publish_field():
+                return self._show_form_error(self.wdg_tab_publish, *missing)
 
         # no error detected: let's test connection
         logger.info("Required fields are OK.")
@@ -1512,10 +1562,9 @@ class DicoGIS(QMainWindow):
                 StatusLevel.ERROR,
             )
             logger.error(f"PostGIS connection failed: {fail_reason}.")
-            QMessageBox.critical(
-                self,
-                self.tr("Connection failed"),
-                fail_reason,
+            self.wdg_tab_database.show_form_error(
+                self.tr("Connection failed: {reason}").format(reason=fail_reason),
+                self.wdg_tab_database.cbb_pg_services,
             )
             return None
 
