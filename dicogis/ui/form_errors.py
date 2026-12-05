@@ -5,8 +5,8 @@ Name:         form_errors
 Purpose:      Errors of a form told in the form, rather than in a message box.
 
 A mistake the user can fix (a folder missing, a field left empty...) is told where it
-is: in the label lbl_form_error at the top of the tab, prefixed so the color isn't the
-only cue, and in the accessible description of the faulty field, which gets the
+is: in the label lbl_form_error at the top of the tab, in red and prefixed so the color
+isn't the only cue, and in the accessible description of the faulty field, which gets the
 focus. The error goes as soon as the form is edited.
 
 Author:       Julien Moura (@geojulien)
@@ -17,6 +17,7 @@ Author:       Julien Moura (@geojulien)
 # ##################################
 
 # project
+from dicogis.ui.error_color import set_error_color
 from dicogis.ui.qt_compat.QtCore import QCoreApplication
 from dicogis.ui.qt_compat.QtWidgets import (
     QAbstractButton,
@@ -50,6 +51,7 @@ class FormErrorsMixin:
                 message=message
             )
         )
+        set_error_color(self.lbl_form_error, True)
         self.lbl_form_error.setVisible(True)
         self._error_field = field
         if field is not None:
@@ -63,6 +65,7 @@ class FormErrorsMixin:
     def clear_form_error(self) -> None:
         """Remove the error told in the form."""
         self.lbl_form_error.clear()
+        set_error_color(self.lbl_form_error, False)
         self.lbl_form_error.setVisible(False)
         if self._error_field is not None:
             self._error_field.setAccessibleDescription("")

@@ -176,7 +176,9 @@ rename them, saved settings depend on them.
 A field label `lbl_<x>` is the `buddy` of its field (`lne_<x>`, `cbb_<x>`…), and
 no widget gets a hard-coded color or style sheet: a warning or an error goes
 through `DicoGIS.set_status_message(message, StatusLevel.…)`, which adds an icon
-and a prefix (`tests/test_ui_accessibility.py` checks both).
+and a prefix (`tests/test_ui_accessibility.py` checks both). The only color is the red
+of the errors, set in the palette by `dicogis/ui/error_color.py::set_error_color()`
+(the status, `lbl_form_error`) and picked from the light or dark palette.
 
 ### Processing pipeline
 
