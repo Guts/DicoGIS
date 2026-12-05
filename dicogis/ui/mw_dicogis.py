@@ -74,6 +74,7 @@ from dicogis.ui.qt_compat.QtWidgets import (
     QStyle,
     QWidget,
 )
+from dicogis.ui.themed_icons import apply_icons, themed_icon
 from dicogis.ui.workers import (
     FolderScanWorker,
     PostgisProcessingWorker,
@@ -143,6 +144,7 @@ class DicoGIS(QMainWindow):
             utils_global.resolve_internal_path(internal_path=Path("ui/mw_dicogis.ui")),
             self,
         )
+        apply_icons(self)
 
         # settings: a dialog created once, whose form is read when running
         self.dlg_settings = SettingsDialog(self)
@@ -688,13 +690,12 @@ class DicoGIS(QMainWindow):
         operation, publish or analyze."""
         if self._cancellable:
             self.btn_process.setText(self.tr("Cancel"))
+            self.btn_process.setIcon(themed_icon("x"))
             self.btn_process.setToolTip("")
             return
-        self.btn_process.setText(
-            self.tr("Publish")
-            if self.tab_main.currentIndex() == TAB_PUBLISH
-            else self.tr("Analyze")
-        )
+        publish = self.tab_main.currentIndex() == TAB_PUBLISH
+        self.btn_process.setText(self.tr("Publish") if publish else self.tr("Analyze"))
+        self.btn_process.setIcon(themed_icon("send" if publish else "scan-search"))
         self.btn_process.setToolTip(self.tr("Ctrl+Return"))
 
     def _on_primary_clicked(self) -> None:

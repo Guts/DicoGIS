@@ -215,6 +215,8 @@ dicogis = [
     "ui/*.ui",
     "ui/dialogs/*.ui",
     "ui/i18n/*.qm",
+    "ui/icons/*.svg",
+    "ui/icons/LICENSE.txt",
 ]
 
 [tool.setuptools.packages.find]

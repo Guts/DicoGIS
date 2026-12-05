@@ -30,6 +30,7 @@ from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtCore import QRegularExpression
 from dicogis.ui.qt_compat.QtGui import QRegularExpressionValidator
 from dicogis.ui.qt_compat.QtWidgets import QCheckBox, QFileDialog, QLineEdit, QWidget
+from dicogis.ui.themed_icons import apply_icons, themed_icon
 from dicogis.utils.check_path import check_path
 from dicogis.utils.qgis_runtime import qgis_application_is_running
 from dicogis.utils.utils import Utilities
@@ -131,6 +132,7 @@ class TabPublish(FormErrorsMixin, QWidget):
             ),
             self,
         )
+        apply_icons(self)
 
         self.btn_browse_input_folder.clicked.connect(self.on_browse_input_folder)
 
@@ -228,6 +230,7 @@ class TabPublish(FormErrorsMixin, QWidget):
             QLineEdit.EchoMode.Normal if shown else QLineEdit.EchoMode.Password
         )
         button.setText(self.tr("Hide") if shown else self.tr("Show"))
+        button.setIcon(themed_icon("eye-off" if shown else "eye"))
 
     def on_browse_input_folder(self) -> Path | None:
         """Browse and insert the path of the folder containing metadata files.

@@ -61,6 +61,7 @@ The GUI is designed to run both standalone and as a QGIS plugin (QGIS >= 4.4, so
 | `QgsFileWidget` | `qfil_` |
 | `QgsSpinBox` | `qsbx_` |
 
+- **Icons**: [Lucide](https://lucide.dev) SVG files in `dicogis/ui/icons/` (ISC license), declared in the `.ui` file by the dynamic property `dicogis_icon` (the SVG name, without extension) and applied by `apply_icons(self)` after `loadUi()`. They're drawn in the text color of the palette, light or dark theme. An icon goes with a text, never replaces it. To add one, copy its SVG from the same `lucide-static` version as the others (see the header of the files).
 - **Object names**: give every `QAction` (prefix `act_`) and toolbar an `objectName`, so QGIS can save the interface state and offer them in its interface customization.
 - **Accessibility**: a field label `lbl_<x>` is the `buddy` of its field (`lne_<x>`, `cbb_<x>`, `sbx_<x>`…): screen readers name the field after it, and its mnemonic (`&`) gives the field the focus. A widget without a label gets an accessible name (`setAccessibleName()`). No hard-coded color, nor style sheet: it ignores the palette of the style, a dark one included, and a color must never be the only cue of a state; `set_status_message()` of the main window tells a warning or an error with an icon and a prefix. The only exception is the red of the errors, on top of the icon and the prefix: `set_error_color()` (`dicogis/ui/error_color.py`) sets it in the palette of the label, picked from the light or dark theme. A test checks both.
 

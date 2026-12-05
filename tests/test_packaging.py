@@ -27,7 +27,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 PACKAGE_DIR = PROJECT_ROOT / "dicogis"
 
 # Qt files loaded at runtime: if one is missing from the wheel, the GUI breaks
-RUNTIME_DATA_SUFFIXES = {".ui", ".qm"}
+RUNTIME_DATA_SUFFIXES = {".ui", ".qm", ".svg"}
 
 
 # ############################################################################
@@ -57,7 +57,7 @@ class TestPackaging(unittest.TestCase):
                 self.assertTrue(any(PACKAGE_DIR.glob(pattern)))
 
     def test_ui_and_translation_files_are_packaged(self) -> None:
-        """Every .ui and .qm file must be covered by a package-data pattern, e.g. a
+        """Every .ui, .qm and .svg file must be covered by a package-data pattern, e.g. a
         new dialog in a new subfolder.
         """
         packaged = {
