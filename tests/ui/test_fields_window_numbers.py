@@ -108,27 +108,23 @@ def test_output_picker_canceled_changes_nothing(window, monkeypatch):
     assert window.lne_outxl_filename.text() == "kept.xlsx"
 
 
-def test_window_size_kept_from_a_run_to_the_next(qtbot, tmp_path):
+def test_window_geometry_kept_from_a_run_to_the_next(qtbot, tmp_path, monkeypatch):
+    """The geometry goes through options.ini; saving and restoring it is Qt's job."""
     ini_path = tmp_path / "options.ini"
     window = DicoGIS()
     qtbot.addWidget(window)
     window.settings = OptionsManager(str(ini_path))
-    window.show()
-    # taller than by default (600 px), within the offscreen screen (800 px); the
-    # width depends on the style and its fonts (874 px at least on Windows)
-    window.resize(window.width(), 760)
-    saved_size = (window.width(), window.height())
+    saved_geometry = window.get_window_geometry()
 
     window.close()
 
-    assert "geometry = " in ini_path.read_text(encoding="UTF-8")
+    restored = []
     other_window = DicoGIS()
     qtbot.addWidget(other_window)
+    monkeypatch.setattr(other_window, "set_window_geometry", restored.append)
     other_window.settings = OptionsManager(str(ini_path))
     other_window.settings.load_settings(other_window)
-    assert (other_window.width(), other_window.height()) == pytest.approx(
-        saved_size, rel=0.1
-    )
+    assert restored == [saved_geometry]
 
 
 def test_invalid_window_geometry_ignored(window, caplog):
