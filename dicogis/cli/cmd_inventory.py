@@ -6,6 +6,7 @@
 
 # standard lib
 import logging
+from datetime import datetime
 from locale import getlocale
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -25,7 +26,12 @@ from dicogis.constants import (
 )
 from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.export.output_path import determine_output_path
-from dicogis.listing.geodata_listing import check_usable_pg_services, find_geodata_files
+from dicogis.listing.geodata_listing import (
+    check_usable_pg_services,
+    find_geodata_files,
+    parse_schemas,
+)
+from dicogis.models.inventory_context import InventoryContext
 from dicogis.utils.app_dir import get_app_dir
 from dicogis.utils.environment import (
     GDAL_IS_AVAILABLE,
@@ -326,6 +332,9 @@ def inventory(
         f"{verbose=} -{language=}"
     )
 
+    # duration of the inventory, in the summary of the Excel workbook
+    started_at = datetime.now()
+
     # check minimal parameters
     # note: pg_services defaults to [] not to None
     if input_folder is None and not pg_services:
@@ -352,6 +361,8 @@ def inventory(
     # drop requested formats the installed GDAL build can't actually read
     # (some drivers, e.g. Geoconcept or ECW, are optional/plugin drivers not
     # included in every GDAL packaging)
+    # all of them, those of the installed GDAL: "all" in the summary of the workbook
+    all_formats = formats == default_formats
     requested_formats = [fmt.strip() for fmt in formats.split(",") if fmt.strip()]
     available_gdal_drivers = get_available_gdal_drivers()
     unsupported_formats = [
@@ -397,6 +408,19 @@ def inventory(
         opt_raw_path=opt_raw_path,
         language=language,
         opt_include_original_path=opt_include_original_path,
+        inventory_context=InventoryContext(
+            interface="dicogis-cli",
+            input_folder=input_folder,
+            formats=None if all_formats else formats.split(","),
+            pg_services=list(pg_services or []),
+            pg_excluded_schemas=list(parse_schemas(pg_excluded_schemas)),
+            # an AvailableLocales, or the system locale: (code, encoding)
+            language=getattr(language, "value", language)
+            if not isinstance(language, tuple)
+            else language[0],
+            opt_quick_fail=opt_quick_fail,
+            started_at=started_at,
+        ),
     )
 
     # look for geographic data files

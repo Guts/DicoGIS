@@ -233,6 +233,27 @@ class TabFiles(FormErrorsMixin, QWidget):
             "opt_dxf": self.cbx_dxf.isChecked(),
         }
 
+    def get_checked_formats(self) -> list[str] | None:
+        """Return the labels of the checked format filters, None when all of them
+        are, those the installed GDAL can read: the formats of the inventory, in the
+        summary of the Excel workbook, like the command line."""
+        checkboxes = (
+            self.cbx_shp,
+            self.cbx_tab,
+            self.cbx_kml,
+            self.cbx_gml,
+            self.cbx_geoj,
+            self.cbx_gxt,
+            self.cbx_rast,
+            self.cbx_egdb,
+            self.cbx_gpkg,
+            self.cbx_spadb,
+            self.cbx_dxf,
+        )
+        enabled = [box for box in checkboxes if box.isEnabled()]
+        checked = [box.text().replace("&", "") for box in enabled if box.isChecked()]
+        return None if len(checked) == len(enabled) else checked
+
     def set_filters_state(self, values: dict) -> None:
         """Apply the state of every format filter checkbox from a dict."""
         mapping = {

@@ -4,7 +4,9 @@ What DicoGIS writes for each output format (`--output-format`, or the selector b
 
 ## Excel workbook
 
-`excel`: one `.xlsx` file, with one sheet per kind of dataset analyzed.
+`excel`: one `.xlsx` file, with one sheet per kind of dataset analyzed, after a summary.
+
+The summary, first sheet, tells how the workbook was made (DicoGIS and GDAL versions, date and duration, folder, PostGIS services and ignored schemas, formats, options) and what it holds: the datasets, layers, features, size and warnings of each kind of dataset, linked to its sheet, then the datasets by format, by coordinate reference system and by geometry type, each a table and its bar chart. A layer of a file database counts as a dataset there. Its values are numbers, not formulas: they don't follow a change made in the other sheets.
 
 Each sheet is an Excel table: banded rows, a filter on each column, first row and column frozen. Counts, sizes, coordinates and dates are numbers, formatted but sortable. The extent is in WGS 84, comparable from a dataset to another. A dataset read with an error or a warning (an empty layer...) has its name highlighted and the message in the last column. Printed, a sheet fits the width of an A4 page, in landscape, with its headers on each page.
 

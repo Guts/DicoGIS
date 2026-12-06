@@ -40,6 +40,8 @@ from dicogis.export.output_path import (
 from dicogis.export.to_iso19139 import MetadatasetSerializerIso19139
 from dicogis.georeaders.process_files import ProcessingFiles
 from dicogis.georeaders.read_postgis import ReadPostGIS
+from dicogis.listing.geodata_listing import parse_schemas
+from dicogis.models.inventory_context import InventoryContext
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
 from dicogis.ui.dialogs.dlg_about import AboutDialog
@@ -882,7 +884,9 @@ class DicoGIS(QMainWindow):
         else:
             logger.critical("Unrecognized data type to process. Report it!")
 
-    def _build_serializer(self, output_path: Path) -> None:
+    def _build_serializer(
+        self, output_path: Path, context: InventoryContext | None = None
+    ) -> None:
         """Create the serializer of the selected output format.
 
         Called once the output path is known, not earlier: the JSON serializer
@@ -890,6 +894,8 @@ class DicoGIS(QMainWindow):
 
         Args:
             output_path: output path, adapted to the selected output format.
+            context: context of the inventory, for the summary of the workbook.
+                Defaults to None: no context.
         """
         output_format = self.get_selected_output_format()
         self.serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
@@ -901,6 +907,7 @@ class DicoGIS(QMainWindow):
             opt_prettify_size=self.wdg_settings.cbx_export_size_prettify.isChecked(),
             opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
             catalog_record_settings=self._catalog_record_settings(),
+            inventory_context=context,
         )
         self.set_status_message(
             self.tr("Output: {path}").format(path=self.serializer.output_path)
@@ -1009,7 +1016,16 @@ class DicoGIS(QMainWindow):
 
         # set output path (default name when left empty) and output serializer
         self._fill_default_output_name(input_folder=target_folder)
-        self._build_serializer(target_folder / self.lne_outxl_filename.text())
+        self._build_serializer(
+            target_folder / self.lne_outxl_filename.text(),
+            InventoryContext(
+                interface="dicogis-gui",
+                input_folder=target_folder,
+                formats=self.wdg_tab_files.get_checked_formats(),
+                language=self.get_selected_language(),
+                opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
+            ),
+        )
 
         logger.info(f"Output path: {self.serializer.output_path.resolve()}")
 
@@ -1175,7 +1191,18 @@ class DicoGIS(QMainWindow):
 
         # output path (default name unless the user typed one) and serializer
         self._fill_default_output_name(pg_services=[pg_service_name])
-        self._build_serializer(Path(self.lne_outxl_filename.text()))
+        self._build_serializer(
+            Path(self.lne_outxl_filename.text()),
+            InventoryContext(
+                interface="dicogis-gui",
+                pg_services=[pg_service_name],
+                pg_excluded_schemas=list(
+                    parse_schemas(self.wdg_tab_database.get_excluded_schemas())
+                ),
+                language=self.get_selected_language(),
+                opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
+            ),
+        )
         self.serializer.pre_serializing(has_sgbd=1)
 
         self._progress_reporter = QtProgressReporter(self)

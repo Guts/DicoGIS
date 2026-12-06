@@ -10,6 +10,7 @@ Look for geographic datasets.
 
 # Standard library
 import logging
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, fields
 from functools import partial as partial_func
@@ -106,6 +107,29 @@ class _PartialListing:
 # ##############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def parse_schemas(values: Iterable[str] | str | None) -> tuple[str, ...]:
+    """Read a list of schemas names, as typed: separated by commas, by spaces (an
+    environment variable split by the CLI), or both.
+
+    Args:
+        values: schemas names, or strings holding several of them
+
+    Returns:
+        schemas names, without blanks nor duplicates, in their order
+    """
+    if values is None:
+        return ()
+    if isinstance(values, str):
+        values = [values]
+    names = [
+        name.strip()
+        for value in values
+        for name in value.replace(",", " ").split()
+        if name.strip()
+    ]
+    return tuple(dict.fromkeys(names))
 
 
 def check_usable_pg_services(requested_pg_services: list[str]) -> list[str] | None:

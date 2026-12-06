@@ -28,6 +28,49 @@
     <unit_mb>Mo</unit_mb>
     <unit_gb>Go</unit_gb>
     <workbook_title>Inventaire de données géographiques</workbook_title>
+<!-- Output file: summary sheet -->
+    <sheet_summary>Résumé</sheet_summary>
+    <summary_title>Inventaire DicoGIS</summary_title>
+    <summary_subtitle>Résumé de ce classeur : comment il a été fait, ce qu'il contient</summary_subtitle>
+    <summary_context>Contexte</summary_context>
+    <ctx_generated_by>Généré par</ctx_generated_by>
+    <ctx_generated_on>Généré le</ctx_generated_on>
+    <ctx_duration>Durée</ctx_duration>
+    <ctx_folder>Dossier</ctx_folder>
+    <ctx_pg_services>Services PostGIS</ctx_pg_services>
+    <ctx_excluded_schemas>Schémas ignorés</ctx_excluded_schemas>
+    <ctx_formats>Formats</ctx_formats>
+    <ctx_all>tous</ctx_all>
+    <ctx_language>Langue</ctx_language>
+    <ctx_options>Options</ctx_options>
+    <ctx_size_pretty>tailles en Ko, Mo ou Go</ctx_size_pretty>
+    <ctx_size_bytes>tailles en octets</ctx_size_bytes>
+    <ctx_path_link>chemins en liens</ctx_path_link>
+    <ctx_path_raw>chemins en texte</ctx_path_raw>
+    <ctx_go_on>erreurs relevées, sans arrêt</ctx_go_on>
+    <ctx_quick_fail>arrêt à la première erreur</ctx_quick_fail>
+    <summary_datasets>Jeux de données</summary_datasets>
+    <sum_kind>Type</sum_kind>
+    <sum_sheet>Feuille</sum_sheet>
+    <sum_datasets>Jeux de données</sum_datasets>
+    <sum_layers>Couches</sum_layers>
+    <sum_features>Objets</sum_features>
+    <sum_size>Taille</sum_size>
+    <sum_warnings>Avertissements</sum_warnings>
+    <sum_total>Total</sum_total>
+    <kind_vector>Fichiers vecteur</kind_vector>
+    <kind_raster>Fichiers raster</kind_raster>
+    <kind_filedb>Bases de données fichier</kind_filedb>
+    <kind_cad>Fichiers CAO</kind_cad>
+    <kind_sgbd>Tables PostGIS</kind_sgbd>
+    <by_format>Par format</by_format>
+    <by_crs>Par système de coordonnées</by_crs>
+    <by_geometry>Par type de géométrie</by_geometry>
+    <sum_crs>SCR</sum_crs>
+    <sum_layer_note>une couche de base fichier compte pour un jeu de données</sum_layer_note>
+    <sum_other>Autres</sum_other>
+    <sum_unknown>Inconnu</sum_unknown>
+    <sum_not_read>Non lu</sum_not_read>
     <format>Format</format>
     <li_depends>Dépendances</li_depends>
     <tot_size>Taille totale</tot_size>
