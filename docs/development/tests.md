@@ -36,6 +36,10 @@ It's also possible to launch only PostGIS container:
 docker compose -f "tests/container/docker-compose.dev.yml" up -d --build 'postgis'
 ```
 
+The PostGIS tests (`tests/test_georeader_postgis.py`) load their own data: the shapefiles of gisdata, and [`tests/fixtures/database/scenarios.sql`](../../tests/fixtures/database/scenarios.sql), one relation per case a reader must handle (empty table, no SRID, SRID outside EPSG, 3D, curves, views, a table of the `public` schema, a generated table of 5,000 points...), removed afterwards. To test a new case, add a relation there and its expected result in `EXPECTED_SCENARIOS`. The logic of the reader, table after table, is also tested without a database on in-memory OGR layers (`tests/test_georeader_postgis_layers.py`), on Windows too.
+
+CI uses the same PostGIS image as the composition: change both together.
+
 ## Try it out
 
 ### Inventory

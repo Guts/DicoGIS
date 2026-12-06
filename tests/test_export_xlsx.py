@@ -616,6 +616,32 @@ class TestStoreMdGeodatabasesServer(unittest.TestCase):
         self.assertEqual(sheet["G2"].value, "LineString")
         self.assertEqual(sheet["H2"].value, "RGF93")
 
+    def test_error_keeps_the_schema_and_the_connection(self):
+        """Regression: the message of an error replaced the schema (C) and the
+        connection (B) of the table."""
+        serializer = _make_serializer()
+        serializer.pre_serializing(has_sgbd=True)
+        metadataset = MetaDatabaseTable(
+            name="public.empty_roads",
+            dataset_type="sgbd_postgis",
+            schema_name="public",
+            features_objects_count=0,
+            processing_succeeded=False,
+            processing_error_type="err_nobjet",
+            processing_error_msg="whatever the reader said",
+        )
+
+        serializer.serialize_metadaset(metadataset=metadataset)
+
+        sheet = serializer.sheet_server_geodatabases
+        self.assertEqual(sheet["A2"].style, "Warning Text")
+        self.assertEqual(sheet["C2"].value, "public")
+        self.assertNotIn("HYPERLINK", str(sheet["B2"].value))
+        # the translated message, in the last column (N, "GDAL errors")
+        self.assertEqual(
+            sheet["N2"].value, serializer.localized_strings["err_nobjet"].strip()
+        )
+
 
 class TestPostSerializingAndTunningWorkbook(unittest.TestCase):
     """End-to-end test: build a small workbook and save it to disk."""

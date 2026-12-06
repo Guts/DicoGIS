@@ -470,22 +470,36 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             worksheet (Worksheet): Excel workbook's sheet where to store
             row_index (int): worksheet's row index
         """
-        err_mess = self.localized_strings.get(
-            metadataset.processing_error_type, metadataset.processing_error_msg
+        # an error type can be a key of the translated strings (err_nobjet...)
+        translated_error = self.localized_strings.get(
+            str(metadataset.processing_error_type)
+        )
+        err_mess = (
+            translated_error.strip()
+            if translated_error
+            else metadataset.processing_error_msg
         )
         worksheet[f"A{row_index}"] = metadataset.name
         worksheet[f"A{row_index}"].style = "Warning Text"
-        worksheet[f"B{row_index}"] = self.format_as_hyperlink(
-            target=metadataset.path_as_str,
-            label=self.localized_strings.get("browse"),
-        )
-        worksheet[f"B{row_index}"].style = "Warning Text"
-        worksheet[f"C{row_index}"] = err_mess
-        worksheet[f"C{row_index}"].style = "Warning Text"
+        # on the PostGIS sheet, B and C hold the connection and the schema of the
+        # table, kept: the message goes in the last column
+        if not isinstance(metadataset, MetaDatabaseTable):
+            worksheet[f"B{row_index}"] = self.format_as_hyperlink(
+                target=metadataset.path_as_str,
+                label=self.localized_strings.get("browse"),
+            )
+            worksheet[f"B{row_index}"].style = "Warning Text"
+            worksheet[f"C{row_index}"] = err_mess
+            worksheet[f"C{row_index}"].style = "Warning Text"
         # gdal info: always stored in the sheet's last column (gdal_warn/gdal_err)
         gdal_warn_column = get_column_letter(worksheet.max_column)
         worksheet[f"{gdal_warn_column}{row_index}"] = (
-            f"{metadataset.processing_error_type}: {metadataset.processing_error_msg}"
+            err_mess
+            if translated_error
+            else (
+                f"{metadataset.processing_error_type}: "
+                f"{metadataset.processing_error_msg}"
+            )
         )
         worksheet[f"{gdal_warn_column}{row_index}"].style = "Warning Text"
         logger.debug(

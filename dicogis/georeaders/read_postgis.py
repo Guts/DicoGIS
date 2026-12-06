@@ -96,8 +96,8 @@ class ReadPostGIS(GeoReaderBase):
         """
         # a copy: the options of a connection must not leak into the next ones
         gdal_open_options = list(GDAL_POSTGIS_OPEN_OPTIONS)
-        gdal_version_major, gdal_version_minor, _ = gdal.__version__.split(".")
-        if int(gdal_version_major) >= 3 and int(gdal_version_minor) >= 7:
+        # GDAL >= 3.7, 4.0 included
+        if int(gdal.VersionInfo("VERSION_NUM")) >= 3070000:
             if self.views_included:
                 gdal_open_options.append("SKIP_VIEWS=NO")
                 logger.info("PostgreSQL views enabled.")
@@ -125,6 +125,12 @@ class ReadPostGIS(GeoReaderBase):
             self.db_connection.state_msg = f"KO: {err}"
             logger.error(f"Connection failed. Check settings. Trace: {err}")
             return None
+
+    def close(self) -> None:
+        """Close the connection: GDAL reads within a transaction, whose locks would
+        otherwise hold the tables read (ALTER, DROP...) as long as the reader lives,
+        the GUI staying open."""
+        self.conn = None
 
     def get_postgis_version(self) -> str | None:
         """Returns the version of PostGIS extension.
@@ -188,17 +194,40 @@ class ReadPostGIS(GeoReaderBase):
             self._relations_comments = {}
         return self._relations_comments
 
+    def _flag_failure(
+        self, metadataset: MetaDatabaseTable, err_type: str, err_msg: str
+    ) -> None:
+        """Flag the table as not processed, or processed with a warning.
+
+        Args:
+            metadataset: metadataset of the table
+            err_type: type of the error, a key of the translated strings when there
+                is one (err_nobjet...)
+            err_msg: message of the error
+        """
+        self.counter_alerts += 1
+        metadataset.processing_succeeded = False
+        metadataset.processing_error_type = err_type
+        metadataset.processing_error_msg = err_msg
+
     def infos_dataset(
         self,
         layer: ogr.Layer,
         metadataset: MetaDatabaseTable | None = None,
     ) -> MetaDatabaseTable | None:
-        """Extract metadata from PostGIS layer and store it into the dictionary.
+        """Extract metadata from a PostGIS table or view.
+
+        Each table is judged on its own: a reader goes through every table of a
+        database, the alerts and the GDAL messages of a table mustn't be blamed on the
+        next ones. An empty table keeps its structure (fields, geometry type, SRS),
+        with a warning.
 
         Args:
-            layer (ogr.Layer): input PostGIS layer
-            dico_dataset (Optional[dict], optional): dictionary to fill with extracted \
-                data. Defaults to None.
+            layer: input PostGIS layer
+            metadataset: metadataset to fill. Defaults to a new one.
+
+        Returns:
+            metadataset of the table
         """
         if metadataset is None:
             metadataset = MetaDatabaseTable(
@@ -207,13 +236,14 @@ class ReadPostGIS(GeoReaderBase):
                 database_connection=self.db_connection,
                 dataset_type="sgbd_postgis",
             )
+        self.gdal_err.reset()
 
         # check layer type
         if not isinstance(layer, ogr.Layer):
-            self.counter_alerts = self.counter_alerts + 1
-            self.erratum(
-                target_container=metadataset,
-                src_dataset_layer=layer,
+            metadataset.name = str(layer)
+            self._flag_failure(
+                metadataset,
+                err_type="err_postgis_layer",
                 err_msg="Not a OGR layer (no PostGIS table/view)",
             )
             logger.error(
@@ -227,74 +257,34 @@ class ReadPostGIS(GeoReaderBase):
         if not self.db_connection.sgbd_version:
             self.db_connection.sgbd_version = self.get_postgis_version()
 
-        # layer name
+        # layer name: schema.table, but for the tables of the public schema
         metadataset.name = layer.GetName()
         logger.info(f"Analyzing layer: {metadataset.name}")
+        metadataset.schema_name, _, relation = metadataset.name.rpartition(".")
+        if not metadataset.schema_name:
+            metadataset.schema_name = "public"
 
         # raising forbidden access
         try:
-            obj = layer.GetFeatureCount()  # get the first object
-        except RuntimeError as err:
-            if "permission denied" in str(err):
-                mess = str(err).split("\n")[0]
-                self.counter_alerts = self.counter_alerts + 1
-                self.erratum(
-                    target_container=metadataset, src_dataset_layer=layer, err_msg=mess
-                )
-                logger.error(f"GDAL: permission denied {layer.GetName()} - {mess}")
-                return metadataset
-            else:
-                raise err
-
+            metadataset.features_objects_count = layer.GetFeatureCount()
         except Exception as err:
-            self.counter_alerts = self.counter_alerts + 1
-            self.erratum(
-                target_container=metadataset, src_dataset_layer=layer, err_msg=err
+            mess = str(err).split("\n")[0]
+            self._flag_failure(
+                metadataset, err_type=str(self.gdal_err.err_type), err_msg=mess
             )
             logger.error(f"Unable to count objects for {layer.GetName()}. Trace: {err}")
-
             return metadataset
-
-        # schema name
-        if "." in metadataset.name:
-            metadataset.schema_name = metadataset.name.split(".")[0]
 
         # relation comment (COMMENT ON TABLE/VIEW), if any
-        relation_name = (
-            metadataset.name
-            if "." in metadataset.name
-            else f"{metadataset.schema_name}.{metadataset.name}"
+        metadataset.description = self.get_relations_comments().get(
+            f"{metadataset.schema_name}.{relation}"
         )
-        metadataset.description = self.get_relations_comments().get(relation_name)
 
-        # basic information
-        # features
-        metadataset.features_objects_count = layer.GetFeatureCount()
-        if metadataset.features_objects_count == 0:
-            """if layer doesn't have any object, return an error"""
-            self.counter_alerts += 1
-            self.erratum(
-                target_container=metadataset,
-                src_dataset_layer=layer,
-                err_msg="err_nobjet",
-            )
-            return metadataset
-
-        # fields
-        layer_def = layer.GetLayerDefn()
+        # structure: known even for an empty table
         metadataset.feature_attributes = self.get_fields_details(
-            ogr_layer_definition=layer_def
+            ogr_layer_definition=layer.GetLayerDefn()
         )
-
-        # geometry type
-        layer_geom_type = self.get_geometry_type(layer)
-        if layer_geom_type is None:
-            metadataset.processing_error_msg += f"{self.gdal_err.err_msg} -- "
-            metadataset.processing_error_type += f"{self.gdal_err.err_type} -- "
-            metadataset.processing_succeeded = False
-        metadataset.geometry_type = layer_geom_type
-
-        # SRS
+        metadataset.geometry_type = self.get_geometry_type(layer)
         (
             metadataset.crs_name,
             metadataset.crs_registry,
@@ -302,17 +292,33 @@ class ReadPostGIS(GeoReaderBase):
             metadataset.crs_type,
         ) = self.get_srs_details(dataset_or_layer=layer)
 
+        if metadataset.features_objects_count == 0:
+            # no extent to compute: GDAL gives (0, 0, 0, 0)
+            self._flag_failure(
+                metadataset,
+                err_type="err_nobjet",
+                err_msg=self.localized_strings.get("err_nobjet", "No object.").strip(),
+            )
+            return metadataset
+
         # spatial extent
         metadataset.bbox = self.get_extent_as_tuple(dataset_or_layer=layer)
         metadataset.bbox_wgs84 = self.get_extent_wgs84(dataset_or_layer=layer)
 
-        # warnings messages
-        if self.counter_alerts:
-            metadataset.processing_succeeded = False
-            metadataset.processing_error_msg = self.gdal_err.err_msg
-            metadataset.processing_error_type = self.gdal_err.err_type
-
-        # clean exit
-        del obj
+        if metadataset.geometry_type is None:
+            self._flag_failure(
+                metadataset,
+                err_type=str(self.gdal_err.err_type),
+                err_msg=self.gdal_err.err_msg or "Unknown geometry type.",
+            )
+        elif self.gdal_err.err_level >= gdal.CE_Failure:
+            # an error GDAL raised while reading this table, not a previous one
+            self._flag_failure(
+                metadataset,
+                err_type=str(self.gdal_err.err_type),
+                err_msg=self.gdal_err.err_msg,
+            )
+        else:
+            metadataset.processing_succeeded = True
 
         return metadataset

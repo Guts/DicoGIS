@@ -13,9 +13,15 @@ Usage from the repo root folder:
 
 # package
 from typing import NoReturn
+from unittest.mock import MagicMock
 
 from dicogis.publishing.report import PublishReport
-from dicogis.ui.workers import FolderScanWorker, PublishWorker, QtProgressReporter
+from dicogis.ui.workers import (
+    FolderScanWorker,
+    PostgisProcessingWorker,
+    PublishWorker,
+    QtProgressReporter,
+)
 from dicogis.utils.progress import OperationCanceled, ProgressReporter
 
 
@@ -202,3 +208,28 @@ def test_publish_worker_run_emits_error_on_failure(qtbot):
         worker.run()
 
     assert "boom" in blocker.args[0]
+
+
+def test_postgis_worker_closes_the_connection(qtbot):
+    """GDAL reads within a transaction: an open connection would lock the tables
+    read as long as the GUI lives."""
+    reader = MagicMock()
+    reader.conn.GetLayerCount.return_value = 1
+    worker = PostgisProcessingWorker(sgbd_reader=reader, serializer=MagicMock())
+
+    with qtbot.waitSignal(worker.finished, timeout=1000):
+        worker.run()
+
+    reader.close.assert_called_once()
+
+
+def test_postgis_worker_closes_the_connection_on_failure(qtbot):
+    reader = MagicMock()
+    reader.conn.GetLayerCount.return_value = 1
+    reader.infos_dataset.side_effect = RuntimeError("server closed the connection")
+    worker = PostgisProcessingWorker(sgbd_reader=reader, serializer=MagicMock())
+
+    with qtbot.waitSignal(worker.error, timeout=1000):
+        worker.run()
+
+    reader.close.assert_called_once()
