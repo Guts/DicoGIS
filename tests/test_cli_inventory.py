@@ -711,13 +711,13 @@ class TestInventoryLocalizedOutput(unittest.TestCase):
             )
 
     def test_workbook_headers_are_written_in_the_requested_language(self):
-        """The first column header of the PostGIS sheet is "nomfic", spelled
-        "Filename" in English and "Nom du fichier" in French."""
+        """The header of the schema column of the PostGIS sheet is spelled "Schema"
+        in English and "Schéma" in French."""
         from openpyxl import load_workbook
 
-        expected_first_header = {"EN": "Filename", "FR": "Nom du fichier"}
+        expected_schema_header = {"EN": "Schema", "FR": "Schéma"}
 
-        for language, expected in expected_first_header.items():
+        for language, expected in expected_schema_header.items():
             with self.subTest(language=language):
                 with TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
                     output_path = Path(tmpdirname) / f"out_{language}.xlsx"
@@ -727,7 +727,7 @@ class TestInventoryLocalizedOutput(unittest.TestCase):
 
                     self.assertTrue(output_path.is_file())
                     worksheet = load_workbook(output_path)["PostGIS"]
-                    self.assertEqual(worksheet["A1"].value, expected)
+                    self.assertEqual(worksheet["C1"].value, expected)
 
     def test_serializer_receives_localized_strings_for_the_files_branch(self):
         """Same wiring for the files branch, whose serializer is driven by

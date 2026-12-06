@@ -18,7 +18,7 @@ from sphinx.util import logging
 
 # project
 from dicogis.export.to_iso19139 import ISO19139_FIELDS
-from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
+from dicogis.export.to_xlsx import SHEETS
 from dicogis.utils.texts import TextsManager
 
 
@@ -28,39 +28,19 @@ from dicogis.utils.texts import TextsManager
 
 logger = logging.getLogger(__name__)
 
-# sheet title (key of the locale files, or literal) -> columns, formats. The sheet of
-# the map documents is left out: no reader fills it.
-XLSX_SHEETS: tuple[tuple[str, list[str], str], ...] = (
-    (
-        "sheet_vectors",
-        MetadatasetSerializerXlsx.li_cols_vector,
-        "Esri Shapefile, MapInfo TAB, KML, GML, GeoJSON, Geoconcept: one row per file.",
-    ),
-    (
-        "sheet_rasters",
-        MetadatasetSerializerXlsx.li_cols_raster,
-        "ECW, GeoTIFF, JPEG: one row per file.",
-    ),
-    (
-        "sheet_filedb",
-        MetadatasetSerializerXlsx.li_cols_filedb,
-        "Esri FileGDB, GeoPackage, SpatiaLite: one row per database, with the totals, "
-        "then one row per layer.",
-    ),
-    (
-        "sheet_cdao",
-        MetadatasetSerializerXlsx.li_cols_cad,
-        "DXF, DWG, DGN: one row per file.",
-    ),
-    (
-        "PostGIS",
-        MetadatasetSerializerXlsx.li_cols_sgbd,
-        "One row per table or view.",
-    ),
-)
+# sheet id of dicogis.export.to_xlsx.SHEETS -> what its rows describe
+XLSX_SHEETS_CONTENTS: dict[str, str] = {
+    "vector": "Esri Shapefile, MapInfo TAB, KML, GML, GeoJSON, Geoconcept: one row "
+    "per file.",
+    "raster": "ECW, GeoTIFF, JPEG: one row per file.",
+    "filedb": "Esri FileGDB, GeoPackage, SpatiaLite: one row per layer, repeating the "
+    "file, so that a row stays meaningful once sorted or filtered.",
+    "cad": "DXF, DWG, DGN: one row per file.",
+    "sgbd": "One row per table or view.",
+}
 
 XLSX_COLUMNS_DESCRIPTIONS: dict[str, str] = {
-    "codepsg": "EPSG code of the CRS",
+    "codepsg": "code of the CRS, as `EPSG:2154`, empty when unknown",
     "coloref": "color space (`COLORSPACE` metadata of ECW files)",
     "compression": "target compression rate (`COMPRESSION_RATE_TARGET` metadata of ECW "
     "files)",
@@ -68,15 +48,20 @@ XLSX_COLUMNS_DESCRIPTIONS: dict[str, str] = {
     "date_actu": "last modification date of the file, from the file system",
     "date_crea": "creation date of the file, from the file system",
     "description": "comment of the table (`COMMENT ON`)",
-    "emprise": "bounding box, in the CRS of the dataset",
-    "feats_class": "number of layers, then the name of the layer on its row",
+    "bbox_east": "east of the extent, in WGS 84 decimal degrees",
+    "bbox_north": "north of the extent, in WGS 84 decimal degrees",
+    "bbox_south": "south of the extent, in WGS 84 decimal degrees",
+    "bbox_west": "west of the extent, in WGS 84 decimal degrees: comparable from a "
+    "dataset to another, whatever its CRS",
+    "feats_class": "name of the layer",
     "format": "format, as named by GDAL",
-    "gdal_err": "errors raised by GDAL while reading",
-    "gdal_warn": "warnings raised by GDAL while reading",
+    "gdal_err": "errors and warnings while reading: an empty table...",
+    "gdal_warn": "errors and warnings while reading: an empty layer, an unreadable "
+    "file... The name of the dataset is highlighted",
     "geometrie": "geometry type",
     "li_chps": "fields: name (type, length, precision)",
     "li_depends": "companion files (`.dbf`, `.prj`... of a shapefile)",
-    "nomfic": "name of the file, of the layer or of the table",
+    "nomfic": "name of the file",
     "num_attrib": "number of fields",
     "num_bands": "number of bands",
     "num_objets": "number of features",
@@ -91,7 +76,9 @@ XLSX_COLUMNS_DESCRIPTIONS: dict[str, str] = {
     "srs": "name of the coordinate reference system (CRS)",
     "srs_type": "projected, geographic, compound...",
     "theme": "name of the parent folder",
-    "tot_size": "size of the file and its companion files (`--opt-prettify-size`)",
+    "table_name": "name of the table or of the view, with its schema",
+    "tot_size": "size of the file and its companion files, a number shown in KB, MB "
+    "or GB with `--opt-prettify-size`, in bytes otherwise",
 }
 
 ISO19139_FIELDS_DESCRIPTIONS: dict[str, str] = {
@@ -142,14 +129,15 @@ def xlsx_columns_tables() -> str:
     """
     labels = TextsManager().load_texts(language_code="EN")
     sections = []
-    for sheet, columns, formats in XLSX_SHEETS:
+    for sheet_id, (title_key, columns) in SHEETS.items():
         rows = "\n".join(
-            f"| {labels.get(column, column)} | "
-            f"{_description(XLSX_COLUMNS_DESCRIPTIONS, column, 'Column')} |"
+            f"| {labels.get(column.key, column.key)} | "
+            f"{_description(XLSX_COLUMNS_DESCRIPTIONS, column.key, 'Column')} |"
             for column in columns
         )
         sections.append(
-            f"### {labels.get(sheet, sheet)}\n\n{formats}\n\n"
+            f"### {labels.get(title_key, title_key)}\n\n"
+            f"{XLSX_SHEETS_CONTENTS[sheet_id]}\n\n"
             f"| Column | Content |\n| :----- | :------ |\n{rows}\n"
         )
     return "\n".join(sections)

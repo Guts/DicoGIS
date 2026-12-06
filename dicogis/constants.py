@@ -15,6 +15,12 @@ DICOGIS_UUID_NAMESPACE: UUID = UUID("4153fd9e-10a6-51f2-bed8-004e872b02c5")
 # open options of every PostgreSQL connection, SKIP_VIEWS added per connection
 GDAL_POSTGIS_OPEN_OPTIONS: tuple[str, ...] = ()
 
+# what GeoReaderBase.get_srs_details() returns when it can't tell the CRS, its code
+# or its type: markers, never to show as such
+UNDEFINED_CRS_VALUES: frozenset[str] = frozenset(
+    {"srs_undefined", "srs_no_epsg", "srs_nr"}
+)
+
 # PostgreSQL schemas whose tables are ignored, read by the CLI and the GUI
 PG_EXCLUDED_SCHEMAS_ENV_VAR = "DICOGIS_POSTGRES_EXCLUDED_SCHEMAS"
 
