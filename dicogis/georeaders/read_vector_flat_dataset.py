@@ -24,6 +24,7 @@ from osgeo import ogr
 from dicogis.georeaders.base_georeader import GeoReaderBase
 from dicogis.models.metadataset import MetaDatabaseFlat, MetaVectorDataset
 from dicogis.utils.check_path import check_var_can_be_path
+from dicogis.utils.formatters import repair_gdal_text
 
 
 # ############################################################################
@@ -105,9 +106,11 @@ class ReadVectorFlatDataset(GeoReaderBase):
                 src_path=source_path,
                 err_type="err_corrupt",
             )
+            # with GDAL exceptions, the error is the exception: the error handler saw
+            # nothing ("0: " in the workbook)
             metadataset.processing_succeeded = False
-            metadataset.processing_error_type = self.gdal_err.err_type
-            metadataset.processing_error_msg = self.gdal_err.err_msg
+            metadataset.processing_error_type = "err_corrupt"
+            metadataset.processing_error_msg = repair_gdal_text(str(err))
             return metadataset
 
         metadataset.format_gdal_long_name = dataset.GetDriver().LongName

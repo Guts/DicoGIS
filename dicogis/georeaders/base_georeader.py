@@ -21,6 +21,7 @@ from dicogis.georeaders.gdal_exceptions_handler import GdalErrorHandler
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import MetaDataset
 from dicogis.utils.check_path import check_var_can_be_path
+from dicogis.utils.formatters import repair_gdal_text
 from dicogis.utils.texts import TextsManager
 
 
@@ -164,15 +165,28 @@ class GeoReaderBase:
     def get_extent_as_tuple(
         self, dataset_or_layer: ogr.Layer | gdal.Dataset
     ) -> tuple[float | None, float | None, float | None, float | None]:
-        """Get spatial extent (bounding box)."""
-        if hasattr(dataset_or_layer, "GetExtent"):
+        """Get spatial extent (bounding box).
+
+        Told apart by their type, not by a GetExtent() method: rasters have one too
+        since GDAL 3.12, returning None when not georeferenced.
+
+        Args:
+            dataset_or_layer: OGR layer or raster dataset
+
+        Returns:
+            (xmin, xmax, ymin, ymax) of a layer, (xmin, ymin, xmax, ymax) of a raster,
+            Nones for a raster without geotransform (a mere image)
+        """
+        if isinstance(dataset_or_layer, ogr.Layer):
             return (
                 round(dataset_or_layer.GetExtent()[0], 2),
                 round(dataset_or_layer.GetExtent()[1], 2),
                 round(dataset_or_layer.GetExtent()[2], 2),
                 round(dataset_or_layer.GetExtent()[3], 2),
             )
-        elif hasattr(dataset_or_layer, "GetGeoTransform"):
+        elif isinstance(dataset_or_layer, gdal.Dataset):
+            if dataset_or_layer.GetGeoTransform(can_return_null=True) is None:
+                return (None, None, None, None)
             """
             Returns the minimum and maximum coordinate values in the sequence expected
             by, e.g., the `-te` switch in various GDAL utiltiies:
@@ -208,6 +222,14 @@ class GeoReaderBase:
             source_srs = dataset_or_layer.GetSpatialRef()
             if not source_srs:
                 return None
+            if source_srs.IsLocal():
+                # engineering CRS (MapInfo "Non-Earth", image without geocoding...):
+                # no relation to the Earth
+                logger.debug(
+                    f"No WGS 84 extent for a local CRS: {source_srs.GetName()}"
+                )
+                return None
+            source_srs = self._srs_with_repaired_name(source_srs)
 
             if isinstance(dataset_or_layer, ogr.Layer):
                 xmin, xmax, ymin, ymax = dataset_or_layer.GetExtent()
@@ -236,6 +258,28 @@ class GeoReaderBase:
             round(east, 6),
             round(min(north, 90.0), 6),
         )
+
+    @staticmethod
+    def _srs_with_repaired_name(srs: osr.SpatialReference) -> osr.SpatialReference:
+        """CRS whose name GDAL can't hand to PROJ: a .prj in Latin-1 makes a name
+        that isn't UTF-8, and the creation of a transformation fail.
+
+        Args:
+            srs: CRS
+
+        Returns:
+            the CRS, or a copy of it with its name decoded in Windows-1252
+        """
+        name = srs.GetName()
+        repaired = repair_gdal_text(name)
+        node = (
+            "PROJCS" if srs.IsProjected() else "GEOGCS" if srs.IsGeographic() else None
+        )
+        if repaired == name or node is None:
+            return srs
+        renamed = srs.Clone()
+        renamed.SetAttrValue(node, repaired)
+        return renamed
 
     @staticmethod
     def _raster_extent(dataset: gdal.Dataset) -> tuple[float, float, float, float]:
@@ -270,7 +314,8 @@ class GeoReaderBase:
             field = ogr_layer_definition.GetFieldDefn(i)  # fields ordered
             li_feature_attributes.append(
                 AttributeField(
-                    name=field.GetName(),
+                    # a MapInfo table in Latin-1 without its charset...
+                    name=repair_gdal_text(field.GetName()),
                     data_type=field.GetTypeName(),
                     length=field.GetWidth(),
                     precision=field.GetPrecision(),
@@ -412,7 +457,7 @@ class GeoReaderBase:
                 "_", " "
             )
 
-        return srs_name
+        return repair_gdal_text(srs_name)
 
     def get_srs_type(self, object_spatial_reference: osr.SpatialReference) -> str:
         """Get SRS type from an osr object.

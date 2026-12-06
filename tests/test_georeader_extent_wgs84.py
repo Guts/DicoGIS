@@ -136,6 +136,62 @@ def test_raster_without_crs_means_no_extent(reader):
     assert reader.get_extent_wgs84(dataset) is None
 
 
+def test_raster_without_geotransform_has_no_bbox(reader):
+    """A mere image (GDAL >= 3.12 gives rasters a GetExtent() returning None)."""
+    dataset = gdal.GetDriverByName("MEM").Create("", 10, 10)
+
+    assert reader.get_extent_as_tuple(dataset) == (None, None, None, None)
+
+
+def test_image_without_georeferencing_is_read(tmp_path):
+    """An image found among the rasters is described, not a crash of the run."""
+    image = tmp_path / "photo.tif"
+    gdal.GetDriverByName("GTiff").Create(str(image), 12, 8).Close()
+
+    metadataset = ReadRasters().infos_dataset(image)
+
+    assert metadataset.processing_succeeded is not False
+    assert metadataset.bbox == (None, None, None, None)
+    assert metadataset.bbox_wgs84 is None
+
+
+def test_local_crs_means_no_extent(reader):
+    """An engineering CRS (MapInfo "Non-Earth") has no relation to the Earth."""
+    srs = osr.SpatialReference()
+    srs.SetLocalCS("Nonearth")
+    _dataset, layer = _memory_layer("POINT (10 20)", srs)
+
+    assert reader.get_extent_wgs84(layer) is None
+
+
+def test_crs_named_in_latin1_is_reprojected(tmp_path):
+    """A .prj in Latin-1 makes a CRS name GDAL can't hand to PROJ: repaired, the
+    extent is computed and the name readable."""
+    shapefile = tmp_path / "rivers.shp"
+    dataset = ogr.GetDriverByName("ESRI Shapefile").CreateDataSource(str(shapefile))
+    layer = dataset.CreateLayer("rivers", geom_type=ogr.wkbPoint)
+    feature = ogr.Feature(layer.GetLayerDefn())
+    feature.SetGeometry(ogr.CreateGeometryFromWkt("POINT (980000 2370000)"))
+    layer.CreateFeature(feature)
+    dataset = None
+    shapefile.with_suffix(".prj").write_bytes(
+        'PROJCS["NTF_Lambert_II_\u00c9tendu",GEOGCS["GCS_NTF",DATUM["D_NTF",'
+        'SPHEROID["Clarke_1880_IGN",6378249.2,293.46602]],PRIMEM["Greenwich",0.0],'
+        'UNIT["Degree",0.0174532925199433]],PROJECTION["Lambert_Conformal_Conic"],'
+        'PARAMETER["False_Easting",600000.0],PARAMETER["False_Northing",2200000.0],'
+        'PARAMETER["Central_Meridian",2.3372291667],'
+        'PARAMETER["Standard_Parallel_1",45.8989188889],'
+        'PARAMETER["Standard_Parallel_2",47.6960144444],'
+        'PARAMETER["Latitude_Of_Origin",46.8],UNIT["Meter",1.0]]'.encode("cp1252")
+    )
+
+    metadataset = ReadVectorFlatDataset().infos_dataset(shapefile)
+
+    assert metadataset.crs_name == "NTF_Lambert_II_\u00c9tendu"
+    west, south, _east, _north = metadataset.bbox_wgs84
+    assert 7 < west < 8 and 48 < south < 49
+
+
 # ##############################################################################
 # ##### Stand alone program ########
 # ##################################

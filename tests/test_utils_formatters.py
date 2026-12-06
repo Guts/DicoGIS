@@ -14,7 +14,7 @@ Usage from the repo root folder:
 import unittest
 
 # project
-from dicogis.utils.formatters import convert_octets
+from dicogis.utils.formatters import convert_octets, repair_gdal_text
 
 
 # ############################################################################
@@ -24,6 +24,13 @@ from dicogis.utils.formatters import convert_octets
 
 class TestUtilsFormatters(unittest.TestCase):
     """Test package utilities."""
+
+    def test_repair_gdal_text(self):
+        """Bytes GDAL couldn't decode as UTF-8 (Latin-1), surrogates in Python, are
+        decoded again in Windows-1252; a valid text is left as is."""
+        self.assertEqual(repair_gdal_text("D\udce9signation"), "D\u00e9signation")
+        self.assertEqual(repair_gdal_text("D\u00e9signation"), "D\u00e9signation")
+        self.assertIsNone(repair_gdal_text(None))
 
     def test_convert_octets(self):
         """Test file size formatter."""

@@ -199,6 +199,9 @@ class TestReadVectorFlatDatasetFormats(unittest.TestCase):
 
         self.assertFalse(metadataset.processing_succeeded)
         self.assertEqual(metadataset.format_gdal_long_name, "GeoJSON")
+        # the message of GDAL, not the empty one of its error handler ("0: ")
+        self.assertEqual(metadataset.processing_error_type, "err_corrupt")
+        self.assertIn("missing.geojson", metadataset.processing_error_msg)
 
 
 # #############################################################################

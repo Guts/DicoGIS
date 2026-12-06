@@ -73,3 +73,26 @@ def secure_encoding(layer_dict: dict, key_str: str) -> str:
             "{}. Layer: {}. Trace: {}".format(err_msg, layer_dict.get("name"), err)
         )
         return layer_dict.get(key_str, "").encode("utf8", "xmlcharrefreplace")
+
+
+def repair_gdal_text(text: str | None) -> str | None:
+    """Repair a text from GDAL holding bytes that aren't UTF-8, e.g. the name of a CRS
+    read from a .prj written in Latin-1 (NTF_Lambert_II_Étendu): Python gets them as
+    surrogates, which can't be written (in a workbook, a log...). Decoded again in
+    Windows-1252, the usual encoding of such files.
+
+    Args:
+        text: text from GDAL
+
+    Returns:
+        the text, repaired if needed
+    """
+    if not text:
+        return text
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return text.encode("utf-8", "surrogateescape").decode(
+            "cp1252", errors="replace"
+        )
+    return text
