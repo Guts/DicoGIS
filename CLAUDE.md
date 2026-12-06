@@ -226,7 +226,9 @@ of the errors, set in the palette by `dicogis/ui/error_color.py::set_error_color
    a cell by its column letter. `docs/reference_tables.py` documents them from there.
    The first sheet, the summary (`xlsx_summary.py`), is counted while the rows are
    written and written as values, not formulas (openpyxl doesn't compute them),
-   again at each save; its context (`dicogis/models/inventory_context.py::InventoryContext`:
+   again at each save, like the sheets of the fields after the datasets' ones
+   (`xlsx_attributes.py`: a row per field, and the attribute dictionary, a row per
+   field name); its context (`dicogis/models/inventory_context.py::InventoryContext`:
    folder, services, formats, start time) is given by both entry points through
    `get_serializer_from_parameters(inventory_context=...)`. Add a new output format here plus
    in `dicogis/constants.py::OutputFormats` and, if it writes one file per dataset,

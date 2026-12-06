@@ -28,6 +28,20 @@
     <unit_mb>MB</unit_mb>
     <unit_gb>GB</unit_gb>
     <workbook_title>Inventario de datos geográficos</workbook_title>
+<!-- Output file: sheets of the attributes -->
+    <attr_kind>Categoría</attr_kind>
+    <sheet_attributes>Atributos</sheet_attributes>
+    <sheet_dictionary>Diccionario de atributos</sheet_dictionary>
+    <attr_dataset>Conjunto de datos</attr_dataset>
+    <attr_layer>Capa</attr_layer>
+    <attr_field>Campo</attr_field>
+    <attr_type>Tipo</attr_type>
+    <attr_length>Longitud</attr_length>
+    <attr_precision>Precisión</attr_precision>
+    <attr_datasets_count>Nº de conjuntos</attr_datasets_count>
+    <attr_types>Tipos</attr_types>
+    <attr_lengths>Longitudes</attr_lengths>
+    <attr_datasets>Conjuntos de datos</attr_datasets>
 <!-- Output file: summary sheet -->
     <sheet_summary>Resumen</sheet_summary>
     <summary_title>Inventario DicoGIS</summary_title>

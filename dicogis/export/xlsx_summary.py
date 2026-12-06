@@ -197,6 +197,7 @@ class SummaryWriter:
         self.size_number_format = size_number_format
         self.sheet: Worksheet | None = None
         self.row = 1
+        self.layer_note: str | None = None
 
     def text(self, key: str) -> str:
         """Translated string.
@@ -238,6 +239,10 @@ class SummaryWriter:
         self.sheet["A2"].font = Font(color=MUTED_COLOR)
         self.row = 4
 
+        # only where layers of file databases are counted
+        self.layer_note = (
+            self.text("sum_layer_note") if "filedb" in summary.kinds else None
+        )
         self.write_context(context, options)
         self.write_counts(summary)
         other = self.text("sum_other")
@@ -312,7 +317,10 @@ class SummaryWriter:
             context: context of the inventory, None when unknown
             options: options of the workbook, as text (sizes, paths)
         """
-        now = datetime.now().replace(microsecond=0)
+        # the duration from the exact time: without its microseconds, the end of a
+        # run under a second came before its start
+        end = datetime.now()
+        now = end.replace(microsecond=0)
         rows: list[tuple[str, object]] = [
             (
                 "ctx_generated_by",
@@ -328,7 +336,7 @@ class SummaryWriter:
                 self.text("ctx_quick_fail" if context.opt_quick_fail else "ctx_go_on"),
             ]
             rows += [
-                ("ctx_duration", _duration((now - context.started_at).total_seconds())),
+                ("ctx_duration", _duration((end - context.started_at).total_seconds())),
                 ("ctx_folder", str(context.input_folder or "")),
                 ("ctx_pg_services", ", ".join(context.pg_services)),
                 ("ctx_excluded_schemas", ", ".join(context.pg_excluded_schemas)),
@@ -375,6 +383,7 @@ class SummaryWriter:
         for column, key in enumerate(headers, start=1):
             self.sheet.cell(self.row, column, self.text(key))
 
+        rows_values = []
         for sheet_id, kind_key in KINDS.items():
             if sheet_id not in summary.kinds:
                 continue
@@ -394,6 +403,7 @@ class SummaryWriter:
                 counts.size if sheet_id != "sgbd" else None,
                 counts.warnings or None,
             )
+            rows_values.append(values)
             for column, value in enumerate(values, start=3):
                 cell = self.sheet.cell(self.row, column, value)
                 cell.number_format = self.size_number_format if column == 6 else "#,##0"
@@ -412,13 +422,11 @@ class SummaryWriter:
 
         self.row += 1
         self.sheet.cell(self.row, 1, self.text("sum_total")).font = Font(bold=True)
-        totals = (
-            sum(counts.datasets for counts in summary.kinds.values()),
-            summary.kinds["filedb"].layers if "filedb" in summary.kinds else None,
-            sum(counts.features for counts in summary.kinds.values()),
-            sum(counts.size for counts in summary.kinds.values()),
-            sum(counts.warnings for counts in summary.kinds.values()),
-        )
+        # a total where a row has a value: rasters have no features, tables no size
+        totals = [
+            sum(value for value in column if value) if any(column) else None
+            for column in zip(*rows_values, strict=True)
+        ]
         for column, value in enumerate(totals, start=3):
             cell = self.sheet.cell(self.row, column, value)
             cell.font = Font(bold=True)
@@ -438,7 +446,7 @@ class SummaryWriter:
         """
         if not items:
             return
-        self.heading(heading_key, note=self.text("sum_layer_note"))
+        self.heading(heading_key, note=self.layer_note)
         first = self.row
         self.sheet.cell(first, 1, label)
         self.sheet.cell(first, 2, self.text("sum_datasets"))

@@ -37,7 +37,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 from dicogis.__about__ import __title__, __version__
 from dicogis.constants import UNDEFINED_CRS_VALUES
 from dicogis.export.base_serializer import MetadatasetSerializerBase
-from dicogis.export.xlsx_summary import SummaryCounts, SummaryWriter
+from dicogis.export.xlsx_attributes import AttributesCollector
+from dicogis.export.xlsx_summary import KINDS, SummaryCounts, SummaryWriter
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
@@ -192,6 +193,31 @@ SHEETS: dict[str, tuple[str, tuple[XlsxColumn, ...]]] = {
     ),
 }
 
+# sheets of the fields, after the sheets of the datasets: key of their title, columns
+ATTRIBUTES_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
+    "sheet_attributes",
+    (
+        XlsxColumn("attr_kind", max_width=20),
+        XlsxColumn("attr_dataset", max_width=40),
+        XlsxColumn("attr_layer", max_width=30),
+        XlsxColumn("attr_field", max_width=30),
+        XlsxColumn("attr_type", max_width=18),
+        XlsxColumn("attr_length", kind="int", max_width=10),
+        XlsxColumn("attr_precision", kind="int", max_width=10),
+        XlsxColumn("path", kind="link", max_width=60),
+    ),
+)
+DICTIONARY_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
+    "sheet_dictionary",
+    (
+        XlsxColumn("attr_field", max_width=30),
+        XlsxColumn("attr_datasets_count", kind="int", max_width=12),
+        XlsxColumn("attr_types", max_width=30),
+        XlsxColumn("attr_lengths", max_width=14),
+        XlsxColumn("attr_datasets", max_width=80),
+    ),
+)
+
 # ##############################################################################
 # ########## Classes ###############
 # ##################################
@@ -237,6 +263,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.context = context
         # counted while writing, for the summary sheet
         self.summary = SummaryCounts()
+        # fields of the datasets, for the sheets of the attributes
+        self.attributes = AttributesCollector()
 
     # ------------ Setting workbook ---------------------
 
@@ -288,8 +316,10 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         return self.sheets[sheet_id]
 
     def post_serializing(self) -> None:
-        """Lay out the sheets, write the summary and save the workbook."""
+        """Lay out the sheets, write the sheets of the attributes and the summary, and
+        save the workbook."""
         self.tune_workbook()
+        self.write_attributes_sheets()
         SummaryWriter(
             workbook=self.workbook,
             localized_strings=self.localized_strings,
@@ -321,38 +351,113 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         )
         for sheet_id, sheet in self.sheets.items():
             _, columns = SHEETS[sheet_id]
-            # a table needs a row besides its headers
-            table_range = f"A1:{get_column_letter(len(columns))}{max(sheet.max_row, 2)}"
-            # the CLI saves the workbook after the files, then after the tables
-            table_name = f"{__title__}_{sheet_id}"
-            if table_name in sheet.tables:
-                sheet.tables[table_name].ref = table_range
-            else:
-                table = Table(displayName=table_name, ref=table_range)
-                table.tableStyleInfo = TableStyleInfo(
-                    name=TABLE_STYLE, showRowStripes=True
-                )
-                sheet.add_table(table)
+            self.lay_out_sheet(
+                sheet, columns, self._widths[sheet_id], f"{__title__}_{sheet_id}"
+            )
 
-            for index, (column, width, header) in enumerate(
-                zip(columns, self._widths[sheet_id], sheet[1], strict=True), start=1
-            ):
-                # the header whole, with room for its filter button; the values up to
-                # the maximal width of the column
-                sheet.column_dimensions[get_column_letter(index)].width = max(
-                    len(str(header.value)) + 4, min(column.max_width, width + 2), 8
-                )
-            sheet.freeze_panes = sheet["B2"]
+    @staticmethod
+    def lay_out_sheet(
+        sheet: Worksheet,
+        columns: tuple[XlsxColumn, ...],
+        widths: list[int],
+        table_name: str,
+    ) -> None:
+        """Make a sheet an Excel table, size its columns, freeze its first row and
+        column, and set its printing up.
 
-            # printing: the width of a page, landscape A4, headers on each page
-            sheet.sheet_properties.pageSetUpPr.fitToPage = True
-            sheet.page_setup.fitToWidth = 1
-            sheet.page_setup.fitToHeight = 0
-            sheet.page_setup.orientation = sheet.ORIENTATION_LANDSCAPE
-            sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
-            sheet.print_title_rows = "1:1"
-            # not the long texts overflowing the last columns
-            sheet.print_area = table_range
+        Args:
+            sheet: sheet, its headers in the first row
+            columns: its columns
+            widths: widest value of each column, in characters
+            table_name: name of its table, unique in the workbook
+        """
+        # a table needs a row besides its headers
+        table_range = f"A1:{get_column_letter(len(columns))}{max(sheet.max_row, 2)}"
+        # the CLI saves the workbook after the files, then after the tables
+        if table_name in sheet.tables:
+            sheet.tables[table_name].ref = table_range
+        else:
+            table = Table(displayName=table_name, ref=table_range)
+            table.tableStyleInfo = TableStyleInfo(name=TABLE_STYLE, showRowStripes=True)
+            sheet.add_table(table)
+
+        for index, (column, width, header) in enumerate(
+            zip(columns, widths, sheet[1], strict=True), start=1
+        ):
+            # the header whole, with room for its filter button; the values up to
+            # the maximal width of the column
+            sheet.column_dimensions[get_column_letter(index)].width = max(
+                len(str(header.value)) + 4, min(column.max_width, width + 2), 8
+            )
+        sheet.freeze_panes = sheet["B2"]
+
+        # printing: the width of a page, landscape A4, headers on each page
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToWidth = 1
+        sheet.page_setup.fitToHeight = 0
+        sheet.page_setup.orientation = sheet.ORIENTATION_LANDSCAPE
+        sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+        sheet.print_title_rows = "1:1"
+        # not the long texts overflowing the last columns
+        sheet.print_area = table_range
+
+    def write_attributes_sheets(self) -> None:
+        """Write the sheet of the attributes, a row per field of each dataset, and the
+        attribute dictionary, a row per field name, after the sheets of the datasets.
+        Written again at each save, like the summary."""
+        attributes_rows = [
+            {
+                "attr_kind": self.localized_strings.get(
+                    KINDS[record.sheet_id], record.sheet_id
+                ),
+                "attr_dataset": record.dataset,
+                "attr_layer": record.layer,
+                "attr_field": record.field.name,
+                "attr_type": record.field.data_type,
+                "attr_length": record.field.length,
+                "attr_precision": (
+                    int(record.field.precision)
+                    if record.field.precision is not None
+                    else None
+                ),
+                "path": record.path,
+            }
+            for record in self.attributes.records
+        ]
+        dictionary_rows = [
+            {
+                "attr_field": entry.name,
+                "attr_datasets_count": entry.datasets_count,
+                "attr_types": entry.types,
+                "attr_lengths": entry.lengths,
+                "attr_datasets": entry.datasets,
+            }
+            for entry in self.attributes.dictionary()
+        ]
+        for name, (title_key, columns), rows in (
+            ("attributes", ATTRIBUTES_SHEET, attributes_rows),
+            ("dictionary", DICTIONARY_SHEET, dictionary_rows),
+        ):
+            title = self.localized_strings.get(title_key, title_key)
+            if title in self.workbook.sheetnames:
+                self.workbook.remove(self.workbook[title])
+            if not rows:
+                continue
+            sheet = self.workbook.create_sheet(title=title)
+            sheet.append(
+                [self.localized_strings.get(col.key, col.key) for col in columns]
+            )
+            widths = [0] * len(columns)
+            for row_index, values in enumerate(rows, start=2):
+                for index, column in enumerate(columns):
+                    value = values.get(column.key)
+                    if value is None or value == "":
+                        continue
+                    cell = sheet.cell(row=row_index, column=index + 1)
+                    widths[index] = max(
+                        widths[index], len(self._set_cell(cell, column, value))
+                    )
+            self.lay_out_sheet(sheet, columns, widths, f"{__title__}_{name}")
 
     # ------------ Formatting values ---------------------
 
@@ -672,6 +777,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             return None
 
         self.summary.add_dataset(sheet_id, size=metadataset.storage_size)
+        self.collect_attributes(sheet_id, metadataset)
         warning = self.error_message(metadataset)
         if sheet_id == "sgbd":
             return self.write_row(
@@ -690,6 +796,31 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             {**self.file_values(metadataset), **self.layer_values(metadataset)},
             warning=warning,
         )
+
+    def collect_attributes(self, sheet_id: str, metadataset: MetaDataset) -> None:
+        """Collect the fields of a dataset, of each layer of a file database.
+
+        Args:
+            sheet_id: id of the sheet of the dataset
+            metadataset: metadataset
+        """
+        if sheet_id == "filedb":
+            for layer in metadataset.layers or ():
+                self.attributes.add(
+                    sheet_id,
+                    metadataset.name,
+                    layer.name,
+                    metadataset.path,
+                    layer.feature_attributes,
+                )
+        elif sheet_id != "raster":
+            self.attributes.add(
+                sheet_id,
+                metadataset.name,
+                None,
+                None if sheet_id == "sgbd" else metadataset.path,
+                getattr(metadataset, "feature_attributes", None),
+            )
 
     @staticmethod
     def sheet_id_of(metadataset: MetaDataset) -> str | None:

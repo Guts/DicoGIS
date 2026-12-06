@@ -28,6 +28,20 @@
     <unit_mb>Mo</unit_mb>
     <unit_gb>Go</unit_gb>
     <workbook_title>Inventaire de données géographiques</workbook_title>
+<!-- Output file: sheets of the attributes -->
+    <attr_kind>Catégorie</attr_kind>
+    <sheet_attributes>Attributs</sheet_attributes>
+    <sheet_dictionary>Dictionnaire des attributs</sheet_dictionary>
+    <attr_dataset>Jeu de données</attr_dataset>
+    <attr_layer>Couche</attr_layer>
+    <attr_field>Champ</attr_field>
+    <attr_type>Type</attr_type>
+    <attr_length>Longueur</attr_length>
+    <attr_precision>Précision</attr_precision>
+    <attr_datasets_count>Nb de jeux</attr_datasets_count>
+    <attr_types>Types</attr_types>
+    <attr_lengths>Longueurs</attr_lengths>
+    <attr_datasets>Jeux de données</attr_datasets>
 <!-- Output file: summary sheet -->
     <sheet_summary>Résumé</sheet_summary>
     <summary_title>Inventaire DicoGIS</summary_title>

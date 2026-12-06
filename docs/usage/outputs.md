@@ -10,6 +10,11 @@ The summary, first sheet, tells how the workbook was made (DicoGIS and GDAL vers
 
 Each sheet is an Excel table: banded rows, a filter on each column, first row and column frozen. Counts, sizes, coordinates and dates are numbers, formatted but sortable. The extent is in WGS 84, comparable from a dataset to another. A dataset read with an error or a warning (an empty layer...) has its name highlighted and the message in the last column. Printed, a sheet fits the width of an A4 page, in landscape, with its headers on each page.
 
+After the sheets of the datasets, two sheets about their fields (vector files, layers of file databases, CAD files, PostGIS tables):
+
+- `Attributes`: a row per field of each dataset: kind of dataset, dataset, layer (of a file database), field, type, length, precision, link to the folder. Its filters answer "which datasets hold a field named `code_insee`?" or "which fields are text longer than 254 characters?".
+- `Attribute dictionary`: a row per field name, the most held first: number of datasets holding it, its types (with their counts when several), its length or the range of its lengths, the datasets holding it. Names differing by their case only (`NOM`, `nom`) make one row, a layer of a file database counts as a dataset. Computed by DicoGIS rather than a pivot table, which openpyxl can't create and LibreOffice handles poorly.
+
 The columns of each sheet, with examples: see [Metadata read](./metadata.md). Example: {download}`dicogis_samples.xlsx <../_samples/dicogis_samples.xlsx>`.
 
 ## JSON files
