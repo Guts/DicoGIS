@@ -16,7 +16,7 @@ from pathlib import Path
 
 # package
 from dicogis.__about__ import __title_clean__ as package_name
-from dicogis.utils.journalizer import LogManager
+from dicogis.utils.journalizer import LogManager, RepairingFormatter
 from dicogis.utils.slugger import sluggy
 
 
@@ -53,6 +53,26 @@ class TestJournalizer(unittest.TestCase):
         self.assertTrue(
             Path(f"tests/fixtures/{sluggy('Testing ' + package_name)}.log.1").is_file(),
         )
+
+    def test_text_gdal_could_not_decode_is_repaired(self):
+        """A CRS name from a .prj in Latin-1 (a surrogate in Python) made the log
+        handler fail to write the record."""
+        record = logging.LogRecord(
+            name="test",
+            level=logging.DEBUG,
+            pathname=__file__,
+            lineno=1,
+            msg="No EPSG code identified for 'NTF_Lambert_II_\udce9tendu'",
+            args=(),
+            exc_info=None,
+        )
+
+        message = RepairingFormatter("%(message)s").format(record)
+
+        self.assertEqual(
+            message, "No EPSG code identified for 'NTF_Lambert_II_\u00e9tendu'"
+        )
+        message.encode("utf-8")
 
 
 # #############################################################################

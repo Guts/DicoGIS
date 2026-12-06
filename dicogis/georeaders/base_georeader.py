@@ -226,7 +226,7 @@ class GeoReaderBase:
                 # engineering CRS (MapInfo "Non-Earth", image without geocoding...):
                 # no relation to the Earth
                 logger.debug(
-                    f"No WGS 84 extent for a local CRS: {source_srs.GetName()}"
+                    f"No WGS 84 extent for a local CRS: {repair_gdal_text(source_srs.GetName())}"
                 )
                 return None
             source_srs = self._srs_with_repaired_name(source_srs)
@@ -410,7 +410,8 @@ class GeoReaderBase:
             layer_spatial_ref.AutoIdentifyEPSG()
         except RuntimeError as err:
             logger.debug(
-                f"No EPSG code identified for '{layer_spatial_ref.GetName()}': {err}"
+                "No EPSG code identified for "
+                f"'{repair_gdal_text(layer_spatial_ref.GetName())}': {err}"
             )
         # only the root node's authority identifies the CRS: GetAttrValue("AUTHORITY")
         # would return the first one found, e.g. its datum's or ellipsoid's code
