@@ -26,6 +26,7 @@ from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
     MetaDatabaseTable,
+    MetaRasterDataset,
     MetaVectorDataset,
 )
 from dicogis.utils.texts import TextsManager
@@ -227,6 +228,39 @@ def test_saved_twice_keeps_one_summary(tmp_path):
     workbook = load_workbook(output)
     assert workbook.sheetnames.count("Summary") == 1
     assert _summary_rows(output)["Total"][1] == 2
+
+
+def test_rasters_only(tmp_path):
+    """Rasters have no features, no fields, no geometry: nothing told of them, and no
+    note about the layers of file databases."""
+    output = tmp_path / "inventory.xlsx"
+    serializer = MetadatasetSerializerXlsx(
+        localized_strings=_texts(),
+        output_path=output,
+        context=InventoryContext(interface="dicogis-cli"),
+    )
+    for name in ("dem", "ortho"):
+        serializer.serialize_metadaset(
+            MetaRasterDataset(
+                name=name,
+                path=Path(f"data/{name}.tif"),
+                format_gdal_long_name="GeoTIFF",
+                storage_size=1_000,
+            )
+        )
+    serializer.post_serializing()
+
+    rows = _summary_rows(output)
+    sheet = load_workbook(output)["Summary"]
+
+    # datasets, layers, features, size, warnings
+    assert rows["Total"][1:6] == (2, None, None, 2_000, None)
+    assert "By geometry type" not in rows
+    assert "a layer of a file database counts as a dataset" not in [
+        cell.value for cell in sheet["B"]
+    ]
+    # a run under a second: its end came before its start once the time rounded
+    assert not rows["Duration"][0].startswith("-")
 
 
 def test_long_distribution_sums_up_the_others():
