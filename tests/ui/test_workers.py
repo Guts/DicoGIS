@@ -214,7 +214,7 @@ def test_postgis_worker_closes_the_connection(qtbot):
     """GDAL reads within a transaction: an open connection would lock the tables
     read as long as the GUI lives."""
     reader = MagicMock()
-    reader.conn.GetLayerCount.return_value = 1
+    reader.layers.return_value = [MagicMock()]
     worker = PostgisProcessingWorker(sgbd_reader=reader, serializer=MagicMock())
 
     with qtbot.waitSignal(worker.finished, timeout=1000):
@@ -225,7 +225,7 @@ def test_postgis_worker_closes_the_connection(qtbot):
 
 def test_postgis_worker_closes_the_connection_on_failure(qtbot):
     reader = MagicMock()
-    reader.conn.GetLayerCount.return_value = 1
+    reader.layers.return_value = [MagicMock()]
     reader.infos_dataset.side_effect = RuntimeError("server closed the connection")
     worker = PostgisProcessingWorker(sgbd_reader=reader, serializer=MagicMock())
 
@@ -233,3 +233,17 @@ def test_postgis_worker_closes_the_connection_on_failure(qtbot):
         worker.run()
 
     reader.close.assert_called_once()
+
+
+def test_postgis_worker_reads_the_layers_kept_by_the_reader(qtbot):
+    """The tables of the ignored schemas are left out by the reader."""
+    kept_layer = MagicMock()
+    reader = MagicMock()
+    reader.layers.return_value = [kept_layer]
+    worker = PostgisProcessingWorker(sgbd_reader=reader, serializer=MagicMock())
+
+    with qtbot.waitSignal(worker.finished, timeout=1000) as blocker:
+        worker.run()
+
+    assert blocker.args == [1]
+    reader.infos_dataset.assert_called_once_with(kept_layer)

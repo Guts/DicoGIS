@@ -115,3 +115,29 @@ def test_services_listed_again_after_editing(qtbot, pg_service_file, monkeypatch
 
     assert tab.pg_services_names == ["first", "second"]
     assert tab.get_selected_pg_service() == "first"
+
+
+def test_excluded_schemas_typed(qtbot, pg_service_file):
+    tab = TabDatabaseServer()
+    qtbot.addWidget(tab)
+
+    tab.set_excluded_schemas(" tiger, topology ")
+
+    assert tab.get_excluded_schemas() == "tiger, topology"
+    assert tab.imposed_settings() == frozenset()
+
+
+def test_excluded_schemas_imposed_by_the_environment(
+    qtbot, pg_service_file, monkeypatch
+):
+    monkeypatch.setenv("DICOGIS_POSTGRES_EXCLUDED_SCHEMAS", "tiger")
+    tab = TabDatabaseServer()
+    qtbot.addWidget(tab)
+
+    # options.ini doesn't override it
+    tab.set_excluded_schemas("topology")
+
+    assert tab.get_excluded_schemas() == "tiger"
+    assert tab.lne_pg_excluded_schemas.isReadOnly()
+    assert "DICOGIS_POSTGRES_EXCLUDED_SCHEMAS" in tab.lbl_pg_excluded_schemas.text()
+    assert tab.imposed_settings() == {"excluded_schemas"}

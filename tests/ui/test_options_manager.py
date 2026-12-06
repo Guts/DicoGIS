@@ -43,6 +43,7 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     window.wdg_tab_publish.lne_udata_api_version.setText("2")
     window.wdg_tab_publish.lne_udata_organization_id.setText("some-org-id")
     window.wdg_tab_publish.lne_udata_api_key.setText("super-secret-key")
+    window.wdg_tab_database.set_excluded_schemas("tiger, topology")
     set_widget_value(window.wdg_settings.cbb_ui_color_scheme, "dark")
 
     assert window.settings.save_settings(window) is True
@@ -57,6 +58,7 @@ def test_options_manager_save_and_load_round_trip(qtbot, tmp_path):
     other_window.settings.load_settings(other_window)
 
     assert other_window.get_selected_language() == "FR"
+    assert other_window.wdg_tab_database.get_excluded_schemas() == "tiger, topology"
     assert other_window.wdg_settings.get_ui_options()["color_scheme"] == "dark"
     assert other_window.get_selected_output_format() == "udata"
     assert other_window.wdg_tab_files.get_filters_state()["opt_shp"] is True
@@ -224,3 +226,15 @@ def test_imposed_publish_options_and_output_format_are_not_saved(
     saved = ini_path.read_text(encoding="UTF-8")
     assert "output_format = json" in saved
     assert "url_base = https://saved.example" in saved
+
+
+def test_excluded_schemas_imposed_arent_saved(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("DICOGIS_POSTGRES_EXCLUDED_SCHEMAS", "tiger")
+    ini_path = tmp_path / "options.ini"
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.settings = OptionsManager(str(ini_path))
+
+    assert window.settings.save_settings(window) is True
+
+    assert "excluded_schemas" not in ini_path.read_text(encoding="UTF-8")

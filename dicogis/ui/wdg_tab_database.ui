@@ -63,8 +63,38 @@
         </property>
        </widget>
       </item>
-      <item row="3" column="0" colspan="2">
+      <item row="3" column="0">
+       <widget class="QLabel" name="lbl_pg_excluded_schemas">
+        <property name="buddy">
+         <cstring>lne_pg_excluded_schemas</cstring>
+        </property>
+        <property name="text">
+         <string>Ignored schemas:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="lne_pg_excluded_schemas">
+        <property name="placeholderText">
+         <string notr="true">tiger, tiger_data, topology</string>
+        </property>
+        <property name="clearButtonEnabled">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0" colspan="2">
        <widget class="QLabel" name="lbl_edit_services_hint">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0" colspan="2">
+       <widget class="QLabel" name="lbl_service_picker_imposed">
         <property name="visible">
          <bool>false</bool>
         </property>

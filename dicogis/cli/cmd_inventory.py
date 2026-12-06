@@ -17,6 +17,7 @@ from rich import print as rich_print
 # project
 from dicogis.__about__ import __package_name__
 from dicogis.constants import (
+    PG_EXCLUDED_SCHEMAS_ENV_VAR,
     SUPPORTED_FORMATS,
     AvailableLocales,
     FormatsRaster,
@@ -69,11 +70,11 @@ def serialize_pg_service_layers(
     Returns:
         number of layers read from this service
     """
-    layers_count: int = sgbd_reader.conn.GetLayerCount()
+    layers = sgbd_reader.layers()
+    layers_count: int = len(layers)
     logger.info(f"{layers_count} tables found in PostGIS database.")
 
-    for idx_layer in range(layers_count):
-        layer = sgbd_reader.conn.GetLayerByIndex(idx_layer)
+    for layer in layers:
         metadataset = sgbd_reader.infos_dataset(layer=layer)
         logger.info(f"Table examined: {metadataset.name}")
         output_serializer.serialize_metadaset(metadataset=metadataset)
@@ -86,6 +87,7 @@ def serialize_pg_services(
     pg_services: list[str],
     output_serializer: MetadatasetSerializerBase,
     localized_strings: dict,
+    excluded_schemas: list[str] | None = None,
 ) -> tuple[int, list[str]]:
     """Serialize the layers of every PostgreSQL service, skipping the ones whose
     connection fails.
@@ -94,6 +96,7 @@ def serialize_pg_services(
         pg_services: names of the PostgreSQL services to read
         output_serializer: serializer to write each layer's metadata into
         localized_strings: translated strings
+        excluded_schemas: schemas whose tables are ignored. Defaults to None.
 
     Returns:
         number of layers read, names of the services whose connection failed
@@ -110,7 +113,9 @@ def serialize_pg_services(
 
         # testing connection settings
         sgbd_reader = ReadPostGIS(
-            service=pg_service, localized_strings=localized_strings
+            service=pg_service,
+            excluded_schemas=excluded_schemas,
+            localized_strings=localized_strings,
         )
         sgbd_reader.get_connection()
 
@@ -169,6 +174,14 @@ def inventory(
             envvar="DICOGIS_POSTGRES_SERVICES",
             help="name(s) of PostgreSQL services to use. It's a repeatable option. "
             "If None, database listing is ignored. Defaults to None.",
+        ),
+    ] = None,
+    pg_excluded_schemas: Annotated[
+        list[str] | None,
+        typer.Option(
+            envvar=PG_EXCLUDED_SCHEMAS_ENV_VAR,
+            help="PostgreSQL schemas whose tables are ignored (tiger, topology...). "
+            "Repeatable, or separated by commas. Defaults to None.",
         ),
     ] = None,
     output_path: Annotated[
@@ -287,6 +300,8 @@ def inventory(
             supported formats.
         pg_services: name(s) of PostgreSQL services to use. Repeatable. If None,
             database listing is ignored. Defaults to None.
+        pg_excluded_schemas: PostgreSQL schemas whose tables are ignored. Repeatable,
+            or separated by commas. Defaults to None.
         language: language code to use. If not set, the current default locale is used.
             Defaults to None.
         verbose: enable verbose mode. Defaults to False.
@@ -307,6 +322,7 @@ def inventory(
     logger.debug(f"DicoGIS working folder: {app_dir}")
     logger.debug(
         f"CLI passed parameters: {input_folder=} - {formats=} - {pg_services=} - "
+        f"{pg_excluded_schemas=} - "
         f"{verbose=} -{language=}"
     )
 
@@ -499,6 +515,7 @@ def inventory(
             pg_services=pg_services,
             output_serializer=output_serializer,
             localized_strings=localized_strings,
+            excluded_schemas=pg_excluded_schemas,
         )
 
         # nothing could be read: fail instead of writing an empty inventory and

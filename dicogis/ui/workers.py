@@ -201,12 +201,14 @@ class PostgisProcessingWorker(QObject):
     def run(self) -> None:
         """Iterate over PostGIS layers, serialize their metadata and emit progress."""
         try:
-            total_layers = self.sgbd_reader.conn.GetLayerCount()
+            # but the tables of the ignored schemas
+            layers = self.sgbd_reader.layers()
+            total_layers = len(layers)
             if self.progress_reporter is not None:
                 self.progress_reporter.set_total(total_layers)
 
             canceled = False
-            for idx_layer in range(total_layers):
+            for idx_layer, layer in enumerate(layers):
                 # cooperative cancellation, between two layers
                 if (
                     self.progress_reporter is not None
@@ -218,7 +220,6 @@ class PostgisProcessingWorker(QObject):
                     canceled = True
                     break
 
-                layer = self.sgbd_reader.conn.GetLayerByIndex(idx_layer)
                 if self.progress_reporter is not None:
                     self.progress_reporter.set_message(f"Reading: {layer.GetName()}")
                 metadataset = self.sgbd_reader.infos_dataset(layer)

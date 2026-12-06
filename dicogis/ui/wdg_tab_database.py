@@ -20,11 +20,13 @@ from pathlib import Path
 import pgserviceparser
 
 # project
+from dicogis.constants import PG_EXCLUDED_SCHEMAS_ENV_VAR
 from dicogis.ui.dialogs.dlg_pg_services import (
     PgServicesDialog,
     pg_service_editor_available,
 )
 from dicogis.ui.form_errors import FormErrorsMixin
+from dicogis.ui.imposed_settings import get_env_value, mark_imposed
 from dicogis.ui.qt_compat import uic
 from dicogis.ui.qt_compat.QtWidgets import QWidget
 from dicogis.ui.themed_icons import apply_icons
@@ -70,6 +72,12 @@ class TabDatabaseServer(FormErrorsMixin, QWidget):
 
         self.pg_services_names: list[str] = []
         self.refresh_services()
+
+        # the schemas ignored can be imposed by the environment, like the settings
+        self.excluded_schemas_env_var: str | None = None
+        if (env_value := get_env_value(PG_EXCLUDED_SCHEMAS_ENV_VAR)) is not None:
+            self.excluded_schemas_env_var = PG_EXCLUDED_SCHEMAS_ENV_VAR
+            self.lne_pg_excluded_schemas.setText(env_value)
 
         self.btn_edit_services.setEnabled(pg_service_editor_available())
         # a disabled button can't take the focus: its reason must be visible text
@@ -118,6 +126,31 @@ class TabDatabaseServer(FormErrorsMixin, QWidget):
         """Set whether PostGIS views are enabled."""
         self.cbx_pg_views.setChecked(bool(value))
 
+    def get_excluded_schemas(self) -> str:
+        """Return the schemas whose tables are ignored, as typed: separated by commas
+        or spaces."""
+        return self.lne_pg_excluded_schemas.text().strip()
+
+    def set_excluded_schemas(self, value: str) -> None:
+        """Set the schemas whose tables are ignored, unless imposed by the
+        environment.
+
+        Args:
+            value: schemas names, separated by commas or spaces
+        """
+        if self.excluded_schemas_env_var is None:
+            self.lne_pg_excluded_schemas.setText(value.strip())
+
+    def imposed_settings(self) -> frozenset[str]:
+        """Settings of the tab imposed by an environment variable: not to be saved.
+
+        Returns:
+            keys of the settings, as in options.ini
+        """
+        return frozenset(
+            {"excluded_schemas"} if self.excluded_schemas_env_var else set()
+        )
+
     def retranslate_ui(self) -> None:
         """Update widgets texts for the currently active language."""
         self.grp_service_picker.setTitle(self.tr("PostgreSQL connection"))
@@ -135,6 +168,13 @@ class TabDatabaseServer(FormErrorsMixin, QWidget):
             ).format(path=pgserviceparser.conf_path())
         )
         self.lbl_pg_services.setText(self.tr("PG &service:"))
+        self.lbl_pg_excluded_schemas.setText(self.tr("&Ignored schemas:"))
+        if self.excluded_schemas_env_var is not None:
+            mark_imposed(
+                self.lne_pg_excluded_schemas,
+                self.lbl_pg_excluded_schemas,
+                self.excluded_schemas_env_var,
+            )
 
 
 # #############################################################################

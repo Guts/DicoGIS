@@ -411,6 +411,7 @@ class TestInventoryPgServices(unittest.TestCase):
         read_postgis_mock = MagicMock()
         fake_reader = read_postgis_mock.return_value
         fake_reader.conn = fake_conn
+        fake_reader.layers.return_value = [fake_layer]
         fake_metadataset = MetaDatabaseTable(
             name="public.roads", dataset_type="sgbd_postgis"
         )
@@ -431,6 +432,7 @@ class TestInventoryPgServices(unittest.TestCase):
                 inventory(
                     input_folder=None,
                     pg_services=["srv_a"],
+                    pg_excluded_schemas=["tiger,topology"],
                     output_path=output_path,
                     output_format="excel",
                     language="EN",
@@ -438,7 +440,9 @@ class TestInventoryPgServices(unittest.TestCase):
                 )
 
         read_postgis_mock.assert_called_once_with(
-            service="srv_a", localized_strings=TextsManager().load_texts("EN")
+            service="srv_a",
+            excluded_schemas=["tiger,topology"],
+            localized_strings=TextsManager().load_texts("EN"),
         )
         fake_reader.infos_dataset.assert_called_once_with(layer=fake_layer)
         mock_notify.assert_called_once()
@@ -462,6 +466,9 @@ class TestInventoryPgServices(unittest.TestCase):
             name=f"l{index}"
         )
         fake_reader.conn = fake_conn
+        fake_reader.layers.return_value = [
+            MagicMock(name=f"l{index}") for index in range(layers_count)
+        ]
         fake_reader.infos_dataset.side_effect = lambda layer: MetaDatabaseTable(
             name="public.roads", dataset_type="sgbd_postgis"
         )
@@ -680,6 +687,7 @@ class TestInventoryLocalizedOutput(unittest.TestCase):
         read_postgis_mock = MagicMock()
         fake_reader = read_postgis_mock.return_value
         fake_reader.conn = fake_conn
+        fake_reader.layers.return_value = [MagicMock()]
         fake_reader.infos_dataset.return_value = MetaDatabaseTable(
             name="public.roads", dataset_type="sgbd_postgis"
         )
