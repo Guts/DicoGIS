@@ -227,6 +227,39 @@ def test_warning_translated_when_its_type_is_a_key():
     assert row["gdal_warn"].value == _en_texts()["err_nobjet"].strip()
 
 
+def test_translated_warning_keeps_the_message_of_gdal():
+    """A file GDAL can't open: the translated type, then what GDAL said."""
+    serializer = _serializer()
+    metadataset = _vector(
+        processing_succeeded=False,
+        processing_error_type="err_corrupt",
+        processing_error_msg="not recognized as being in a supported file format",
+    )
+
+    row = _row(serializer, "vector", serializer.serialize_metadaset(metadataset))
+
+    assert row["gdal_warn"].value == (
+        f"{_en_texts()['err_corrupt'].strip()}: "
+        "not recognized as being in a supported file format"
+    )
+
+
+def test_text_gdal_could_not_decode_is_saved(tmp_path):
+    """A field name of a MapInfo table in Latin-1, a surrogate in Python: repaired,
+    or the workbook fails to save."""
+    output = tmp_path / "inventory.xlsx"
+    serializer = _serializer(output_path=output)
+    metadataset = _vector(
+        feature_attributes=[AttributeField(name="D\udce9signation", data_type="String")]
+    )
+
+    row = _row(serializer, "vector", serializer.serialize_metadaset(metadataset))
+    serializer.post_serializing()
+
+    assert row["li_chps"].value.startswith("D\u00e9signation")
+    assert output.is_file()
+
+
 def test_cad_dataset_in_its_sheet():
     serializer = _serializer()
 

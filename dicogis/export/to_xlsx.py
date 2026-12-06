@@ -46,6 +46,7 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
+from dicogis.utils.formatters import repair_gdal_text
 
 
 # ##############################################################################
@@ -483,6 +484,10 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             return None
         translated = self.localized_strings.get(str(metadataset.processing_error_type))
         if translated:
+            # with the message of GDAL, when it tells more
+            message = (metadataset.processing_error_msg or "").strip()
+            if message and message != translated.strip():
+                return f"{translated.strip()}: {message}"
             return translated.strip()
         return (
             f"{metadataset.processing_error_type}: {metadataset.processing_error_msg}"
@@ -639,7 +644,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             cell.number_format = NUMBER_FORMATS[column.kind]
             return f"{value:,}" if isinstance(value, int) else str(value)
 
-        text = ILLEGAL_CHARACTERS_RE.sub("", str(value))
+        # bytes GDAL couldn't decode would make the workbook fail to save
+        text = ILLEGAL_CHARACTERS_RE.sub("", repair_gdal_text(str(value)))
         if len(text) > CELL_MAX_LENGTH:
             text = f"{text[: CELL_MAX_LENGTH - 1]}…"
         cell.value = text

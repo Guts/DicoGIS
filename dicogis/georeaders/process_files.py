@@ -49,6 +49,33 @@ utils_global = Utilities()
 # LOG
 logger = logging.getLogger(__name__)
 
+# ############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def _reading_outcome(
+    dataset_to_process: "DatasetToProcess", metadataset: MetaDataset | None
+) -> str:
+    """Log message of a dataset read: a dataset GDAL couldn't open is read without
+    raising, but not successfully.
+
+    Args:
+        dataset_to_process: dataset read
+        metadataset: its metadata
+
+    Returns:
+        log message
+    """
+    if getattr(metadataset, "processing_succeeded", None) is False:
+        return (
+            f"Reading {dataset_to_process.file_path}: flagged as failed "
+            f"({metadataset.processing_error_type}: "
+            f"{metadataset.processing_error_msg})"
+        )
+    return f"Reading {dataset_to_process.file_path} succeeded."
+
+
 # ##############################################################################
 # ############ Classes ############
 # #################################
@@ -268,7 +295,7 @@ class ProcessingFiles:
             ).infos_dataset(
                 source_path=str(absolute_path(dataset_to_process.file_path)),
             )
-            logger.debug(f"Reading {dataset_to_process} succeeded.")
+            logger.debug(_reading_outcome(dataset_to_process, metadataset))
             self.update_progress(
                 message_to_display=f"Reading {dataset_to_process.file_name}: OK"
             )
@@ -283,7 +310,7 @@ class ProcessingFiles:
             metadataset = georeader.infos_dataset(
                 source_path=str(absolute_path(dataset_to_process.file_path)),
             )
-            logger.debug(f"Reading {dataset_to_process} succeeded.")
+            logger.debug(_reading_outcome(dataset_to_process, metadataset))
             self.update_progress(
                 message_to_display=f"Reading {dataset_to_process.file_name}: OK"
             )
