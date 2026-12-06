@@ -25,6 +25,7 @@ from urllib.request import getproxies
 # modules
 from dicogis.__about__ import __title_clean__ as package_name, __version__
 from dicogis.utils.environment import get_gdal_version, get_proj_version
+from dicogis.utils.formatters import repair_gdal_text
 from dicogis.utils.slugger import sluggy
 
 
@@ -41,10 +42,26 @@ logger = logging.getLogger(__name__)  # logs
 # ##################################
 
 
+class RepairingFormatter(logging.Formatter):
+    """Formatter repairing the texts GDAL couldn't decode as UTF-8 (a CRS name from a
+    .prj in Latin-1...): written as is, they make the log handler fail."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Format a record, its bytes in Latin-1 decoded again.
+
+        Args:
+            record: log record
+
+        Returns:
+            formatted message
+        """
+        return repair_gdal_text(super().format(record))
+
+
 class LogManager:
     """Manage logs: configuration, parsing, etc."""
 
-    LOG_FORMAT = logging.Formatter(
+    LOG_FORMAT = RepairingFormatter(
         "%(asctime)s || %(levelname)s "
         "|| %(module)s || %(lineno)d "
         "|| %(funcName)s || %(message)s"

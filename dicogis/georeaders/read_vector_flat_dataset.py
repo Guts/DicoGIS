@@ -157,7 +157,7 @@ class ReadVectorFlatDataset(GeoReaderBase):
             for layer_idx in range(dataset.GetLayerCount()):
                 layer: ogr.Layer = dataset.GetLayer(layer_idx)
                 layer_metadataset = MetaVectorDataset(
-                    name=layer.GetName(), dataset_type="data_layer"
+                    name=repair_gdal_text(layer.GetName()), dataset_type="data_layer"
                 )
                 self.get_infos_layer(in_layer=layer, metadataset=layer_metadataset)
                 metadataset.layers.append(layer_metadataset)
