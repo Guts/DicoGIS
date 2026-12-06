@@ -137,6 +137,38 @@ class TestReadVectorFlatDatasetFormats(unittest.TestCase):
         self._assert_common_metadata(metadataset, fixture_path)
         self.assertEqual(metadataset.format_gdal_short_name, "GeoJSON")
 
+    def test_empty_file_keeps_its_structure(self):
+        """An empty file is flagged err_nobjet, with its fields, geometry type and
+        CRS but no extent."""
+        fixture_path = generate_simple_vector_dataset(
+            gdal_driver_name="ESRI Shapefile",
+            output_path=Path(self.tmp_dir.name, "empty.shp"),
+            features_number=0,
+        )
+
+        metadataset = ReadVectorFlatDataset().infos_dataset(fixture_path)
+
+        self.assertFalse(metadataset.processing_succeeded)
+        self.assertEqual(metadataset.processing_error_type, "err_nobjet")
+        self.assertEqual(metadataset.features_objects_count, 0)
+        self.assertEqual(metadataset.count_feature_attributes, 2)
+        self.assertIn("point", metadataset.geometry_type.lower())
+        self.assertIsNone(metadataset.bbox_wgs84)
+
+    def test_empty_file_without_geometry_type(self):
+        """An empty GeoJSON file stores no geometry type: none is told, the file is
+        still flagged err_nobjet."""
+        fixture_path = generate_simple_vector_dataset(
+            gdal_driver_name="GeoJSON",
+            output_path=Path(self.tmp_dir.name, "empty.geojson"),
+            features_number=0,
+        )
+
+        metadataset = ReadVectorFlatDataset().infos_dataset(fixture_path)
+
+        self.assertEqual(metadataset.processing_error_type, "err_nobjet")
+        self.assertIsNone(metadataset.geometry_type)
+
     @unittest.skipUnless(
         GEOCONCEPT_AVAILABLE,
         "GDAL was built without the optional Geoconcept driver.",

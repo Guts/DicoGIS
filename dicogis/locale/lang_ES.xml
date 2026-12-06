@@ -80,6 +80,6 @@
     <srs_nr>Sin información</srs_nr>
 <!-- Gestion erreurs -->
     <nodata>Ningún dato compatible encontrado.</nodata>
-    <err_nobjet> Este dato no tiene ningún objeto. Nopuede ser procesado!</err_nobjet>
+    <err_nobjet>Ningún objeto en este dato.</err_nobjet>
     <err_corrupt> Archivo corupto </err_corrupt>
 </lang>

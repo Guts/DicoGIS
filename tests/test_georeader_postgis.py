@@ -315,4 +315,4 @@ def test_scenario_cli_inventory_to_excel(pg_scenarios: dict, tmp_path: Path):
         # flagged as a warning only when the table couldn't be read
         assert (row[0].style == "Warning Text") is not succeeded, table
         assert row[2].value == schema, table
-    assert "any object" in rows[f"{SCENARIOS}.empty_points"][-1].value
+    assert "No feature" in rows[f"{SCENARIOS}.empty_points"][-1].value

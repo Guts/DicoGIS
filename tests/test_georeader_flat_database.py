@@ -129,6 +129,35 @@ class TestReadFlatDatabase(unittest.TestCase):
         self.assertEqual(metadataset.cumulated_count_feature_objects, 5)
         self.assertEqual(metadataset.cumulated_count_feature_attributes, 2)
 
+    def test_empty_layer_is_flagged_on_its_own(self):
+        """An empty layer keeps its structure and is flagged err_nobjet, without
+        extent; neither the other layers nor the database are flagged."""
+        fixture_path = _make_multilayer_dataset(
+            gdal_driver_name="GPKG",
+            output_path=Path(self.tmp_dir.name, "with_empty.gpkg"),
+            layers_features_count={"schools": 3, "projects": 0},
+        )
+
+        metadataset = ReadFlatDatabase(
+            localized_strings={"err_nobjet": "Empty."}
+        ).infos_dataset(fixture_path)
+
+        self.assertIsNot(metadataset.processing_succeeded, False)
+        layers = {layer.name: layer for layer in metadataset.layers}
+        self.assertIsNot(layers["schools"].processing_succeeded, False)
+        self.assertIsNotNone(layers["schools"].bbox_wgs84)
+
+        empty = layers["projects"]
+        self.assertFalse(empty.processing_succeeded)
+        self.assertEqual(empty.processing_error_type, "err_nobjet")
+        self.assertEqual(empty.processing_error_msg, "Empty.")
+        self.assertEqual(empty.features_objects_count, 0)
+        self.assertEqual(empty.count_feature_attributes, 1)
+        self.assertIn("point", empty.geometry_type.lower())
+        self.assertEqual(empty.crs_registry_code, "4326")
+        self.assertIsNone(empty.bbox)
+        self.assertIsNone(empty.bbox_wgs84)
+
     def test_read_spatialite(self):
         """A Spatialite database is read the same way as a GeoPackage."""
         fixture_path = generate_simple_vector_dataset(
