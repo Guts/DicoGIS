@@ -234,8 +234,8 @@ def inventory(
         bool,
         typer.Option(
             envvar="DICOGIS_EXPORT_SIZE_PRETTIFY",
-            help="Enable prettified files size in output. "
-            "Example: 1 ko instead of 1024.",
+            help="Show the sizes of the Excel workbook in KB, MB or GB rather than in "
+            "bytes: numbers either way.",
         ),
     ] = False,
     opt_quick_fail: Annotated[

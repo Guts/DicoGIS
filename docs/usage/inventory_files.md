@@ -43,7 +43,7 @@ A file geodatabase (Esri FileGDB, GeoPackage, SpatiaLite) is one dataset, coveri
 
 Without `--output-path`, the output is written in the current folder (the scanned folder from the GUI), named after the scanned folder and the date.
 
-In the workbook, paths are hyperlinks to the parent folder: `--opt-raw-path` writes them as text. Sizes are in bytes: `--opt-prettify-size` writes them as `1 ko` instead of `1024`.
+In the workbook, paths are hyperlinks to the parent folder: `--opt-raw-path` writes them as text. Sizes are numbers, shown in bytes, or in KB, MB or GB with `--opt-prettify-size`: sortable and summable either way.
 
 ## Errors
 
