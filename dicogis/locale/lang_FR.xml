@@ -18,6 +18,16 @@
     <srs_type>Type du SRS</srs_type>
     <codepsg>EPSG</codepsg>
     <emprise>Emprise spatiale</emprise>
+    <bbox_west>Ouest (WGS84)</bbox_west>
+    <bbox_south>Sud (WGS84)</bbox_south>
+    <bbox_east>Est (WGS84)</bbox_east>
+    <bbox_north>Nord (WGS84)</bbox_north>
+    <table_name>Table</table_name>
+    <sheet_postgis>PostGIS</sheet_postgis>
+    <unit_kb>Ko</unit_kb>
+    <unit_mb>Mo</unit_mb>
+    <unit_gb>Go</unit_gb>
+    <workbook_title>Inventaire de données géographiques</workbook_title>
     <format>Format</format>
     <li_depends>Dépendances</li_depends>
     <tot_size>Taille totale</tot_size>

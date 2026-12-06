@@ -22,7 +22,7 @@ from os import getenv
 from typing import Literal
 
 # project
-from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.constants import ISO_TOPIC_CATEGORIES, UNDEFINED_CRS_VALUES
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
     MetaDataset,
@@ -43,10 +43,6 @@ logger = logging.getLogger(__name__)
 # AvailableLocales value -> ISO 639-2/B code
 ISO_639_2_LANGUAGES: dict[str, str] = {"EN": "eng", "ES": "spa", "FR": "fre"}
 
-# what GeoReaderBase.get_srs_details() returns when it can't tell
-_UNDEFINED_CRS_VALUES: frozenset[str] = frozenset(
-    {"srs_undefined", "srs_no_epsg", "srs_nr"}
-)
 
 # ##############################################################################
 # ########## Classes ###############
@@ -214,7 +210,7 @@ class CatalogRecord:
                 *(
                     source.crs_name
                     for source in crs_sources
-                    if source.crs_name not in _UNDEFINED_CRS_VALUES
+                    if source.crs_name not in UNDEFINED_CRS_VALUES
                 ),
             ),
             date_created=_as_date(metadataset.storage_date_created),
@@ -287,8 +283,8 @@ def _crs_code(metadataset: MetaDataset) -> str | None:
     if (
         not registry
         or not code
-        or registry in _UNDEFINED_CRS_VALUES
-        or code in _UNDEFINED_CRS_VALUES
+        or registry in UNDEFINED_CRS_VALUES
+        or code in UNDEFINED_CRS_VALUES
     ):
         return None
     return f"{registry}:{code}"
@@ -340,7 +336,7 @@ def _abstract(metadataset: MetaDataset) -> str:
             lines.append(
                 f"- Features objects count: {metadataset.features_objects_count}"
             )
-    if metadataset.crs_name and metadataset.crs_name not in _UNDEFINED_CRS_VALUES:
+    if metadataset.crs_name and metadataset.crs_name not in UNDEFINED_CRS_VALUES:
         crs_code = _crs_code(metadataset)
         lines.append(
             f"- Spatial Reference System: {metadataset.crs_name}"

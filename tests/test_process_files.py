@@ -443,10 +443,11 @@ class TestProcessDatasetsInQueue(unittest.TestCase):
 
             processor.process_datasets_in_queue()
 
-        sheet = serializer.sheet_raster_files
+        sheet = serializer.sheets["raster"]
         self.assertEqual(sheet["A2"].value, "broken")
         self.assertEqual(sheet["A2"].style, "Warning Text")
-        self.assertEqual(sheet["C2"].value, "boom reading dataset")
+        # the message in the last column, the warnings one
+        self.assertIn("boom reading dataset", sheet.cell(2, sheet.max_column).value)
 
     def test_successful_dataset_is_read_and_exported(self):
         """A dataset that reads successfully is serialized."""

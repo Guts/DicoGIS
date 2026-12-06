@@ -220,7 +220,10 @@ of the errors, set in the palette by `dicogis/ui/error_color.py::set_error_color
    `get_serializer_from_parameters()`, that picks `MetadatasetSerializerXlsx`
    (`to_xlsx.py`), `MetadatasetSerializerJson` (`to_json.py`, with a `flavor`
    of `"dicogis"` or `"udata"`) or `MetadatasetSerializerIso19139`
-   (`to_iso19139.py`) based on `OutputFormats`. Add a new output format here plus
+   (`to_iso19139.py`) based on `OutputFormats`. The Excel sheets declare their columns
+   (`to_xlsx.py::SHEETS`, `XlsxColumn`: header key, kind setting the number format,
+   maximal width) and a dataset makes a row of values keyed like them: never write
+   a cell by its column letter. `docs/reference_tables.py` documents them from there. Add a new output format here plus
    in `dicogis/constants.py::OutputFormats` and, if it writes one file per dataset,
    in `dicogis/export/output_path.py::FOLDER_OUTPUT_FORMATS`.
 

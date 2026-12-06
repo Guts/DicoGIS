@@ -70,9 +70,10 @@ class TestInfosFlatRaster(unittest.TestCase):
             metadataset=ReadRasters().infos_dataset(fixture_file)
         )
 
-        sheet = serializer.sheet_raster_files
+        sheet = serializer.sheets["raster"]
+        headers = [cell.value for cell in sheet[1]]
         self.assertEqual(sheet["A2"].value, fixture_file.stem)
-        self.assertGreater(sheet["D2"].value, 0)  # rows_count
+        self.assertGreater(sheet.cell(2, headers.index("# rows") + 1).value, 0)
 
     def test_read_nonexistent_raster_is_reported_as_error(self):
         """A missing raster file is reported as a failed processing rather
