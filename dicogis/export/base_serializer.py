@@ -66,13 +66,16 @@ class MetadatasetSerializerBase:
         counter rather than overwriting the one written before.
 
         Args:
-            dataset_name: name of the dataset, slugified to build the file name
+            dataset_name: name of the dataset, slugified to build the file name (a
+                PostGIS table: schema.table)
             extension: file extension, with its leading dot
 
         Returns:
             file name, not used yet during this run and now reserved
         """
-        file_stem = sluggy(dataset_name)
+        # a dot separates words, sluggy() would drop it: "schema.table" would give
+        # "schematable"
+        file_stem = sluggy(dataset_name.replace(".", " "))
         filename, counter = f"{file_stem}{extension}", 1
         while filename in self.written_filenames:
             counter += 1

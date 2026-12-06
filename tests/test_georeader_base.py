@@ -76,6 +76,30 @@ class TestGetSrsDetails(unittest.TestCase):
         self.assertEqual(crs_type, "srs_proj")
 
 
+class TestGetSrsType(unittest.TestCase):
+    """Test GeoReaderBase.get_srs_type()."""
+
+    def test_type_of_the_crs(self):
+        """The type is the kind of the CRS: a projected or geographic CRS on a
+        dynamic datum (WGS 84) is projected or geographic, not dynamic."""
+        expected_types = {
+            2154: "srs_proj",  # RGF93 v1 / Lambert-93
+            32633: "srs_proj",  # WGS 84 / UTM zone 33N, dynamic datum
+            4326: "srs_geog",  # WGS 84, dynamic datum
+            4269: "srs_geog",  # NAD83
+            4978: "srs_geoc",  # WGS 84 geocentric
+            5703: "srs_vert",  # NAVD88 height
+            7415: "srs_comp",  # Amersfoort / RD New + NAP height
+        }
+        georeader = ReadVectorFlatDataset()
+        for epsg, expected_type in expected_types.items():
+            with self.subTest(epsg=epsg):
+                spatial_ref = osr.SpatialReference()
+                spatial_ref.ImportFromEPSG(epsg)
+
+                self.assertEqual(georeader.get_srs_type(spatial_ref), expected_type)
+
+
 # #############################################################################
 # ##### Main #######################
 # ##################################

@@ -222,6 +222,18 @@ class TestSerializeMetadataset(unittest.TestCase):
             )
             self.assertEqual(len(list(Path(tmpdirname).glob("*.json"))), 3)
 
+    def test_postgis_table_file_keeps_schema_and_table_apart(self):
+        """The dot between the schema and the table separates them in the file
+        name, rather than vanishing (schematable.json)."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            serializer = _make_serializer(output_path=Path(tmpdirname))
+
+            output_file = serializer.serialize_metadaset(
+                metadataset=MetaDataset(name="transport.main_roads")
+            )
+
+            self.assertEqual(output_file.name, "transport-main_roads.json")
+
     def test_dates_are_isoformatted(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
             serializer = _make_serializer(output_path=Path(tmpdirname))

@@ -319,9 +319,10 @@ class GeoReaderBase:
             logger.info(f"No feature to tell the geometry type of {layer.GetName()}.")
             return None
 
+        # named like the declared types ("Line String"), not in WKT ("LINESTRING")
         layer_geometry_ref = first_feature_object.GetGeometryRef()
-        if hasattr(layer_geometry_ref, "GetGeometryName"):
-            return layer_geometry_ref.GetGeometryName()
+        if layer_geometry_ref is not None:
+            return ogr.GeometryTypeToName(layer_geometry_ref.GetGeometryType())
 
         return None
 
@@ -424,16 +425,17 @@ class GeoReaderBase:
             type of spatial reference
         """
         srs_type = "srs_nr"
-        # srs type
+        # the first match wins: a compound CRS is also projected or geographic, a
+        # derived geographic one also geographic. Dynamic is not a type but a property
+        # of the datum (WGS 84, ITRF...): a projected CRS can be dynamic.
         srs_types_matrix = (
-            (object_spatial_reference.IsDynamic(), "srs_dyna"),
             (object_spatial_reference.IsCompound(), "srs_comp"),
-            (object_spatial_reference.IsDerivedGeographic(), "srs_derg"),
-            (object_spatial_reference.IsGeocentric(), "srs_geoc"),
-            (object_spatial_reference.IsGeographic(), "srs_geog"),
-            (object_spatial_reference.IsLocal(), "srs_loca"),
             (object_spatial_reference.IsProjected(), "srs_proj"),
+            (object_spatial_reference.IsDerivedGeographic(), "srs_derg"),
+            (object_spatial_reference.IsGeographic(), "srs_geog"),
+            (object_spatial_reference.IsGeocentric(), "srs_geoc"),
             (object_spatial_reference.IsVertical(), "srs_vert"),
+            (object_spatial_reference.IsLocal(), "srs_loca"),
         )
         # searching for a match with one of srs types
         for srs_type_check in srs_types_matrix:

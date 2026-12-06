@@ -59,7 +59,9 @@ class TestReadCadDxf(unittest.TestCase):
         self.assertEqual(metadataset.dataset_type, "flat_cad")
         self.assertTrue(metadataset.processing_succeeded is not False)
         self.assertEqual(metadataset.features_objects_count, 5)
-        self.assertIsInstance(metadataset.geometry_type, str)
+        # DXF declares no geometry type: told by the first feature, named like the
+        # declared ones, not in WKT ("POINT")
+        self.assertEqual(metadataset.geometry_type, "Point")
         self.assertIsInstance(metadataset.bbox, tuple)
         self.assertEqual(metadataset.format_gdal_short_name, "DXF")
         self.assertEqual(metadataset.name, fixture_path.stem)
