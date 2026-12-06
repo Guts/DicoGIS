@@ -37,6 +37,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 from dicogis.__about__ import __title__, __version__
 from dicogis.constants import UNDEFINED_CRS_VALUES
 from dicogis.export.base_serializer import MetadatasetSerializerBase
+from dicogis.export.xlsx_summary import SummaryCounts, SummaryWriter
+from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
     MetaDatabaseTable,
@@ -204,6 +206,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         output_path: Path | None = None,
         opt_raw_path: bool = False,
         opt_size_prettify: bool = True,
+        context: InventoryContext | None = None,
     ) -> None:
         """Store metadata into Excel worksheets.
 
@@ -213,6 +216,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             opt_raw_path: write the paths as text rather than as links to their folder
             opt_size_prettify: show the sizes in KB, MB or GB rather than in bytes;
                 numbers either way
+            context: context of the inventory, written in the summary sheet
         """
         self.workbook = Workbook(iso_dates=True)
         # deleting the default worksheet
@@ -229,6 +233,9 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.sheets: dict[str, Worksheet] = {}
         # sheet id -> widest value of each column, in characters
         self._widths: dict[str, list[int]] = {}
+        self.context = context
+        # counted while writing, for the summary sheet
+        self.summary = SummaryCounts()
 
     # ------------ Setting workbook ---------------------
 
@@ -280,8 +287,26 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         return self.sheets[sheet_id]
 
     def post_serializing(self) -> None:
-        """Lay out the sheets and save the workbook."""
+        """Lay out the sheets, write the summary and save the workbook."""
         self.tune_workbook()
+        SummaryWriter(
+            workbook=self.workbook,
+            localized_strings=self.localized_strings,
+            sheet_titles={
+                sheet_id: sheet.title for sheet_id, sheet in self.sheets.items()
+            },
+            size_number_format=self.size_number_format,
+        ).write(
+            summary=self.summary,
+            context=self.context,
+            options=[
+                self.localized_strings.get(key, key)
+                for key in (
+                    "ctx_size_pretty" if self.opt_size_prettify else "ctx_size_bytes",
+                    "ctx_path_raw" if self.opt_raw_path else "ctx_path_link",
+                )
+            ],
+        )
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self.workbook.save(filename=self.output_path)
         logger.info(f"Workbook saved under {self.output_path}")
@@ -563,6 +588,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         _, columns = SHEETS[sheet_id]
         row_index = sheet.max_row + 1
         widths = self._widths[sheet_id]
+        self.summary.add_row(sheet_id, values, warning)
         if warning:
             values = {**values, columns[-1].key: warning}
 
@@ -631,33 +657,55 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         Returns:
             index of the (last) row written, None for an unknown kind of dataset
         """
+        sheet_id = self.sheet_id_of(metadataset)
+        if sheet_id is None:
+            logger.error(
+                f"No matching serializer for {metadataset.name} "
+                f"(in {metadataset.path_as_str}): {metadataset.dataset_type}"
+            )
+            return None
+
+        self.summary.add_dataset(sheet_id, size=metadataset.storage_size)
         warning = self.error_message(metadataset)
-        if isinstance(metadataset, MetaDatabaseTable):
+        if sheet_id == "sgbd":
             return self.write_row(
                 "sgbd", self.table_values(metadataset), warning=warning
             )
-        if isinstance(metadataset, MetaDatabaseFlat):
+        if sheet_id == "filedb":
             return self.store_md_flat_geodatabases(metadataset, warning=warning)
-        if isinstance(metadataset, MetaRasterDataset):
+        if sheet_id == "raster":
             return self.write_row(
                 "raster",
                 {**self.file_values(metadataset), **self.raster_values(metadataset)},
                 warning=warning,
             )
+        return self.write_row(
+            sheet_id,
+            {**self.file_values(metadataset), **self.layer_values(metadataset)},
+            warning=warning,
+        )
+
+    @staticmethod
+    def sheet_id_of(metadataset: MetaDataset) -> str | None:
+        """Sheet of a dataset, from its kind.
+
+        Args:
+            metadataset: metadataset
+
+        Returns:
+            id of its sheet, a key of SHEETS, None for an unknown kind of dataset
+        """
+        if isinstance(metadataset, MetaDatabaseTable):
+            return "sgbd"
+        if isinstance(metadataset, MetaDatabaseFlat):
+            return "filedb"
+        if isinstance(metadataset, MetaRasterDataset):
+            return "raster"
         if isinstance(metadataset, MetaVectorDataset) and metadataset.dataset_type in (
             "flat_vector",
             "flat_cad",
         ):
-            return self.write_row(
-                "cad" if metadataset.dataset_type == "flat_cad" else "vector",
-                {**self.file_values(metadataset), **self.layer_values(metadataset)},
-                warning=warning,
-            )
-
-        logger.error(
-            f"No matching serializer for {metadataset.name} "
-            f"(in {metadataset.path_as_str}): {metadataset.dataset_type}"
-        )
+            return "cad" if metadataset.dataset_type == "flat_cad" else "vector"
         return None
 
     def store_md_flat_geodatabases(

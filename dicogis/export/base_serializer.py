@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dicogis.export.catalog_record import CatalogRecordSettings
+    from dicogis.models.inventory_context import InventoryContext
 
 
 # ############################################################################
@@ -109,6 +110,7 @@ class MetadatasetSerializerBase:
         language: str | tuple | None = None,
         opt_include_original_path: bool | None = None,
         catalog_record_settings: CatalogRecordSettings | None = None,
+        inventory_context: InventoryContext | None = None,
     ) -> MetadatasetSerializerBase:
         """Initiate the adequat serializer depending on parameters.
 
@@ -127,6 +129,8 @@ class MetadatasetSerializerBase:
             catalog_record_settings: settings of the metadata records (iso19139),
                 built by the caller. Replaces language and opt_include_original_path,
                 and the environment variables.
+            inventory_context: context of the inventory, written in the summary of
+                the Excel workbook. Defaults to None: no context.
 
         Returns:
             serializer already initialized
@@ -150,6 +154,7 @@ class MetadatasetSerializerBase:
                 opt_raw_path=opt_raw_path,
                 opt_size_prettify=opt_prettify_size,
                 output_path=output_path,
+                context=inventory_context,
             )
         elif format_or_serializer == OutputFormats.json:
             output_serializer = MetadatasetSerializerJson(

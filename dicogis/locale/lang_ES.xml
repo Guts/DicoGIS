@@ -28,6 +28,49 @@
     <unit_mb>MB</unit_mb>
     <unit_gb>GB</unit_gb>
     <workbook_title>Inventario de datos geográficos</workbook_title>
+<!-- Output file: summary sheet -->
+    <sheet_summary>Resumen</sheet_summary>
+    <summary_title>Inventario DicoGIS</summary_title>
+    <summary_subtitle>Resumen de este libro: cómo se hizo, qué contiene</summary_subtitle>
+    <summary_context>Contexto</summary_context>
+    <ctx_generated_by>Generado por</ctx_generated_by>
+    <ctx_generated_on>Generado el</ctx_generated_on>
+    <ctx_duration>Duración</ctx_duration>
+    <ctx_folder>Carpeta</ctx_folder>
+    <ctx_pg_services>Servicios PostGIS</ctx_pg_services>
+    <ctx_excluded_schemas>Esquemas ignorados</ctx_excluded_schemas>
+    <ctx_formats>Formatos</ctx_formats>
+    <ctx_all>todos</ctx_all>
+    <ctx_language>Idioma</ctx_language>
+    <ctx_options>Opciones</ctx_options>
+    <ctx_size_pretty>tamaños en KB, MB o GB</ctx_size_pretty>
+    <ctx_size_bytes>tamaños en bytes</ctx_size_bytes>
+    <ctx_path_link>rutas como enlaces</ctx_path_link>
+    <ctx_path_raw>rutas como texto</ctx_path_raw>
+    <ctx_go_on>errores registrados, sin detenerse</ctx_go_on>
+    <ctx_quick_fail>detenido en el primer error</ctx_quick_fail>
+    <summary_datasets>Conjuntos de datos</summary_datasets>
+    <sum_kind>Tipo</sum_kind>
+    <sum_sheet>Hoja</sum_sheet>
+    <sum_datasets>Conjuntos de datos</sum_datasets>
+    <sum_layers>Capas</sum_layers>
+    <sum_features>Objetos</sum_features>
+    <sum_size>Tamaño</sum_size>
+    <sum_warnings>Advertencias</sum_warnings>
+    <sum_total>Total</sum_total>
+    <kind_vector>Archivos vectoriales</kind_vector>
+    <kind_raster>Archivos ráster</kind_raster>
+    <kind_filedb>Bases de datos de archivos</kind_filedb>
+    <kind_cad>Archivos CAD</kind_cad>
+    <kind_sgbd>Tablas PostGIS</kind_sgbd>
+    <by_format>Por formato</by_format>
+    <by_crs>Por sistema de referencia de coordenadas</by_crs>
+    <by_geometry>Por tipo de geometría</by_geometry>
+    <sum_crs>SRC</sum_crs>
+    <sum_layer_note>una capa de base de datos de archivos cuenta como un conjunto de datos</sum_layer_note>
+    <sum_other>Otros</sum_other>
+    <sum_unknown>Desconocido</sum_unknown>
+    <sum_not_read>No leído</sum_not_read>
     <format>Formato</format>
     <li_depends>Relacionados</li_depends>
     <tot_size>Tamaño total</tot_size>

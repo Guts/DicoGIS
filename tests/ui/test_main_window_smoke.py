@@ -575,7 +575,7 @@ def _postgis_output_path(window, monkeypatch) -> Path:
     class SerializerBuiltError(Exception):
         pass
 
-    def build_serializer(output_path: Path) -> None:
+    def build_serializer(output_path: Path, context=None) -> None:
         raise SerializerBuiltError(output_path)
 
     monkeypatch.setattr(window, "_build_serializer", build_serializer)

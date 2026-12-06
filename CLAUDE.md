@@ -223,7 +223,12 @@ of the errors, set in the palette by `dicogis/ui/error_color.py::set_error_color
    (`to_iso19139.py`) based on `OutputFormats`. The Excel sheets declare their columns
    (`to_xlsx.py::SHEETS`, `XlsxColumn`: header key, kind setting the number format,
    maximal width) and a dataset makes a row of values keyed like them: never write
-   a cell by its column letter. `docs/reference_tables.py` documents them from there. Add a new output format here plus
+   a cell by its column letter. `docs/reference_tables.py` documents them from there.
+   The first sheet, the summary (`xlsx_summary.py`), is counted while the rows are
+   written and written as values, not formulas (openpyxl doesn't compute them),
+   again at each save; its context (`dicogis/models/inventory_context.py::InventoryContext`:
+   folder, services, formats, start time) is given by both entry points through
+   `get_serializer_from_parameters(inventory_context=...)`. Add a new output format here plus
    in `dicogis/constants.py::OutputFormats` and, if it writes one file per dataset,
    in `dicogis/export/output_path.py::FOLDER_OUTPUT_FORMATS`.
 

@@ -21,11 +21,8 @@ pytest.importorskip("osgeo", reason="GDAL (gdal extra) required")
 from osgeo import ogr  # noqa: E402
 
 # project
-from dicogis.georeaders.read_postgis import (  # noqa: E402
-    ReadPostGIS,
-    parse_schemas,
-    schema_of,
-)
+from dicogis.georeaders.read_postgis import ReadPostGIS, schema_of  # noqa: E402
+from dicogis.listing.geodata_listing import parse_schemas  # noqa: E402
 
 
 # ##############################################################################

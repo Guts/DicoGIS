@@ -16,6 +16,7 @@ from osgeo import gdal, ogr
 # package
 from dicogis.constants import GDAL_POSTGIS_OPEN_OPTIONS
 from dicogis.georeaders.base_georeader import GeoReaderBase
+from dicogis.listing.geodata_listing import parse_schemas
 from dicogis.models.database_connection import DatabaseConnection
 from dicogis.models.metadataset import MetaDatabaseTable
 
@@ -31,29 +32,6 @@ logger = logging.getLogger(__name__)
 # ############################################################################
 # ######### Functions #############
 # #################################
-
-
-def parse_schemas(values: Iterable[str] | str | None) -> tuple[str, ...]:
-    """Read a list of schemas names, as typed: separated by commas, by spaces (an
-    environment variable split by the CLI), or both.
-
-    Args:
-        values: schemas names, or strings holding several of them
-
-    Returns:
-        schemas names, without blanks nor duplicates, in their order
-    """
-    if values is None:
-        return ()
-    if isinstance(values, str):
-        values = [values]
-    names = [
-        name.strip()
-        for value in values
-        for name in value.replace(",", " ").split()
-        if name.strip()
-    ]
-    return tuple(dict.fromkeys(names))
 
 
 def schema_of(layer_name: str) -> str:

@@ -158,3 +158,24 @@ if __name__ == "__main__":
     import sys
 
     sys.exit(__import__("pytest").main([__file__]))
+
+
+def test_checked_formats_for_the_summary(qtbot):
+    """All the formats the installed GDAL can read checked: "all", None; else the
+    labels of the checked ones."""
+    with patch(
+        "dicogis.ui.wdg_tab_files.is_format_supported_by_gdal",
+        side_effect=lambda format_name, available_drivers=None: format_name != "gxt",
+    ):
+        widget = TabFiles()
+    qtbot.addWidget(widget)
+    widget.set_filters_state(dict.fromkeys(widget.get_filters_state(), True))
+
+    # the Geoconcept checkbox, disabled, doesn't count
+    assert widget.get_checked_formats() is None
+
+    widget.cbx_shp.setChecked(False)
+
+    formats = widget.get_checked_formats()
+    assert widget.cbx_shp.text() not in formats
+    assert widget.cbx_gpkg.text().replace("&", "") in formats
