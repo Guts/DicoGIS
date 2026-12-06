@@ -8,8 +8,7 @@ What DicoGIS writes for each output format (`--output-format`, or the selector b
 
 Each sheet is an Excel table: banded rows, a filter on each column, first row and column frozen. Counts, sizes, coordinates and dates are numbers, formatted but sortable. The extent is in WGS 84, comparable from a dataset to another. A dataset read with an error or a warning (an empty layer...) has its name highlighted and the message in the last column. Printed, a sheet fits the width of an A4 page, in landscape, with its headers on each page.
 
-```{include} _xlsx_columns.md
-```
+The columns of each sheet, with examples: see [Metadata read](./metadata.md). Example: {download}`dicogis_samples.xlsx <../_samples/dicogis_samples.xlsx>`.
 
 ## JSON files
 
@@ -17,11 +16,39 @@ Each sheet is an Excel table: banded rows, a filter on each column, first row an
 
 `udata`: one JSON file per dataset, shaped as a uData dataset: title, slug, description, tags and DicoGIS extras. See [Publishing to uData](./publish_udata.md).
 
+Examples, made from the [sample datasets](./metadata.md#sample-files): {download}`dicogis_samples_json.zip <../_samples/dicogis_samples_json.zip>`, {download}`dicogis_samples_udata.zip <../_samples/dicogis_samples_udata.zip>`.
+
+:::{dropdown} `json` of a shapefile
+
+```{literalinclude} ../_samples/json_bike_stations.json
+:language: json
+```
+
+:::
+
+:::{dropdown} `udata` of a shapefile
+
+```{literalinclude} ../_samples/udata_bike_stations.json
+:language: json
+```
+
+:::
+
 ## ISO 19139 XML files
 
 `iso19139`: one ISO 19139 record per dataset, a file geodatabase making one record covering all its layers. The record is identified (`gmd:fileIdentifier`) by a UUID derived from the location of the dataset, and holds its language and date (`gmd:dateStamp`). The fields filled by DicoGIS:
 
 ```{include} _iso19139_fields.md
 ```
+
+Examples, made from the [sample datasets](./metadata.md#sample-files): {download}`dicogis_samples_iso19139.zip <../_samples/dicogis_samples_iso19139.zip>`.
+
+:::{dropdown} `iso19139` of a shapefile
+
+```{literalinclude} ../_samples/iso19139_bike_stations.xml
+:language: xml
+```
+
+:::
 
 Records are valid against the XSD. For the ISO 19115 rules checked by GeoNetwork, see [Publishing to GeoNetwork](./publish_geonetwork.md#validity).

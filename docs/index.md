@@ -97,6 +97,7 @@ caption: Reference
 ---
 usage/cli
 usage/settings
+usage/metadata
 usage/outputs
 ```
 
