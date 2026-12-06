@@ -8,6 +8,7 @@
 
 # Standard library
 import logging
+from collections.abc import Iterable
 
 # 3rd party libraries
 from osgeo import gdal, ogr
@@ -28,6 +29,48 @@ from dicogis.models.metadataset import MetaDatabaseTable
 logger = logging.getLogger(__name__)
 
 # ############################################################################
+# ######### Functions #############
+# #################################
+
+
+def parse_schemas(values: Iterable[str] | str | None) -> tuple[str, ...]:
+    """Read a list of schemas names, as typed: separated by commas, by spaces (an
+    environment variable split by the CLI), or both.
+
+    Args:
+        values: schemas names, or strings holding several of them
+
+    Returns:
+        schemas names, without blanks nor duplicates, in their order
+    """
+    if values is None:
+        return ()
+    if isinstance(values, str):
+        values = [values]
+    names = [
+        name.strip()
+        for value in values
+        for name in value.replace(",", " ").split()
+        if name.strip()
+    ]
+    return tuple(dict.fromkeys(names))
+
+
+def schema_of(layer_name: str) -> str:
+    """Schema of a PostGIS layer from its name.
+
+    Args:
+        layer_name: name of the layer, schema.table; GDAL names the tables of the
+            public schema without it
+
+    Returns:
+        name of the schema
+    """
+    schema, separator, _ = layer_name.partition(".")
+    return schema if separator else "public"
+
+
+# ############################################################################
 # ######### Classes #############
 # #################################
 
@@ -45,6 +88,7 @@ class ReadPostGIS(GeoReaderBase):
         password: str | None = None,
         service: str | None = None,
         views_included: bool = True,
+        excluded_schemas: Iterable[str] | str | None = None,
         localized_strings: dict | None = None,
     ) -> None:
         """Uses OGR to extract basic informations about geodata stored into a PostGIS
@@ -62,6 +106,8 @@ class ReadPostGIS(GeoReaderBase):
                 the database. If defined, other connection parameters are ignored. \
                 Defaults to None.
             views_included (bool, optional): option to include views. Defaults to True.
+            excluded_schemas: schemas whose tables are ignored (extensions like tiger
+                or topology...), separated by commas or spaces. Defaults to None.
             localized_strings: translated strings. Defaults to the system locale's.
         """
 
@@ -71,6 +117,7 @@ class ReadPostGIS(GeoReaderBase):
         # filled on first use by get_relations_comments(), queried once per reader
         self._relations_comments: dict[str, str] | None = None
         self.views_included = views_included
+        self.excluded_schemas = parse_schemas(excluded_schemas)
 
         # connection infos as attributes
         self.db_connection = DatabaseConnection(
@@ -131,6 +178,30 @@ class ReadPostGIS(GeoReaderBase):
         otherwise hold the tables read (ALTER, DROP...) as long as the reader lives,
         the GUI staying open."""
         self.conn = None
+
+    def layers(self) -> list[ogr.Layer]:
+        """Tables and views to read: the ones of the connection, but the ones of the
+        excluded schemas.
+
+        Returns:
+            layers to read
+        """
+        layers = [
+            self.conn.GetLayerByIndex(index)
+            for index in range(self.conn.GetLayerCount())
+        ]
+        if not self.excluded_schemas:
+            return layers
+        kept = [
+            layer
+            for layer in layers
+            if schema_of(layer.GetName()) not in self.excluded_schemas
+        ]
+        logger.info(
+            f"{len(layers) - len(kept)} tables of the ignored schemas "
+            f"({', '.join(self.excluded_schemas)}) left out, {len(kept)} to read."
+        )
+        return kept
 
     def get_postgis_version(self) -> str | None:
         """Returns the version of PostGIS extension.

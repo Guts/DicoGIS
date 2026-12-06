@@ -22,6 +22,7 @@ In the GUI, a variable imposes its setting over `options.ini`, in `File > Settin
 | `DICOGIS_LISTING_PARALLEL_SCAN`     | `--opt-parallel-scan` / `--no-opt-parallel-scan` | `false`       |
 | `DICOGIS_OPEN_OUTPUT`               | `--opt-open-output` / `--no-opt-open-output`     | `true` (CLI), `false` (GUI, which has an `Open` button) |
 | `DICOGIS_OUTPUT_FORMAT`             | `--output-format` (`excel`, `json`, `udata` or `iso19139`) | `excel` |
+| `DICOGIS_POSTGRES_EXCLUDED_SCHEMAS` | `--pg-excluded-schemas` (separated by spaces or commas) | none, see [Inventory of PostGIS](./inventory_postgis.md) |
 | `DICOGIS_QUICK_FAIL`                | `--opt-quick-fail`                               | `false`       |
 
 #### About the parallel folder scan

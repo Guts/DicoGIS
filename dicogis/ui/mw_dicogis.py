@@ -1596,6 +1596,7 @@ class DicoGIS(QMainWindow):
         sgbd_reader = ReadPostGIS(
             service=self.wdg_tab_database.get_selected_pg_service(),
             views_included=self.wdg_tab_database.get_views_enabled(),
+            excluded_schemas=self.wdg_tab_database.get_excluded_schemas(),
             localized_strings=self.localized_strings,
         )
         sgbd_reader.get_connection()
@@ -1616,7 +1617,7 @@ class DicoGIS(QMainWindow):
 
         self.set_status_message(
             self.tr("{count} tables found in the PostGIS database.").format(
-                count=format_number(sgbd_reader.conn.GetLayerCount())
+                count=format_number(len(sgbd_reader.layers()))
             )
         )
 

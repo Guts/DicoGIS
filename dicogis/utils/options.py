@@ -149,6 +149,9 @@ class OptionsManager:
         parent.wdg_tab_database.set_views_enabled(
             bool(str2bool(self.config.get("database", "opt_views")))
         )
+        parent.wdg_tab_database.set_excluded_schemas(
+            self.config.get("database", "excluded_schemas", fallback="")
+        )
 
         # log
         logger.info("Last options loaded")
@@ -167,6 +170,23 @@ class OptionsManager:
             self.config.add_section("ui")
         self.config.set("ui", "geometry", parent.get_window_geometry())
         return self._write()
+
+    def _set_database_settings(self, parent: "DicoGIS") -> None:
+        """Set the settings of the Database tab, but the ones imposed by an
+        environment variable.
+
+        Args:
+            parent: main window
+        """
+        database_tab = parent.wdg_tab_database
+        self.config.set(
+            "database", "last_used_pg_service", database_tab.get_selected_pg_service()
+        )
+        self.config.set("database", "opt_views", str(database_tab.get_views_enabled()))
+        if "excluded_schemas" not in database_tab.imposed_settings():
+            self.config.set(
+                "database", "excluded_schemas", database_tab.get_excluded_schemas()
+            )
 
     def save_settings(self, parent: "DicoGIS") -> bool:
         """save last options in order to make the next excution more easy"""
@@ -254,15 +274,7 @@ class OptionsManager:
         for key, value in parent.wdg_tab_files.get_filters_state().items():
             self.config.set("filters", key, str(int(value)))
 
-        # database settings
-        self.config.set(
-            "database",
-            "last_used_pg_service",
-            parent.wdg_tab_database.get_selected_pg_service(),
-        )
-        self.config.set(
-            "database", "opt_views", str(parent.wdg_tab_database.get_views_enabled())
-        )
+        self._set_database_settings(parent)
 
         # proxy settings of former versions, never applied to the network requests
         self.config.remove_section("proxy")

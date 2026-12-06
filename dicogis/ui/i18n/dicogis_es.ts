@@ -518,38 +518,38 @@ Carpetas recorridas: {folders}</translation>
         <translation>Se necesita un servicio PostgreSQL.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1612" />
-        <location filename="../mw_dicogis.py" line="1607" />
+        <location filename="../mw_dicogis.py" line="1613" />
+        <location filename="../mw_dicogis.py" line="1608" />
         <source>Connection failed: {reason}</source>
         <translation>La conexión falló: {reason}</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1618" />
+        <location filename="../mw_dicogis.py" line="1619" />
         <source>{count} tables found in the PostGIS database.</source>
         <translation>{count} tablas encontradas en la base PostGIS.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1727" />
+        <location filename="../mw_dicogis.py" line="1728" />
         <source>Quit DicoGIS</source>
         <translation>Salir de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1729" />
+        <location filename="../mw_dicogis.py" line="1730" />
         <source>A processing is running.</source>
         <translation>Hay un procesamiento en curso.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1731" />
+        <location filename="../mw_dicogis.py" line="1732" />
         <source>Stop it and quit DicoGIS? What's already processed stays in the output.</source>
         <translation>¿Detenerlo y salir de DicoGIS? Lo ya procesado se queda en la salida.</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1737" />
+        <location filename="../mw_dicogis.py" line="1738" />
         <source>Stop and quit</source>
         <translation>Detener y salir</translation>
     </message>
     <message>
-        <location filename="../mw_dicogis.py" line="1740" />
+        <location filename="../mw_dicogis.py" line="1741" />
         <source>Continue the processing</source>
         <translation>Continuar el procesamiento</translation>
     </message>
@@ -706,257 +706,257 @@ Carpetas recorridas: {folders}</translation>
 </context><context>
     <name>SettingsWidget</name>
     <message>
-        <location filename="../wdg_settings.py" line="338" />
+        <location filename="../wdg_settings.py" line="335" />
         <source>Farming</source>
         <translation>Agricultura</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="339" />
+        <location filename="../wdg_settings.py" line="336" />
         <source>Biota</source>
         <translation>Biota</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="340" />
+        <location filename="../wdg_settings.py" line="337" />
         <source>Boundaries</source>
         <translation>Límites</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="341" />
+        <location filename="../wdg_settings.py" line="338" />
         <source>Climatology, meteorology, atmosphere</source>
         <translation>Climatología, meteorología, atmósfera</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="344" />
+        <location filename="../wdg_settings.py" line="341" />
         <source>Economy</source>
         <translation>Economía</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="345" />
+        <location filename="../wdg_settings.py" line="342" />
         <source>Elevation</source>
         <translation>Elevación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="346" />
+        <location filename="../wdg_settings.py" line="343" />
         <source>Environment</source>
         <translation>Medio ambiente</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="347" />
+        <location filename="../wdg_settings.py" line="344" />
         <source>Geoscientific information</source>
         <translation>Información geocientífica</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="348" />
+        <location filename="../wdg_settings.py" line="345" />
         <source>Health</source>
         <translation>Salud</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="349" />
+        <location filename="../wdg_settings.py" line="346" />
         <source>Imagery, base maps, earth cover</source>
         <translation>Imágenes, mapas base, cobertura terrestre</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="350" />
+        <location filename="../wdg_settings.py" line="347" />
         <source>Intelligence, military</source>
         <translation>Inteligencia, militar</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="351" />
+        <location filename="../wdg_settings.py" line="348" />
         <source>Inland waters</source>
         <translation>Aguas continentales</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="352" />
+        <location filename="../wdg_settings.py" line="349" />
         <source>Location</source>
         <translation>Localización</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="353" />
+        <location filename="../wdg_settings.py" line="350" />
         <source>Oceans</source>
         <translation>Océanos</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="354" />
+        <location filename="../wdg_settings.py" line="351" />
         <source>Planning, cadastre</source>
         <translation>Planificación, catastro</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="355" />
+        <location filename="../wdg_settings.py" line="352" />
         <source>Society</source>
         <translation>Sociedad</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="356" />
+        <location filename="../wdg_settings.py" line="353" />
         <source>Structure</source>
         <translation>Estructura</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="357" />
+        <location filename="../wdg_settings.py" line="354" />
         <source>Transportation</source>
         <translation>Transporte</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="358" />
+        <location filename="../wdg_settings.py" line="355" />
         <source>Utilities, communication</source>
         <translation>Servicios públicos, comunicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="364" />
+        <location filename="../wdg_settings.py" line="361" />
         <source>Application</source>
         <translation>Aplicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="365" />
+        <location filename="../wdg_settings.py" line="362" />
         <source>Interface &amp;style:</source>
         <translation>E&amp;stilo de la interfaz:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="366" />
+        <location filename="../wdg_settings.py" line="363" />
         <source>&amp;Appearance:</source>
         <translation>&amp;Apariencia:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="368" />
+        <location filename="../wdg_settings.py" line="365" />
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="368" />
+        <location filename="../wdg_settings.py" line="365" />
         <source>Light</source>
         <translation>Claro</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="368" />
+        <location filename="../wdg_settings.py" line="365" />
         <source>Dark</source>
         <translation>Oscuro</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="372" />
+        <location filename="../wdg_settings.py" line="369" />
         <source>Notification sound at the end of a run</source>
         <translation>Sonido de notificación al terminar un procesamiento</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="374" />
+        <location filename="../wdg_settings.py" line="371" />
         <source>Verbose (debug) logging</source>
         <translation>Registro detallado (depuración)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="376" />
+        <location filename="../wdg_settings.py" line="373" />
         <source>Analysis</source>
         <translation>Análisis</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="377" />
+        <location filename="../wdg_settings.py" line="374" />
         <source>Stop at the first error</source>
         <translation>Detener en el primer error</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="378" />
+        <location filename="../wdg_settings.py" line="375" />
         <source>Parallelize folder scan</source>
         <translation>Paralelizar el análisis de carpetas</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="380" />
+        <location filename="../wdg_settings.py" line="377" />
         <source>Recommended only for network-mounted / high-latency storage; can be slower on local/fast storage.</source>
         <translation>Recomendado solo para almacenamiento en red o de alta latencia; puede ser más lento en almacenamiento local rápido.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="385" />
+        <location filename="../wdg_settings.py" line="382" />
         <source>Parallel workers:</source>
         <translation>Procesos paralelos:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="386" />
+        <location filename="../wdg_settings.py" line="383" />
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="388" />
+        <location filename="../wdg_settings.py" line="385" />
         <source>Output</source>
         <translation>Salida</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="389" />
+        <location filename="../wdg_settings.py" line="386" />
         <source>Open the output when processing ends</source>
         <translation>Abrir el resultado al terminar el procesamiento</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="391" />
+        <location filename="../wdg_settings.py" line="388" />
         <source>Readable file sizes (KB, MB, GB)</source>
         <translation>Tamaños legibles (KB, MB, GB)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="394" />
+        <location filename="../wdg_settings.py" line="391" />
         <source>Paths as plain text rather than links (Excel)</source>
         <translation>Rutas en texto en lugar de enlaces (Excel)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="397" />
+        <location filename="../wdg_settings.py" line="394" />
         <source>ISO 19139 records</source>
         <translation>Fichas ISO 19139</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="398" />
+        <location filename="../wdg_settings.py" line="395" />
         <source>Contact email:</source>
         <translation>Correo de contacto:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="399" />
+        <location filename="../wdg_settings.py" line="396" />
         <source>Contact organisation:</source>
         <translation>Organización de contacto:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="400" />
+        <location filename="../wdg_settings.py" line="397" />
         <source>Topic category:</source>
         <translation>Categoría ISO:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="401" />
+        <location filename="../wdg_settings.py" line="398" />
         <source>None</source>
         <translation>Ninguna</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="405" />
+        <location filename="../wdg_settings.py" line="402" />
         <source>Include the original location of the datasets</source>
         <translation>Incluir la ubicación original de los datos</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="408" />
+        <location filename="../wdg_settings.py" line="405" />
         <source>Publication</source>
         <translation>Publicación</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="409" />
+        <location filename="../wdg_settings.py" line="406" />
         <source>Network timeout:</source>
         <translation>Tiempo de espera de red:</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="411" />
+        <location filename="../wdg_settings.py" line="408" />
         <source>Environment variables</source>
         <translation>Variables de entorno</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="413" />
+        <location filename="../wdg_settings.py" line="410" />
         <source>A setting given by an environment variable can't be changed here. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND and DICOGIS_UUID_NAMESPACE only exist as variables.</source>
         <translation>Un ajuste dado por una variable de entorno no se cambia aquí. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND y DICOGIS_UUID_NAMESPACE solo existen como variables.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="420" />
+        <location filename="../wdg_settings.py" line="417" />
         <source>Environment variables of DicoGIS</source>
         <translation>Variables de entorno de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="423" />
+        <location filename="../wdg_settings.py" line="420" />
         <source>Variable</source>
         <translation>Variable</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="423" />
+        <location filename="../wdg_settings.py" line="420" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="425" />
+        <location filename="../wdg_settings.py" line="422" />
         <source>See supported variables</source>
         <translation>Ver variables admitidas</translation>
     </message>
@@ -1015,34 +1015,39 @@ Carpetas recorridas: {folders}</translation>
 </context><context>
     <name>TabDatabaseServer</name>
     <message>
-        <location filename="../wdg_tab_database.py" line="123" />
+        <location filename="../wdg_tab_database.py" line="156" />
         <source>PostgreSQL connection</source>
         <translation>Conexión PostgreSQL</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="124" />
+        <location filename="../wdg_tab_database.py" line="157" />
         <source>Include views</source>
         <translation>Incluir las vistas</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="125" />
+        <location filename="../wdg_tab_database.py" line="158" />
         <source>&amp;Manage services…</source>
         <translation>&amp;Gestionar los servicios…</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="127" />
+        <location filename="../wdg_tab_database.py" line="160" />
         <source>Create, change or remove the services of {path}</source>
         <translation>Crear, modificar o eliminar los servicios de {path}</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="132" />
+        <location filename="../wdg_tab_database.py" line="165" />
         <source>The services editor can't run outside QGIS next to the QGIS Python bindings: edit {path} directly.</source>
         <translation>El editor de servicios no puede funcionar fuera de QGIS junto a los bindings Python de QGIS: edite {path} directamente.</translation>
     </message>
     <message>
-        <location filename="../wdg_tab_database.py" line="137" />
+        <location filename="../wdg_tab_database.py" line="170" />
         <source>PG &amp;service:</source>
         <translation>&amp;Servicio PG:</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_database.py" line="171" />
+        <source>&amp;Ignored schemas:</source>
+        <translation>Esquemas &amp;ignorados:</translation>
     </message>
     <message>
         <source>New PostgreSQL service</source>
@@ -1811,6 +1816,11 @@ Carpetas recorridas: {folders}</translation>
         <location filename="../wdg_tab_database.ui" line="0" />
         <source>Views enabled</source>
         <translation>Vistas lógicas activadas</translation>
+    </message>
+    <message>
+        <location filename="../wdg_tab_database.ui" line="0" />
+        <source>Ignored schemas:</source>
+        <translation>Esquemas ignorados:</translation>
     </message>
     <message>
         <source>Choose a PostgreSQL service to allow DicoGIS authenticates with your database</source>
