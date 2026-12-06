@@ -265,22 +265,6 @@ class ReadPostGIS(GeoReaderBase):
             self._relations_comments = {}
         return self._relations_comments
 
-    def _flag_failure(
-        self, metadataset: MetaDatabaseTable, err_type: str, err_msg: str
-    ) -> None:
-        """Flag the table as not processed, or processed with a warning.
-
-        Args:
-            metadataset: metadataset of the table
-            err_type: type of the error, a key of the translated strings when there
-                is one (err_nobjet...)
-            err_msg: message of the error
-        """
-        self.counter_alerts += 1
-        metadataset.processing_succeeded = False
-        metadataset.processing_error_type = err_type
-        metadataset.processing_error_msg = err_msg
-
     def infos_dataset(
         self,
         layer: ogr.Layer,

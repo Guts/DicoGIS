@@ -144,6 +144,23 @@ class GeoReaderBase:
             # method end
             return target_container
 
+    def _flag_failure(
+        self, metadataset: MetaDataset, err_type: str, err_msg: str
+    ) -> None:
+        """Flag the dataset, layer or table as not processed, or processed with a
+        warning.
+
+        Args:
+            metadataset: metadataset of the table
+            err_type: type of the error, a key of the translated strings when there
+                is one (err_nobjet...)
+            err_msg: message of the error
+        """
+        self.counter_alerts += 1
+        metadataset.processing_succeeded = False
+        metadataset.processing_error_type = err_type
+        metadataset.processing_error_msg = err_msg
+
     def get_extent_as_tuple(
         self, dataset_or_layer: ogr.Layer | gdal.Dataset
     ) -> tuple[float | None, float | None, float | None, float | None]:
@@ -297,11 +314,9 @@ class GeoReaderBase:
             )
             return None
 
-        if not hasattr(first_feature_object, "GetGeometryRef"):
-            logger.warning(
-                "Unable to determine GeoMetryRef for object "
-                f"{first_feature_object.GetFID()} in {layer.GetName()}."
-            )
+        if first_feature_object is None:
+            # an empty layer of a format storing no geometry type (GeoJSON...)
+            logger.info(f"No feature to tell the geometry type of {layer.GetName()}.")
             return None
 
         layer_geometry_ref = first_feature_object.GetGeometryRef()

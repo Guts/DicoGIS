@@ -80,6 +80,6 @@
     <srs_nr>Not specified</srs_nr>
 <!-- Gestion erreurs -->
     <nodata>Any compatible geographic data (.shp / .tab) has been found.</nodata>
-    <err_nobjet> This data doesn't have any object, so can't be processed!</err_nobjet>
+    <err_nobjet>No feature in this data.</err_nobjet>
     <err_corrupt> Corrupt file</err_corrupt>
 </lang>

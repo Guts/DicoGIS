@@ -159,32 +159,27 @@ class ReadVectorFlatDataset(GeoReaderBase):
                 self.get_infos_layer(in_layer=layer, metadataset=layer_metadataset)
                 metadataset.layers.append(layer_metadataset)
 
-        # warnings messages
-        if self.counter_alerts:
-            metadataset.processing_succeeded = False
-            metadataset.processing_error_msg = self.gdal_err.err_msg
-            metadataset.processing_error_type = self.gdal_err.err_type
-
         # clean & exit
         del dataset
         return metadataset
 
     def get_infos_layer(self, in_layer: ogr.Layer, metadataset: MetaVectorDataset):
-        # features
+        """Read a layer into its metadataset.
+
+        An empty layer keeps its structure (fields, geometry type, CRS), flagged
+        err_nobjet on its own: it has no extent, and the other layers of its file
+        database are not blamed for it.
+
+        Args:
+            in_layer: layer to read
+            metadataset: metadataset of the layer (of the file, for a single layer
+                format)
+        """
         metadataset.features_objects_count = in_layer.GetFeatureCount()
-        if metadataset.features_objects_count == 0:
-            """if layer doesn't have any object, return an error"""
-            self.counter_alerts += 1
-            self.erratum(
-                target_container=metadataset,
-                src_dataset_layer=in_layer,
-                err_type="err_nobjet",
-            )
 
         # fields
-        layer_def = in_layer.GetLayerDefn()
         metadataset.feature_attributes = self.get_fields_details(
-            ogr_layer_definition=layer_def
+            ogr_layer_definition=in_layer.GetLayerDefn()
         )
 
         # geometry type
@@ -202,6 +197,15 @@ class ReadVectorFlatDataset(GeoReaderBase):
             metadataset.crs_registry_code,
             metadataset.crs_type,
         ) = self.get_srs_details(dataset_or_layer=in_layer)
+
+        if metadataset.features_objects_count == 0:
+            # no extent to compute: GDAL gives (0, 0, 0, 0)
+            self._flag_failure(
+                metadataset,
+                err_type="err_nobjet",
+                err_msg=self.localized_strings.get("err_nobjet", "No object.").strip(),
+            )
+            return
 
         # spatial extent
         metadataset.bbox = self.get_extent_as_tuple(dataset_or_layer=in_layer)

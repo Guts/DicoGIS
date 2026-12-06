@@ -80,6 +80,6 @@
     <srs_nr>Non renseignée</srs_nr>
 <!-- Gestion erreurs -->
     <nodata>Aucune donnée géographique compatible trouvée.</nodata>
-    <err_nobjet> Cette donnée n'a aucun objet. Traitement impossible !</err_nobjet>
+    <err_nobjet>Aucun objet dans cette donnée.</err_nobjet>
     <err_corrupt> Fichier corrompu </err_corrupt>
 </lang>
