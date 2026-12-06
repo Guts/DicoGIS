@@ -24,7 +24,7 @@ sphinx-build -b linkcheck -d docs/_build/cache -q docs docs/_build/linkcheck
 ## Write documentation using live render
 
 ```sh
-sphinx-autobuild -b html docs/ docs/_autobuild/ --delay 3 --open-browser --ignore docs/misc/dependencies.md
+sphinx-autobuild -b html docs/ docs/_autobuild/ --delay 3 --open-browser --ignore docs/misc/dependencies.md --ignore docs/_samples
 ```
 
 Your default web browser should be automatically opened on <http://localhost:8000> displaying the HTML render which will be updated when a file is saved.
@@ -37,10 +37,19 @@ Some pages are generated from the code when the build starts (`builder-inited` e
 | :--- | :------------- |
 | `docs/_apidoc/` | the docstrings, by `sphinx-apidoc` |
 | `docs/usage/_cli_reference.md` | the Typer commands, by `typer dicogis.cli.main utils docs` |
-| `docs/usage/_xlsx_columns.md`, `docs/usage/_iso19139_fields.md` | the serializers, by `docs/reference_tables.py`, which holds the descriptions of the columns and fields |
+| `docs/_samples/` | sample datasets made up by `docs/samples.py`, and the outputs of DicoGIS on them: files to download, examples of the metadata read |
+| `docs/usage/_xlsx_columns.md`, `docs/usage/_iso19139_fields.md` | the serializers, by `docs/reference_tables.py`, which holds the descriptions of the columns and fields; the examples come from the workbook of the samples |
+| `docs/usage/_samples_command.md` | the command run on the samples |
 | `docs/misc/dependencies.md`, `docs/misc/licenses.md` | the installed packages, by pipdeptree and pip-licenses, in the CI only |
 
 A column of the workbook or a field of the ISO 19139 records added without its description in `docs/reference_tables.py` makes the build fail.
+
+The samples are made again when `docs/samples.py` or DicoGIS changes. Their PostGIS tables are written in the database of the PostgreSQL connection service named by `DICOGIS_DOCS_PG_SERVICE`, in the schema `dicogis_samples`, dropped and created again: the other schemas of the database are left out of the inventory. Without it, the PostGIS examples are left out. With the database of the tests (see [tests](./tests.md)):
+
+```sh
+PGSERVICEFILE=./tests/fixtures/database/pg_service.conf DICOGIS_DOCS_PG_SERVICE=dicogis_test \
+    sphinx-build -b html -d docs/_build/cache -j auto -q -W --keep-going docs docs/_build/html
+```
 
 ## Screenshots
 

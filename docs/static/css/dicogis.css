@@ -1,0 +1,9 @@
+/* tables of the metadata read (docs/reference_tables.py): the widths of their
+columns are kept, so that the descriptions aren't squeezed by the examples */
+table.dicogis-examples {
+  table-layout: fixed;
+}
+
+table.dicogis-examples td {
+  overflow-wrap: break-word;
+}

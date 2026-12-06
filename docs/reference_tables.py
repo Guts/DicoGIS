@@ -1,9 +1,11 @@
 #! python3  # noqa: E265
 
-"""Tables of the outputs reference (usage/outputs.md), generated from the code so
-they follow it: the columns of the Excel workbook, their labels and the fields of the
-ISO 19139 records come from the code, only their descriptions are written here. A
-column or a field without description makes the build fail (with -W).
+"""Tables of the metadata read (usage/metadata.md) and of the outputs
+(usage/outputs.md), generated from the code so they follow it: the columns of the
+Excel workbook, their labels and the fields of the ISO 19139 records come from the
+code, their examples from the workbook of the sample datasets (samples.py), only their
+descriptions are written here. A column or a field without description makes the
+build fail (with -W).
 """
 
 # ############################################################################
@@ -28,16 +30,24 @@ from dicogis.utils.texts import TextsManager
 
 logger = logging.getLogger(__name__)
 
-# sheet id of dicogis.export.to_xlsx.SHEETS -> what its rows describe
-XLSX_SHEETS_CONTENTS: dict[str, str] = {
-    "vector": "Esri Shapefile, MapInfo TAB, KML, GML, GeoJSON, Geoconcept: one row "
-    "per file.",
-    "raster": "ECW, GeoTIFF, JPEG: one row per file.",
-    "filedb": "Esri FileGDB, GeoPackage, SpatiaLite: one row per layer, repeating the "
-    "file, so that a row stays meaningful once sorted or filtered.",
-    "cad": "DXF, DWG, DGN: one row per file.",
-    "sgbd": "One row per table or view.",
+# sheet id of dicogis.export.to_xlsx.SHEETS -> kind of dataset, what its rows describe
+XLSX_SHEETS_CONTENTS: dict[str, tuple[str, str]] = {
+    "vector": (
+        "Vector files",
+        "Esri Shapefile, MapInfo TAB, KML, GML, GeoJSON, Geoconcept: one row per file.",
+    ),
+    "raster": ("Raster files", "ECW, GeoTIFF, JPEG: one row per file."),
+    "filedb": (
+        "File databases",
+        "Esri FileGDB, GeoPackage, SpatiaLite: one row per layer, repeating the "
+        "file, so that a row stays meaningful once sorted or filtered.",
+    ),
+    "cad": ("CAD files", "DXF, DWG, DGN: one row per file."),
+    "sgbd": ("PostGIS tables", "One row per table or view."),
 }
+
+# sheet id -> column naming the dataset of a row, to title its example
+EXAMPLE_TITLES: dict[str, str] = {"filedb": "feats_class", "sgbd": "table_name"}
 
 XLSX_COLUMNS_DESCRIPTIONS: dict[str, str] = {
     "codepsg": "code of the CRS, as `EPSG:2154`, empty when unknown",
@@ -120,25 +130,51 @@ def _description(descriptions: dict[str, str], key: str, what: str) -> str:
     return descriptions.get(key, "")
 
 
-def xlsx_columns_tables() -> str:
+def xlsx_columns_tables(examples: dict[str, list[dict[str, str]]]) -> str:
     """Build the tables of the columns of each sheet of the Excel workbook, with
-    their English labels.
+    their English labels and examples.
+
+    Args:
+        examples: by sheet id, the rows read from the workbook of the samples:
+            value by column key. A sheet may have none (PostGIS without database).
 
     Returns:
-        Markdown tables, one section per sheet
+        Markdown tables, one section per kind of dataset
     """
     labels = TextsManager().load_texts(language_code="EN")
     sections = []
     for sheet_id, (title_key, columns) in SHEETS.items():
-        rows = "\n".join(
-            f"| {labels.get(column.key, column.key)} | "
-            f"{_description(XLSX_COLUMNS_DESCRIPTIONS, column.key, 'Column')} |"
+        heading, contents = XLSX_SHEETS_CONTENTS[sheet_id]
+        rows = examples.get(sheet_id, [])
+        name_key = EXAMPLE_TITLES.get(sheet_id, columns[0].key)
+        # list-table rather than a Markdown table: the widths of its columns are set,
+        # so that the descriptions aren't squeezed by the examples
+        cells = [["Column", "Content", *(row[name_key] for row in rows)]]
+        cells += [
+            [
+                # "# fields": a heading at the start of a list item
+                labels.get(column.key, column.key).replace("#", "\\#"),
+                _description(XLSX_COLUMNS_DESCRIPTIONS, column.key, "Column"),
+                *(row.get(column.key, "") for row in rows),
+            ]
             for column in columns
+        ]
+        examples_width = 50 // len(rows) if rows else 0
+        widths = " ".join(
+            str(width)
+            for width in (18, 32 if rows else 82, *[examples_width] * len(rows))
         )
+        table = "\n".join(
+            "\n".join(
+                f"{'* -' if index == 0 else '  -'} {cell}".rstrip()
+                for index, cell in enumerate(line)
+            )
+            for line in cells
+        )
+        sheet = labels.get(title_key, title_key)
         sections.append(
-            f"### {labels.get(title_key, title_key)}\n\n"
-            f"{XLSX_SHEETS_CONTENTS[sheet_id]}\n\n"
-            f"| Column | Content |\n| :----- | :------ |\n{rows}\n"
+            f"## {heading}\n\n{contents} Sheet `{sheet}` of the workbook.\n\n"
+            f"```{{list-table}}\n:header-rows: 1\n:class: dicogis-examples\n:width: 100%\n:widths: {widths}\n\n{table}\n```\n"
         )
     return "\n".join(sections)
 

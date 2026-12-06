@@ -123,6 +123,8 @@ exclude_patterns = [
     "output/*",
     # generated, only included by other pages
     "usage/_*.md",
+    # generated: sample datasets and outputs, to download
+    "_samples",
 ]
 
 # The name of the Pygments (syntax highlighting) style to use.
@@ -150,9 +152,11 @@ html_extra_path = ["robots.txt"]
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-# html_static_path = ["static"]
+# only the style sheets: the images of static/ are referenced by the pages
+html_static_path = ["static/css"]
 html_css_files = [
-    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css"
+    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css",
+    "dicogis.css",
 ]
 
 # Custom sidebar templates, must be a dictionary that maps document names
@@ -325,12 +329,39 @@ def generate_cli_reference(_):
 
 
 def generate_outputs_tables(_):
-    """Generate the tables of the outputs reference, included by usage/outputs.md."""
+    """Generate the sample datasets and what DicoGIS makes of them (files to
+    download), and the tables of the outputs reference, included by usage/metadata.md
+    and usage/outputs.md."""
     from reference_tables import iso19139_fields_table, xlsx_columns_tables
+    from samples import generate_samples
 
+    samples = generate_samples()
     docs_dir = Path(__file__).parent
-    write_if_changed(docs_dir / "usage/_xlsx_columns.md", xlsx_columns_tables())
+    write_if_changed(
+        docs_dir / "usage/_xlsx_columns.md", xlsx_columns_tables(samples["examples"])
+    )
     write_if_changed(docs_dir / "usage/_iso19139_fields.md", iso19139_fields_table())
+    command = " \\\n    ".join(
+        " ".join(part) for part in _command_lines(samples["command"])
+    )
+    write_if_changed(docs_dir / "usage/_samples_command.md", f"```sh\n{command}\n```\n")
+
+
+def _command_lines(command: list[str]) -> list[list[str]]:
+    """Split a command line, one option and its value per line.
+
+    Args:
+        command: command and its arguments
+
+    Returns:
+        lines, as lists of words
+    """
+    lines = [[]]
+    for part in command:
+        if part.startswith("--"):
+            lines.append([])
+        lines[-1].append(part)
+    return lines
 
 
 def drop_pyqt_signal_docstring(app, what, name, obj, options, lines):

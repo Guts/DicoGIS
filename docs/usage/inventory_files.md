@@ -1,6 +1,6 @@
 # Inventory of files
 
-DicoGIS walks the folder tree, sorts the files by format, then opens each dataset with GDAL to read its metadata: CRS, geometry type, fields, extent, number of features, size... What is read depends on the format, see [outputs](./outputs.md).
+DicoGIS walks the folder tree, sorts the files by format, then opens each dataset with GDAL to read its metadata: CRS, geometry type, fields, extent, number of features, size... What is read depends on the kind of dataset, see [Metadata read](./metadata.md).
 
 ```sh
 dicogis-cli inventory --input-folder ./my_data --formats esri_shapefile,geojson,file_geodatabase_geopackage
