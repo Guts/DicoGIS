@@ -246,7 +246,11 @@ Independent of the file pipeline: `ReadPostGIS` (`read_postgis.py`) connects usi
 a named `pg_service` (via GDAL's `PG:service=...` + `GDAL_POSTGIS_OPEN_OPTIONS`
 from `constants.py`), iterates OGR layers, and serializes each with the same
 serializer interface used by files. `dicogis/models/database_connection.py` holds
-connection state/errors.
+connection state/errors. Each table is judged on its own (`infos_dataset()` resets
+the GDAL messages; an empty table keeps its structure, flagged `err_nobjet`), and
+the reader is `close()`d after reading: GDAL reads in a transaction whose locks would
+hold the tables. Its tests load `tests/fixtures/database/scenarios.sql`, one
+relation per edge case, and check results, not only types.
 
 ### i18n
 

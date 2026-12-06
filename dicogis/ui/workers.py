@@ -237,6 +237,8 @@ class PostgisProcessingWorker(QObject):
         except Exception as err:
             logger.error(f"PostGIS processing failed. Trace: {err}")
             self.error.emit(str(err))
+        finally:
+            self.sgbd_reader.close()
 
 
 class PublishWorker(QObject):

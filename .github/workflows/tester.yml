@@ -63,7 +63,8 @@ jobs:
 
     services:
       postgis:
-        image: postgis/postgis:15-3.4-alpine
+        # same image as tests/container/docker-compose.dev.yml
+        image: postgis/postgis:18-3.6-alpine
         env:
           POSTGRES_DB: sample_gisdata
           POSTGRES_PASSWORD: dicogis_tests

@@ -130,9 +130,12 @@ def serialize_pg_services(
             continue
 
         # show must go on: parse the layers of this service
-        total_layers += serialize_pg_service_layers(
-            sgbd_reader=sgbd_reader, output_serializer=output_serializer
-        )
+        try:
+            total_layers += serialize_pg_service_layers(
+                sgbd_reader=sgbd_reader, output_serializer=output_serializer
+            )
+        finally:
+            sgbd_reader.close()
 
     return total_layers, failed_pg_services
 

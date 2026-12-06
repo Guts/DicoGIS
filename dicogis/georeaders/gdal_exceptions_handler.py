@@ -43,6 +43,13 @@ class GdalErrorHandler:
         self.err_type = 0
         self.err_msg = ""
 
+    def reset(self) -> None:
+        """Forget the last message: a reader going through several datasets or
+        layers mustn't blame the next one for the message of the previous one."""
+        self.err_level = gdal.CE_None
+        self.err_type = 0
+        self.err_msg = ""
+
     def handler(self, err_level: int, err_type: int, err_msg: str):
         """Make errors messages more readable."""
 
