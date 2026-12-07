@@ -318,6 +318,36 @@ class TestContentSignature(unittest.TestCase):
         )
 
 
+class TestSchemaSignature(unittest.TestCase):
+    """Test MetaVectorDataset.schema_signature."""
+
+    def test_none_when_fields_are_unknown(self):
+        self.assertIsNone(MetaVectorDataset(name="parcels").schema_signature)
+
+    def test_content_change_keeps_schema_signature(self):
+        fields = [AttributeField(name="id", data_type="Integer")]
+        metadataset_a = MetaVectorDataset(
+            feature_attributes=fields, features_objects_count=3
+        )
+        metadataset_b = MetaVectorDataset(
+            feature_attributes=fields, features_objects_count=4
+        )
+
+        self.assertEqual(metadataset_a.schema_signature, metadataset_b.schema_signature)
+
+    def test_field_type_change_changes_schema_signature(self):
+        metadataset_a = MetaVectorDataset(
+            feature_attributes=[AttributeField(name="id", data_type="Integer")]
+        )
+        metadataset_b = MetaVectorDataset(
+            feature_attributes=[AttributeField(name="id", data_type="String")]
+        )
+
+        self.assertNotEqual(
+            metadataset_a.schema_signature, metadataset_b.schema_signature
+        )
+
+
 class TestAsMarkdownDescription(unittest.TestCase):
     """Test MetaDataset.as_markdown_description."""
 

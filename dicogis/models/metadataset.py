@@ -326,6 +326,24 @@ class MetaVectorDataset(MetaDataset):
         return None
 
     @property
+    def schema_signature(self) -> str | None:
+        """Signature of the list of fields only: name, type, length, precision.
+
+        Tells a change of structure from a change of content (objects count,
+        extent...), both of which change `content_signature()`.
+
+        Returns:
+            hexdigest of the fields signatures, in their order, or None if the fields
+            are unknown
+        """
+        if self.feature_attributes is None:
+            return None
+        hasher = sha256(usedforsecurity=False)
+        for feature_attribute in self.feature_attributes:
+            hasher.update(feature_attribute.signature.encode("UTF-8"))
+        return hasher.hexdigest()
+
+    @property
     def as_markdown_feature_attributes(self) -> str:
         """Return feature attributes as a Markdown table.
 
