@@ -16,6 +16,7 @@ import unittest
 from osgeo import ogr, osr
 
 # package
+from dicogis.georeaders.base_georeader import _field_text
 from dicogis.georeaders.read_vector_flat_dataset import ReadVectorFlatDataset
 
 
@@ -130,3 +131,12 @@ class TestGetFieldsDetails(unittest.TestCase):
                 ("plain", None, None),
             ],
         )
+
+    def test_text_unknown_to_this_gdal_version_is_none(self):
+        """GetComment() only exists since GDAL 3.7."""
+
+        class FieldOfAnOlderGdal:
+            def GetName(self) -> str:  # noqa: N802 - mimics ogr.FieldDefn
+                return "insee"
+
+        self.assertIsNone(_field_text(FieldOfAnOlderGdal(), "GetComment"))
