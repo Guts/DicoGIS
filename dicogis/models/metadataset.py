@@ -304,21 +304,39 @@ class MetaVectorDataset(MetaDataset):
     def as_markdown_feature_attributes(self) -> str:
         """Return feature attributes as a Markdown table.
 
+        The alias and description columns are only added when a field has one.
+
         Returns:
             string containing markdown table
         """
         if self.feature_attributes is None:
             return ""
 
-        out_markdown = "\n| name | type | length | precision |\n"
-        out_markdown += "| :--- | :--: | :----: | :-------: |\n"
+        described = any(
+            feature_attribute.alias or feature_attribute.description
+            for feature_attribute in self.feature_attributes
+        )
+        headers = ["name", "type", "length", "precision"]
+        alignments = [":---", ":--:", ":----:", ":-------:"]
+        if described:
+            headers[1:1] = ["alias", "description"]
+            alignments[1:1] = [":---", ":---"]
+
+        out_markdown = f"\n| {' | '.join(headers)} |\n"
+        out_markdown += f"| {' | '.join(alignments)} |\n"
         for feature_attribute in self.feature_attributes:
-            out_markdown += (
-                f"| {feature_attribute.name} | "
-                f"{feature_attribute.data_type} | "
-                f"{feature_attribute.length} | "
-                f"{feature_attribute.precision} |\n"
-            )
+            cells = [
+                feature_attribute.name,
+                feature_attribute.data_type,
+                feature_attribute.length,
+                feature_attribute.precision,
+            ]
+            if described:
+                cells[1:1] = [
+                    _markdown_cell(feature_attribute.alias),
+                    _markdown_cell(feature_attribute.description),
+                ]
+            out_markdown += f"| {' | '.join(str(cell) for cell in cells)} |\n"
 
         return out_markdown
 
@@ -427,6 +445,25 @@ class MetaRasterDataset(MetaDataset):
         out_markdown += f"| Compression rate | {self.compression_rate}\n"
 
         return out_markdown
+
+
+# ############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def _markdown_cell(text: str | None) -> str:
+    """Make a text fit in a cell of a Markdown table.
+
+    Args:
+        text: text, possibly empty or on several lines
+
+    Returns:
+        the text on a single line, its pipes escaped; empty for no text
+    """
+    if not text:
+        return ""
+    return " ".join(text.split()).replace("|", "\\|")
 
 
 # ############################################################################
