@@ -60,6 +60,7 @@ from dicogis.ui.qt_compat.QtCore import (
     QThread,
     QTranslator,
     QUrl,
+    pyqtSignal,
 )
 from dicogis.ui.qt_compat.QtGui import (
     QCloseEvent,
@@ -135,6 +136,10 @@ class DicoGIS(QMainWindow):
     Args:
         QMainWindow: inherited Qt main window.
     """
+
+    # end of an analysis or a publication, with its summary: a host application
+    # (the QGIS plugin) shows it its own way, in the message bar for instance
+    run_finished = pyqtSignal(str)
 
     # attributes
     package_about = __about__
@@ -1171,14 +1176,31 @@ class DicoGIS(QMainWindow):
         """
         self._offer_output()
         self._prefill_publish_input_folder()
-        send_system_notify(
-            notification_title=self.tr("DicoGIS analysis ended"),
-            notification_message=self.tr("{count} files processed.").format(
+        self._notify_run_end(
+            title=self.tr("DicoGIS analysis ended"),
+            message=self.tr("{count} files processed.").format(
                 count=format_number(total_files)
             ),
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
+
+    def _notify_run_end(self, title: str, message: str) -> None:
+        """Tell that a run ended: run_finished for a host application, and a system
+        notification when DicoGIS runs on its own. Inside QGIS, QGIS's message bar
+        is the place for it, not a notification of the system.
+
+        Args:
+            title: notification title
+            message: summary of the run
+        """
+        self.run_finished.emit(message)
+        if qgis_application_is_running():
+            return
+        send_system_notify(
+            notification_title=title,
+            notification_message=message,
+            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
+        )
 
     def _on_processing_canceled(self) -> None:
         """React to a processing run interrupted by the user.
@@ -1258,12 +1280,11 @@ class DicoGIS(QMainWindow):
         """
         self._offer_output()
         self._prefill_publish_input_folder()
-        send_system_notify(
-            notification_title=self.tr("DicoGIS analysis ended"),
-            notification_message=self.tr("{count} PostGIS tables processed.").format(
+        self._notify_run_end(
+            title=self.tr("DicoGIS analysis ended"),
+            message=self.tr("{count} PostGIS tables processed.").format(
                 count=format_number(total_layers)
             ),
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
 
@@ -1511,10 +1532,9 @@ class DicoGIS(QMainWindow):
             ),
         )
         self.wdg_tab_publish.show_report(report)
-        send_system_notify(
-            notification_title=self.tr("DicoGIS publication ended"),
-            notification_message=summary,
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
+        self._notify_run_end(
+            title=self.tr("DicoGIS publication ended"),
+            message=summary,
         )
         self._enable_processing_controls()
 

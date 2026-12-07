@@ -326,6 +326,30 @@ def test_main_window_primary_button_cancels_while_running(qtbot, monkeypatch):
     assert canceled == [True]
 
 
+@pytest.mark.parametrize("inside_qgis", [False, True])
+def test_main_window_tells_the_end_of_a_run(qtbot, monkeypatch, inside_qgis):
+    """The end of a run is emitted for a host application; the system is notified
+    only when DicoGIS runs on its own, QGIS having its message bar."""
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.qgis_application_is_running", lambda: inside_qgis
+    )
+    notified = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.send_system_notify",
+        lambda **kwargs: notified.append(kwargs["notification_message"]),
+    )
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    monkeypatch.setattr(window, "_open_output", lambda: None)
+    window.serializer = MagicMock()
+
+    with qtbot.waitSignal(window.run_finished) as signal:
+        window._on_files_processing_finished(total_files=3)
+
+    assert signal.args == ["3 files processed."]
+    assert notified == ([] if inside_qgis else ["3 files processed."])
+
+
 def test_main_window_primary_button_follows_the_tab(qtbot):
     """The primary button tells what it does, and the output group only shows
     for the tabs writing an output."""
