@@ -71,7 +71,8 @@ jobs:
         # folder and the coverage
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          python3 -m pip install --break-system-packages -e .[test]
+          # dependencies from wheels only: no setup script of theirs runs
+          python3 -m pip install --break-system-packages --only-binary=:all: -e .[test]
 
       - name: Compile translations
         run: |
