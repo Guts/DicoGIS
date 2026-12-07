@@ -101,6 +101,13 @@ pytest
 
 `tests/test_packaging.py` expects the compiled translations (`.qm`), see [translations](./translation.md).
 
+`tests/qgis/` is only collected in a Python environment with QGIS, where it runs DicoGIS within a `QgsApplication`, as the QGIS plugin does. In the `qgis/qgis` container image:
+
+```sh
+docker run --rm -v "$PWD:/src" -w /src -e QT_QPA_PLATFORM=offscreen qgis/qgis:4.4 \
+  sh -c 'python3 -m pip install --break-system-packages -e .[test] && python3 -m pytest -o addopts="" tests/qgis'
+```
+
 ## Publish CI tests
 
 Two separate CI checks cover uData publication:
