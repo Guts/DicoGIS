@@ -477,10 +477,15 @@ class DicoGIS(QMainWindow):
         Args:
             new_lang: 2 letters language code (EN, FR, ES)
         """
-        # numbers written the way of the language (see format_number); inside QGIS,
-        # the locale of the application is the one of QGIS
-        if not qgis_application_is_running():
-            QLocale.setDefault(QLocale(LOCALE_NAMES.get(new_lang.upper(), "en_GB")))
+        # inside QGIS, the locales of the application and of the process are the
+        # ones of QGIS: changing them would change how QGIS and its other plugins
+        # write numbers and dates
+        if qgis_application_is_running():
+            logger.info(f"Language switched to: {new_lang} (locale of QGIS kept)")
+            return
+
+        # numbers written the way of the language (see format_number)
+        QLocale.setDefault(QLocale(LOCALE_NAMES.get(new_lang.upper(), "en_GB")))
 
         try:
             if opersys == "win32":

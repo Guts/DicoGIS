@@ -160,3 +160,19 @@ def test_numbers_inside_qgis_follow_qgis(window, monkeypatch):
     window.retranslate_ui()
 
     assert format_number(12345) == "12,345"
+
+
+def test_process_locale_inside_qgis_is_kept(window, monkeypatch):
+    """Inside QGIS, the locale of the process is QGIS's too: the window leaves it."""
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.qgis_application_is_running", lambda: True
+    )
+    calls = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.locale.setlocale", lambda *args: calls.append(args)
+    )
+
+    window.set_selected_language("FR")
+    window.retranslate_ui()
+
+    assert calls == []
