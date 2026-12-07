@@ -53,7 +53,7 @@ PGSERVICEFILE=./tests/fixtures/database/pg_service.conf DICOGIS_DOCS_PG_SERVICE=
 
 ## Screenshots
 
-The screenshots of the GUI (`docs/static/img/dicogis_gui_*.png`) are taken by `docs/screenshots.py`, offscreen, on the [QGIS training data](https://github.com/qgis/QGIS-Training-Data) of the test fixtures (see [tests](./tests.md)). It runs in the GDAL container image, from the last commit, so that the paths and the user name shown are neutral:
+The screenshots of the GUI (`docs/static/img/dicogis_gui_*.png`) are taken by `docs/screenshots.py`, offscreen, on the [QGIS training data](https://github.com/qgis/QGIS-Training-Data) of the test fixtures (see [tests](./tests.md)). Each one is taken in the light and the dark theme (`*_light.png`, `*_dark.png`), and the documentation shows the one matching its own theme (`only-light` and `only-dark` classes of Furo). The offscreen platform ignores the appearance asked to Qt, so the dark theme is the dark palette of Fusion, set on the application. It runs in the GDAL container image, from the last commit, so that the paths and the user name shown are neutral:
 
 ```sh
 docker run --rm \

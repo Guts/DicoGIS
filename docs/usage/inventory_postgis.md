@@ -47,7 +47,15 @@ Without `--output-path`, the output is named after the services (or the folder, 
 
 In the `Database` tab, pick the service.
 
-![DicoGIS GUI - Database tab](../static/img/dicogis_gui_postgis.png)
+```{image} ../static/img/dicogis_gui_postgis_light.png
+:alt: DicoGIS GUI - Database tab
+:class: only-light
+```
+
+```{image} ../static/img/dicogis_gui_postgis_dark.png
+:alt: DicoGIS GUI - Database tab
+:class: only-dark
+```
 
 The `PG service` dropdown lists the services of `pg_service.conf`. `Manage services…` opens the editor of [pgserviceparser](https://github.com/opengisch/pgserviceparser) to create, rename, copy, change or remove them. Creating, renaming, copying and removing a service are written at once to `pg_service.conf`; changed settings once `Update service` is clicked, a password in clear text too. Outside QGIS, the button is disabled where the QGIS Python bindings are importable (system Python with the QGIS packages, OSGeo4W shell), since the editor would mix two Qt bindings: edit `pg_service.conf` directly there. The editor is in English.
 
