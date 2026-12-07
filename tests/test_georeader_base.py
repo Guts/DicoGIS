@@ -56,7 +56,10 @@ class TestGetSrsDetails(unittest.TestCase):
             dataset_or_layer=layer
         )
 
-        self.assertEqual(crs_name, "RGF93 v1 / Lambert-93")
+        # the name comes from the PROJ database, which renames CRSs across versions
+        # ("ETRS89-FRA [RGF93 v1] / Lambert-93" since PROJ 9.9)
+        self.assertEqual(crs_name, spatial_ref.GetName())
+        self.assertIn("Lambert-93", crs_name)
         self.assertEqual((crs_registry, crs_code), ("EPSG", "2154"))
         self.assertEqual(crs_type, "srs_proj")
 
