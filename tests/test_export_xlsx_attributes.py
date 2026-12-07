@@ -156,6 +156,25 @@ def test_attributes_of_each_kind_of_dataset(tmp_path):
     assert rows[3]["Path"] is None
 
 
+def test_alias_and_description_of_the_fields(tmp_path):
+    described = AttributeField(
+        name="insee",
+        alias="Code INSEE",
+        data_type="String",
+        description="Code officiel géographique",
+    )
+    rows = _rows(
+        _write(tmp_path, _vector("towns", fields=[described, _field("name")])),
+        "Attributes",
+    )
+
+    assert (rows[0]["Alias"], rows[0]["Description"]) == (
+        "Code INSEE",
+        "Code officiel géographique",
+    )
+    assert (rows[1]["Alias"], rows[1]["Description"]) == (None, None)
+
+
 def test_dictionary_sheet(tmp_path):
     output = _write(
         tmp_path, _vector("roads"), _vector("rivers", fields=[_field("NAME")])

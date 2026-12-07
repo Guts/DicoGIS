@@ -35,6 +35,8 @@
     <attr_dataset>Jeu de données</attr_dataset>
     <attr_layer>Couche</attr_layer>
     <attr_field>Champ</attr_field>
+    <attr_alias>Alias</attr_alias>
+    <attr_description>Description</attr_description>
     <attr_type>Type</attr_type>
     <attr_length>Longueur</attr_length>
     <attr_precision>Précision</attr_precision>

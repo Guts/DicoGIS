@@ -35,6 +35,8 @@
     <attr_dataset>Conjunto de datos</attr_dataset>
     <attr_layer>Capa</attr_layer>
     <attr_field>Campo</attr_field>
+    <attr_alias>Alias</attr_alias>
+    <attr_description>Descripción</attr_description>
     <attr_type>Tipo</attr_type>
     <attr_length>Longitud</attr_length>
     <attr_precision>Precisión</attr_precision>
