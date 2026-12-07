@@ -73,6 +73,7 @@ def test_window_leaves_qgis_as_it_was(qtbot, monkeypatch: pytest.MonkeyPatch):
     window = DicoGIS()
     qtbot.addWidget(window)
     monkeypatch.setattr(window, "_open_output", lambda: None)
+    monkeypatch.setattr(window, "_prefill_publish_input_folder", lambda: None)
     window.set_selected_language("FR")
     window.retranslate_ui()
     translator = window._qt_translator

@@ -207,6 +207,9 @@ def style_hints(monkeypatch) -> FakeStyleHints:
     monkeypatch.setattr(
         "dicogis.ui.color_scheme.QGuiApplication.styleHints", lambda: hints
     )
+    # DicoGIS on its own, whatever the binding the tests run with: inside QGIS,
+    # the color scheme is QGIS's (test_color_scheme_left_to_qgis)
+    monkeypatch.setattr("dicogis.ui.color_scheme.QT_API", "pyqt6")
     return hints
 
 
