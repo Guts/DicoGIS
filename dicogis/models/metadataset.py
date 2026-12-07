@@ -31,6 +31,24 @@ from dicogis.utils.slugger import sluggy
 
 logger = logging.getLogger(__name__)
 
+# attributes hashed by MetaDataset.signature(), published as `dicogis_signature`
+# (uData): changing them changes the signature of every dataset already published
+SIGNATURE_ATTRIBUTES: tuple[str, ...] = (
+    "bands_count",
+    "crs_name",
+    "crs_type",
+    "dataset_type",
+    "envelope",
+    "features_objects_count",
+    "feature_attributes",
+    "format_gdal_long_name",
+    "geometry_type",
+    "name",
+    "path_as_str",
+    "schema_name",
+    "storage_type",
+)
+
 
 # ############################################################################
 # ######### Classes #############
@@ -224,21 +242,7 @@ class MetaDataset:
 
     def signature(
         self,
-        hashable_attributes: tuple = (
-            "bands_count",
-            "crs_name",
-            "crs_type",
-            "dataset_type",
-            "envelope",
-            "features_objects_count",
-            "feature_attributes",
-            "format_gdal_long_name",
-            "geometry_type",
-            "name",
-            "path_as_str",
-            "schema_name",
-            "storage_type",
-        ),
+        hashable_attributes: tuple[str, ...] = SIGNATURE_ATTRIBUTES,
     ) -> str:
         """Calculate a hash cumulating certain attributes values.
 
