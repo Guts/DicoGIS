@@ -14,6 +14,7 @@ from osgeo import gdal
 
 # package
 from dicogis.georeaders.base_georeader import GeoReaderBase
+from dicogis.georeaders.gdal_exceptions_handler import gdal_scoped
 from dicogis.models.metadataset import MetaRasterDataset
 from dicogis.utils.check_path import check_var_can_be_path
 from dicogis.utils.formatters import repair_gdal_text
@@ -43,6 +44,7 @@ class ReadRasters(GeoReaderBase):
             dataset_type="flat_raster", localized_strings=localized_strings
         )
 
+    @gdal_scoped
     def infos_dataset(
         self,
         source_path: Path | str,

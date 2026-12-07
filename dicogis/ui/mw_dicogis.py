@@ -60,6 +60,7 @@ from dicogis.ui.qt_compat.QtCore import (
     QThread,
     QTranslator,
     QUrl,
+    pyqtSignal,
 )
 from dicogis.ui.qt_compat.QtGui import (
     QCloseEvent,
@@ -135,6 +136,10 @@ class DicoGIS(QMainWindow):
     Args:
         QMainWindow: inherited Qt main window.
     """
+
+    # end of an analysis or a publication, with its summary: a host application
+    # (the QGIS plugin) shows it its own way, in the message bar for instance
+    run_finished = pyqtSignal(str)
 
     # attributes
     package_about = __about__
@@ -427,10 +432,7 @@ class DicoGIS(QMainWindow):
         if app is None:
             return
 
-        for translator in (self._qt_translator, self._qt_base_translator):
-            if translator is not None:
-                app.removeTranslator(translator)
-        self._qt_translator = self._qt_base_translator = None
+        self._remove_qt_translators()
 
         # source strings are already English: no .qm is shipped/needed for EN,
         # removing any previously installed translator is enough
@@ -450,6 +452,18 @@ class DicoGIS(QMainWindow):
             self._qt_translator = translator
         else:
             logger.warning(f"Qt translation file not found or invalid: {qm_path}")
+
+    def _remove_qt_translators(self) -> None:
+        """Remove the translators this window installed on the running application.
+
+        Inside QGIS, the application is QGIS's: left installed, they would keep
+        translating texts once the window is closed.
+        """
+        app = QApplication.instance()
+        for translator in (self._qt_translator, self._qt_base_translator):
+            if app is not None and translator is not None:
+                app.removeTranslator(translator)
+        self._qt_translator = self._qt_base_translator = None
 
     def _install_qt_base_translator(
         self, app: QApplication, language_code: str
@@ -477,10 +491,15 @@ class DicoGIS(QMainWindow):
         Args:
             new_lang: 2 letters language code (EN, FR, ES)
         """
-        # numbers written the way of the language (see format_number); inside QGIS,
-        # the locale of the application is the one of QGIS
-        if not qgis_application_is_running():
-            QLocale.setDefault(QLocale(LOCALE_NAMES.get(new_lang.upper(), "en_GB")))
+        # inside QGIS, the locales of the application and of the process are the
+        # ones of QGIS: changing them would change how QGIS and its other plugins
+        # write numbers and dates
+        if qgis_application_is_running():
+            logger.info(f"Language switched to: {new_lang} (locale of QGIS kept)")
+            return
+
+        # numbers written the way of the language (see format_number)
+        QLocale.setDefault(QLocale(LOCALE_NAMES.get(new_lang.upper(), "en_GB")))
 
         try:
             if opersys == "win32":
@@ -1157,14 +1176,31 @@ class DicoGIS(QMainWindow):
         """
         self._offer_output()
         self._prefill_publish_input_folder()
-        send_system_notify(
-            notification_title=self.tr("DicoGIS analysis ended"),
-            notification_message=self.tr("{count} files processed.").format(
+        self._notify_run_end(
+            title=self.tr("DicoGIS analysis ended"),
+            message=self.tr("{count} files processed.").format(
                 count=format_number(total_files)
             ),
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
+
+    def _notify_run_end(self, title: str, message: str) -> None:
+        """Tell that a run ended: run_finished for a host application, and a system
+        notification when DicoGIS runs on its own. Inside QGIS, QGIS's message bar
+        is the place for it, not a notification of the system.
+
+        Args:
+            title: notification title
+            message: summary of the run
+        """
+        self.run_finished.emit(message)
+        if qgis_application_is_running():
+            return
+        send_system_notify(
+            notification_title=title,
+            notification_message=message,
+            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
+        )
 
     def _on_processing_canceled(self) -> None:
         """React to a processing run interrupted by the user.
@@ -1244,12 +1280,11 @@ class DicoGIS(QMainWindow):
         """
         self._offer_output()
         self._prefill_publish_input_folder()
-        send_system_notify(
-            notification_title=self.tr("DicoGIS analysis ended"),
-            notification_message=self.tr("{count} PostGIS tables processed.").format(
+        self._notify_run_end(
+            title=self.tr("DicoGIS analysis ended"),
+            message=self.tr("{count} PostGIS tables processed.").format(
                 count=format_number(total_layers)
             ),
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
         )
         self._enable_processing_controls()
 
@@ -1497,10 +1532,9 @@ class DicoGIS(QMainWindow):
             ),
         )
         self.wdg_tab_publish.show_report(report)
-        send_system_notify(
-            notification_title=self.tr("DicoGIS publication ended"),
-            notification_message=summary,
-            notification_sound=self.wdg_settings.cbx_end_process_notification_sound.isChecked(),
+        self._notify_run_end(
+            title=self.tr("DicoGIS publication ended"),
+            message=summary,
         )
         self._enable_processing_controls()
 
@@ -1811,4 +1845,6 @@ class DicoGIS(QMainWindow):
             if thread is not None and thread.isRunning():
                 thread.quit()
                 thread.wait(3000)
+
+        self._remove_qt_translators()
         super().closeEvent(event)

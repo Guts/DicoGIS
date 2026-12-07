@@ -25,7 +25,7 @@ from typing import NoReturn
 # Project
 from dicogis.__about__ import __package_name__
 from dicogis.utils.app_dir import get_app_dir
-from dicogis.utils.environment import GDAL_IS_AVAILABLE
+from dicogis.utils.environment import GDAL_IS_AVAILABLE, use_gdal_exceptions
 from dicogis.utils.journalizer import LogManager
 from dicogis.utils.options import DEFAULT_OPTIONS_FILEPATH
 from dicogis.utils.str2bool import str2bool
@@ -108,6 +108,7 @@ def dicogis_gui():
             "installed. See https://guts.github.io/DicoGIS/usage/installation.html "
             "for how to install it, including with pipx."
         )
+    use_gdal_exceptions()
 
     # imported here rather than at module level: PyQt6 and GDAL are optional
     # dependencies (see pyproject.toml `gui` and `gdal` extras), so importing them

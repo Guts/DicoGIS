@@ -16,6 +16,7 @@ from osgeo import gdal, ogr
 # package
 from dicogis.constants import GDAL_POSTGIS_OPEN_OPTIONS
 from dicogis.georeaders.base_georeader import GeoReaderBase
+from dicogis.georeaders.gdal_exceptions_handler import gdal_scoped
 from dicogis.listing.geodata_listing import parse_schemas
 from dicogis.models.database_connection import DatabaseConnection
 from dicogis.models.metadataset import MetaDatabaseTable
@@ -113,6 +114,7 @@ class ReadPostGIS(GeoReaderBase):
             dataset_type="sgbd_postgis", localized_strings=localized_strings
         )
 
+    @gdal_scoped
     def get_connection(self) -> ogr.DataSource | None:
         """Open a connection to the PostgreSQL database using GDAL.
 
@@ -157,6 +159,7 @@ class ReadPostGIS(GeoReaderBase):
         the GUI staying open."""
         self.conn = None
 
+    @gdal_scoped
     def layers(self) -> list[ogr.Layer]:
         """Tables and views to read: the ones of the connection, but the ones of the
         excluded schemas.
@@ -181,6 +184,7 @@ class ReadPostGIS(GeoReaderBase):
         )
         return kept
 
+    @gdal_scoped
     def get_postgis_version(self) -> str | None:
         """Returns the version of PostGIS extension.
 
@@ -199,6 +203,7 @@ class ReadPostGIS(GeoReaderBase):
             logger.error(f"Trying to retrieve PostGIS versions failed. Trace: {err}")
             return None
 
+    @gdal_scoped
     def get_schemas(self) -> set[str]:
         """Return unique set of schemas names accessible by the logged user.
 
@@ -209,6 +214,7 @@ class ReadPostGIS(GeoReaderBase):
         pg_schemas: ogr.Layer = self.conn.ExecuteSQL(sql_schemas)
         return {feature["nspname"] for feature in pg_schemas}
 
+    @gdal_scoped
     def get_relations_comments(self) -> dict[str, str]:
         """Return comments (COMMENT ON TABLE/VIEW) set on tables and views, keyed by
         their schema-qualified name.
@@ -243,6 +249,7 @@ class ReadPostGIS(GeoReaderBase):
             self._relations_comments = {}
         return self._relations_comments
 
+    @gdal_scoped
     def infos_dataset(
         self,
         layer: ogr.Layer,

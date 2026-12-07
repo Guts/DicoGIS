@@ -54,6 +54,17 @@ The GUI is meant to be reusable inside QGIS (>= 4.4, Qt >= 6.8), where Qt is rea
 - widgets are defined in Qt Designer `.ui` files, loaded with `uic.loadUi()`, the project's own widgets placed by promotion. `tests/test_ui_widgets_in_ui_files.py` fails on a widget built in Python.
 - modules and widgets follow naming conventions (`dlg_`, `wdg_`, `mw_` modules; `btn_`, `cbx_`, `lne_`... widgets), see [the contributing guidelines](./contribute.md)
 
+## Hosted by QGIS
+
+The QGIS plugin ([Guts/dicogis-qgis-plugin](https://github.com/Guts/dicogis-qgis-plugin)) embeds the `dicogis` package published on PyPI and opens its main window, `dicogis.ui.mw_dicogis.DicoGIS(parent)`, inside QGIS. DicoGIS then shares the process of QGIS and must leave it as QGIS set it:
+
+- GDAL: the exceptions mode of the bindings and the error handler of a reader are set for the time of a read only (`gdal_scoped`, `dicogis/georeaders/gdal_exceptions_handler.py`). Only the processes DicoGIS owns, the CLI and the standalone GUI, set the exceptions mode for good (`use_gdal_exceptions()`).
+- locales: inside QGIS, the window changes neither the Qt locale nor the one of the process.
+- translators: removed from the application when the window closes.
+- end of a run: the window emits `run_finished(summary)`, which the plugin shows in the message bar of QGIS; it only sends a system notification when DicoGIS runs on its own. notify-py is imported when a notification is sent, so the plugin doesn't embed it.
+
+`tests/qgis/` checks it within a running `QgsApplication` (collected only where QGIS is installed), in the `qgis/qgis` container image of the [Tester inside QGIS workflow](../../.github/workflows/tester_qgis.yml), which also runs `tests/ui` with Qt reached through `qgis.PyQt`.
+
 ## Translations
 
 The output and the CLI use `TextsManager` (`dicogis/locale/lang_*.xml`), the GUI Qt translations (`self.tr()`): see [translations](./translation.md).

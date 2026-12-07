@@ -22,6 +22,7 @@ from osgeo import ogr
 
 # package
 from dicogis.georeaders.base_georeader import GeoReaderBase
+from dicogis.georeaders.gdal_exceptions_handler import gdal_scoped
 from dicogis.models.metadataset import MetaDatabaseFlat, MetaVectorDataset
 from dicogis.utils.check_path import check_var_can_be_path
 from dicogis.utils.formatters import repair_gdal_text
@@ -55,6 +56,7 @@ class ReadVectorFlatDataset(GeoReaderBase):
         """
         super().__init__(dataset_type=dataset_type, localized_strings=localized_strings)
 
+    @gdal_scoped
     def infos_dataset(
         self,
         source_path: Path | str,

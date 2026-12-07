@@ -37,6 +37,7 @@ from dicogis.utils.environment import (
     GDAL_IS_AVAILABLE,
     get_available_gdal_drivers,
     is_format_supported_by_gdal,
+    use_gdal_exceptions,
 )
 from dicogis.utils.journalizer import LogManager
 from dicogis.utils.notifier import send_system_notify
@@ -352,6 +353,7 @@ def inventory(
             "install it, including with pipx."
         )
         raise typer.Exit(code=1)
+    use_gdal_exceptions()
 
     # imported here rather than at module level: GDAL is an optional dependency
     # (see pyproject.toml `gdal` extra), so importing it eagerly would break every

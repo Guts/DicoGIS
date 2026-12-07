@@ -121,6 +121,18 @@ lazily and exits with a clear message if it's missing; `dicogis/ui/__init__.py`
 is kept empty so importing `dicogis.ui`/`dicogis.ui.main` doesn't pull in PyQt6
 before that guard runs (see `tests/test_ui_optional_pyqt6.py`).
 
+### Hosted by QGIS: leave the process as QGIS set it
+
+The QGIS plugin lives in its own repository (`Guts/dicogis-qgis-plugin`): it embeds the
+`dicogis` wheel and opens `DicoGIS(parent)` in the process of QGIS. Anything global to
+the process is QGIS's there: GDAL's exceptions mode and error handlers are set for the
+time of a read only (`gdal_scoped` on the readers' methods calling GDAL; only the CLI and
+standalone GUI call `use_gdal_exceptions()`), the window changes no locale inside QGIS
+and removes its translators when it closes, and the end of a run goes through the
+`run_finished` signal (no system notification inside QGIS). Dependencies QGIS doesn't
+ship and the plugin doesn't embed (notify-py) are imported where used.
+`tests/qgis/` checks it in a running `QgsApplication` (workflow `tester_qgis.yml`).
+
 ### Qt binding: always through `dicogis.ui.qt_compat`
 
 The GUI is meant to be reusable as a QGIS (>= 4.4, Qt >= 6.8) plugin, where Qt

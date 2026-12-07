@@ -1,0 +1,94 @@
+name: "Tester inside QGIS 🗺️"
+
+# DicoGIS hosted by QGIS, as the QGIS plugin (Guts/dicogis-qgis-plugin) does: Qt
+# reached through qgis.PyQt, GDAL and Python of QGIS, process state left as QGIS
+# set it.
+
+on:
+  push:
+    branches:
+      - master
+      - release/*
+    paths:
+      - ".github/workflows/tester_qgis.yml"
+      - "dicogis/**/*.py"
+      - "dicogis/**/*.ui"
+      - "dicogis/ui/i18n/*"
+      - "tests/qgis/**"
+      - "tests/ui/**"
+      - pyproject.toml
+
+  pull_request:
+    branches:
+      - master
+      - feature/*
+    paths:
+      - ".github/workflows/tester_qgis.yml"
+      - "dicogis/**/*.py"
+      - "dicogis/**/*.ui"
+      - "dicogis/ui/i18n/*"
+      - "tests/qgis/**"
+      - "tests/ui/**"
+      - pyproject.toml
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-qgis:
+    name: "🗺️ QGIS ${{ matrix.qgis-version }}"
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # oldest version supported by the plugin (Qt >= 6.8), then the latest
+        qgis-version:
+          - "4.4"
+          - "latest"
+    container:
+      image: qgis/qgis:${{ matrix.qgis-version }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTEST_QT_API: pyqt6
+
+    steps:
+      # the QGIS image has no git: without it, actions/checkout downloads an archive,
+      # with no history for setuptools-scm to derive the version from
+      - name: Install git and venv
+        run: apt-get update && apt-get install -y --no-install-recommends git python3-venv
+
+      - name: Get source code
+        uses: actions/checkout@v7
+        with:
+          # version derived from the git tags by setuptools-scm
+          fetch-depth: 0
+
+      - name: Install DicoGIS with the Python of QGIS
+        # no gdal nor gui extra: QGIS brings GDAL and PyQt6. The pytest options of
+        # pyproject.toml are left aside (-o addopts=""): they add the whole tests/
+        # folder and the coverage
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # a virtual environment seeing QGIS's packages: pip can't uninstall those
+          # installed by the system (typing_extensions...) when upgrading them
+          python3 -m venv --system-site-packages /opt/dicogis-venv
+          echo "/opt/dicogis-venv/bin" >> "$GITHUB_PATH"
+          # dependencies from wheels only: no setup script of theirs runs
+          /opt/dicogis-venv/bin/python3 -m pip install --only-binary=:all: -e .[test]
+
+      - name: Compile translations
+        run: |
+          export PATH="/usr/lib/qt6/bin:$PATH"
+          for lang in fr es; do
+            lrelease dicogis/ui/i18n/dicogis_$lang.ts -qm dicogis/ui/i18n/dicogis_$lang.qm
+          done
+
+      - name: GUI tests with Qt through qgis.PyQt
+        env:
+          DICOGIS_QT_API: qgis
+        run: python3 -m pytest -o addopts="" -p no:cacheprovider tests/ui
+
+      - name: DicoGIS hosted by a running QGIS
+        run: python3 -m pytest -o addopts="" -p no:cacheprovider tests/qgis

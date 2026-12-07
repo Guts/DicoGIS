@@ -47,6 +47,22 @@ except ImportError:
 # ##################################
 
 
+def use_gdal_exceptions() -> None:
+    """Raise GDAL errors as exceptions for the whole process.
+
+    Only for the processes DicoGIS owns: the CLI and the standalone GUI. Inside QGIS,
+    the mode belongs to QGIS: the readers switch it for the time of a read only (see
+    dicogis.georeaders.gdal_exceptions_handler.gdal_errors_captured). Setting it
+    explicitly also spares the FutureWarning of GDAL >= 3.9 about the default mode.
+    """
+    if not GDAL_IS_AVAILABLE:
+        return
+    from osgeo import ogr
+
+    for module in (gdal, ogr, osr):
+        module.UseExceptions()
+
+
 def _command_output(*command: str, merge_stderr: bool = False) -> str | None:
     """Run a command-line tool found on the PATH and return its output.
 
