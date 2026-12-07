@@ -443,6 +443,33 @@ class TestMetaDatabaseFlat(unittest.TestCase):
         self.assertEqual(metadataset.cumulated_count_feature_attributes, 3)
         self.assertEqual(metadataset.cumulated_count_feature_objects, 14)
 
+    def test_layer_location_names_the_database_and_the_layer(self):
+        database = MetaDatabaseFlat(path=Path("/data/base.gpkg"))
+        layer = MetaVectorDataset(name="parcels")
+
+        self.assertEqual(
+            database.layer_location(layer),
+            f"{database.stable_location}#parcels",
+        )
+
+    def test_homonym_layers_of_two_databases_differ(self):
+        layer = MetaVectorDataset(name="parcels")
+
+        self.assertNotEqual(
+            MetaDatabaseFlat(path=Path("/data/a.gpkg")).layer_location(layer),
+            MetaDatabaseFlat(path=Path("/data/b.gpkg")).layer_location(layer),
+        )
+
+    def test_layer_location_none_without_location_or_name(self):
+        self.assertIsNone(
+            MetaDatabaseFlat().layer_location(MetaVectorDataset(name="parcels"))
+        )
+        self.assertIsNone(
+            MetaDatabaseFlat(path=Path("/data/base.gpkg")).layer_location(
+                MetaVectorDataset()
+            )
+        )
+
     def test_none_layers_returns_none_for_every_property(self):
         metadataset = MetaDatabaseFlat(layers=None)
 

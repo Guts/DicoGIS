@@ -396,6 +396,22 @@ class MetaDatabaseFlat(MetaDataset):
 
         return None
 
+    def layer_location(self, layer: MetaVectorDataset) -> str | None:
+        """Where a layer of the database lives: the database's location and its name.
+
+        A layer has no path of its own, hence no `stable_location`: this one tells
+        apart the layers of a database, and the homonym layers of two databases.
+
+        Args:
+            layer: layer of the database
+
+        Returns:
+            `<location of the database>#<layer name>`, or None if either is unknown
+        """
+        if self.stable_location is None or not layer.name:
+            return None
+        return f"{self.stable_location}#{layer.name}"
+
     def content_signature(self) -> str:
         """Signature of what the database holds, its layers included.
 
