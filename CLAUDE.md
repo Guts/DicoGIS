@@ -274,6 +274,10 @@ the reader is `close()`d after reading: GDAL reads in a transaction whose locks 
 hold the tables. Its tests load `tests/fixtures/database/scenarios.sql`, one
 relation per edge case, and check results, not only types.
 
+### Local database
+
+`dicogis/storage/` holds DicoGIS's own state from one run to the next (tracking of the inventoried datasets), in one SQLite file through the standard `sqlite3` (no new dependency, works inside QGIS): `DICOGIS_DATABASE_PATH`, by default `dicogis.sqlite` in `get_app_dir()`. `open_database()` upgrades its schema with the scripts of `storage/migrations.py::MIGRATIONS`, the version reached kept by `PRAGMA user_version`: a released script never changes, a schema change is a new script appended, and tables are prefixed by the feature owning them (`tracking_`). The reference metadata (recurring attributes) is a separate, independent store, not in this file.
+
 ### i18n
 
 Two separate mechanisms cover two separate concerns, split by whether GUI (PyQt6)
