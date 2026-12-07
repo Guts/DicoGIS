@@ -69,13 +69,11 @@ class GeoReaderBase:
         # attributes to be used later
         self.counter_alerts: int = 0
 
-        # GDAL customization and error handling
+        # GDAL error handling: installed by the methods reading through GDAL only
+        # (see gdal_scoped), so that GDAL behaves as before for whoever shares the
+        # process, QGIS above all
         gdal.AllRegister()
         self.gdal_err = GdalErrorHandler()
-        errhandler = self.gdal_err.handler
-        gdal.PushErrorHandler(errhandler)
-        gdal.UseExceptions()
-        ogr.UseExceptions()
 
     def calc_size_full_dataset(
         self, source_path: Path | str, dependencies: list[Path] | None = None
