@@ -56,8 +56,8 @@ jobs:
     steps:
       # the QGIS image has no git: without it, actions/checkout downloads an archive,
       # with no history for setuptools-scm to derive the version from
-      - name: Install git
-        run: apt-get update && apt-get install -y --no-install-recommends git
+      - name: Install git and venv
+        run: apt-get update && apt-get install -y --no-install-recommends git python3-venv
 
       - name: Get source code
         uses: actions/checkout@v7
@@ -71,8 +71,12 @@ jobs:
         # folder and the coverage
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # a virtual environment seeing QGIS's packages: pip can't uninstall those
+          # installed by the system (typing_extensions...) when upgrading them
+          python3 -m venv --system-site-packages /opt/dicogis-venv
+          echo "/opt/dicogis-venv/bin" >> "$GITHUB_PATH"
           # dependencies from wheels only: no setup script of theirs runs
-          python3 -m pip install --break-system-packages --only-binary=:all: -e .[test]
+          /opt/dicogis-venv/bin/python3 -m pip install --only-binary=:all: -e .[test]
 
       - name: Compile translations
         run: |
