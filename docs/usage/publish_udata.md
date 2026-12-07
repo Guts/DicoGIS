@@ -28,7 +28,15 @@ The default API URL is the one of the demo instance of data.gouv.fr, <https://de
 
 From the GUI, pick _uData_ as catalog type in the `Publish` tab, fill the connection, then `Publish`. A recap of the catalog, the folder and the number of files to publish asks for confirmation before anything is sent. The report is shown at the bottom of the tab.
 
-![DicoGIS GUI - Publish tab, uData](../static/img/dicogis_gui_publish_udata.png)
+```{image} ../static/img/dicogis_gui_publish_udata_light.png
+:alt: DicoGIS GUI - Publish tab, uData
+:class: only-light
+```
+
+```{image} ../static/img/dicogis_gui_publish_udata_dark.png
+:alt: DicoGIS GUI - Publish tab, uData
+:class: only-dark
+```
 
 ## Datasets already in the catalog
 

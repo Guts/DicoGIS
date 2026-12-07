@@ -10,8 +10,15 @@
 
 ----
 
-```{figure} ./static/img/dicogis_gui_files.png
+```{figure} ./static/img/dicogis_gui_files_light.png
 :align: center
+:figclass: only-light
+_DicoGIS GUI_
+```
+
+```{figure} ./static/img/dicogis_gui_files_dark.png
+:align: center
+:figclass: only-dark
 _DicoGIS GUI_
 ```
 

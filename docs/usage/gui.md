@@ -2,7 +2,15 @@
 
 Run `dicogis-gui`, or the GUI executable.
 
-![DicoGIS GUI - Files tab](../static/img/dicogis_gui_files.png)
+```{image} ../static/img/dicogis_gui_files_light.png
+:alt: DicoGIS GUI - Files tab
+:class: only-light
+```
+
+```{image} ../static/img/dicogis_gui_files_dark.png
+:alt: DicoGIS GUI - Files tab
+:class: only-dark
+```
 
 The window holds a tab per task, then the output, the progression and the button running what the current tab is for:
 
@@ -22,7 +30,15 @@ In the `Output` group, below the tabs, `Output format` picks an Excel workbook, 
 
 ## Settings
 
-![DicoGIS GUI - Settings](../static/img/dicogis_gui_options.png)
+```{image} ../static/img/dicogis_gui_options_light.png
+:alt: DicoGIS GUI - Settings
+:class: only-light
+```
+
+```{image} ../static/img/dicogis_gui_options_dark.png
+:alt: DicoGIS GUI - Settings
+:class: only-dark
+```
 
 `File > Settings…` holds the interface style and its appearance (as the system, light or dark; both hidden inside QGIS, which sets them), the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the contact and the topic category of the ISO 19139 records, and the network timeout of the publication. `OK` saves them, `Cancel` puts back the previous ones.
 
