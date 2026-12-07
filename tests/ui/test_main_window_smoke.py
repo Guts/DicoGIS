@@ -31,7 +31,7 @@ from dicogis.ui.mw_dicogis import (
     StatusLevel,
 )
 from dicogis.ui.qt_compat.QtCore import QCoreApplication
-from dicogis.ui.qt_compat.QtWidgets import QDialog
+from dicogis.ui.qt_compat.QtWidgets import QApplication, QDialog
 from dicogis.ui.workers import QtProgressReporter
 
 
@@ -102,6 +102,25 @@ def test_main_window_leaves_the_texts_of_qt_to_qgis(qtbot, monkeypatch):
     finally:
         window.set_selected_language("EN")
         window.retranslate_ui()
+
+
+def test_main_window_removes_its_translators_when_closed(qtbot, monkeypatch):
+    """Inside QGIS, the application outlives the window: its translators go with it."""
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.qgis_application_is_running", lambda: True
+    )
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    window.set_selected_language("FR")
+    window.retranslate_ui()
+    translator = window._qt_translator
+    assert translator is not None
+
+    window.close()
+
+    assert window._qt_translator is None
+    # no longer installed: there's nothing to remove
+    assert not QApplication.instance().removeTranslator(translator)
 
 
 def test_main_window_does_not_touch_the_user_settings(qtbot, isolated_user_settings):

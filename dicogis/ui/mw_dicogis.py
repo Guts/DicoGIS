@@ -427,10 +427,7 @@ class DicoGIS(QMainWindow):
         if app is None:
             return
 
-        for translator in (self._qt_translator, self._qt_base_translator):
-            if translator is not None:
-                app.removeTranslator(translator)
-        self._qt_translator = self._qt_base_translator = None
+        self._remove_qt_translators()
 
         # source strings are already English: no .qm is shipped/needed for EN,
         # removing any previously installed translator is enough
@@ -450,6 +447,18 @@ class DicoGIS(QMainWindow):
             self._qt_translator = translator
         else:
             logger.warning(f"Qt translation file not found or invalid: {qm_path}")
+
+    def _remove_qt_translators(self) -> None:
+        """Remove the translators this window installed on the running application.
+
+        Inside QGIS, the application is QGIS's: left installed, they would keep
+        translating texts once the window is closed.
+        """
+        app = QApplication.instance()
+        for translator in (self._qt_translator, self._qt_base_translator):
+            if app is not None and translator is not None:
+                app.removeTranslator(translator)
+        self._qt_translator = self._qt_base_translator = None
 
     def _install_qt_base_translator(
         self, app: QApplication, language_code: str
@@ -1816,4 +1825,6 @@ class DicoGIS(QMainWindow):
             if thread is not None and thread.isRunning():
                 thread.quit()
                 thread.wait(3000)
+
+        self._remove_qt_translators()
         super().closeEvent(event)
