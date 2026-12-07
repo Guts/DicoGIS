@@ -36,6 +36,7 @@ VALUES
     ('Lodève', 7363, 22.63, NULL, false, ST_SetSRID(ST_MakePoint(3.3197, 43.7317), 4326));
 COMMENT ON TABLE dicogis_scenarios.points_4326 IS 'Cities; a comment with ''quotes'', a semicolon and
 a new line.';
+COMMENT ON COLUMN dicogis_scenarios.points_4326.population IS 'Number of inhabitants.';
 
 -- projected CRS
 CREATE TABLE dicogis_scenarios.lines_2154 (
