@@ -259,6 +259,65 @@ class TestSignature(unittest.TestCase):
         )
 
 
+class TestContentSignature(unittest.TestCase):
+    """Test MetaDataset.content_signature()."""
+
+    def test_moved_dataset_keeps_its_content_signature(self):
+        metadataset_a = MetaVectorDataset(
+            name="parcels", path=Path("/data/a/parcels.shp"), features_objects_count=3
+        )
+        metadataset_b = MetaVectorDataset(
+            name="parcels_2024",
+            path=Path("/data/b/parcels_2024.shp"),
+            features_objects_count=3,
+        )
+
+        self.assertNotEqual(metadataset_a.signature(), metadataset_b.signature())
+        self.assertEqual(
+            metadataset_a.content_signature(), metadataset_b.content_signature()
+        )
+
+    def test_table_in_another_schema_keeps_its_content_signature(self):
+        table_a = MetaDatabaseTable(name="parcels", schema_name="staging")
+        table_b = MetaDatabaseTable(name="parcels", schema_name="public")
+
+        self.assertEqual(table_a.content_signature(), table_b.content_signature())
+
+    def test_content_change_changes_content_signature(self):
+        metadataset_a = MetaVectorDataset(name="parcels", features_objects_count=3)
+        metadataset_b = MetaVectorDataset(name="parcels", features_objects_count=4)
+
+        self.assertNotEqual(
+            metadataset_a.content_signature(), metadataset_b.content_signature()
+        )
+
+    def test_signature_is_unchanged(self):
+        """signature() is published to uData: it must not depend on the content one."""
+        metadataset = MetaDataset(name="parcels", crs_name="RGF93")
+
+        self.assertNotEqual(metadataset.signature(), metadataset.content_signature())
+
+    def test_flat_database_includes_its_layers(self):
+        database_a = MetaDatabaseFlat(
+            name="base", layers=[MetaVectorDataset(name="a", features_objects_count=1)]
+        )
+        database_b = MetaDatabaseFlat(
+            name="base", layers=[MetaVectorDataset(name="a", features_objects_count=2)]
+        )
+
+        self.assertNotEqual(
+            database_a.content_signature(), database_b.content_signature()
+        )
+
+    def test_flat_database_layer_renamed_changes_content_signature(self):
+        database_a = MetaDatabaseFlat(layers=[MetaVectorDataset(name="a")])
+        database_b = MetaDatabaseFlat(layers=[MetaVectorDataset(name="b")])
+
+        self.assertNotEqual(
+            database_a.content_signature(), database_b.content_signature()
+        )
+
+
 class TestAsMarkdownDescription(unittest.TestCase):
     """Test MetaDataset.as_markdown_description."""
 

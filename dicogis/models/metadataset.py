@@ -48,6 +48,9 @@ SIGNATURE_ATTRIBUTES: tuple[str, ...] = (
     "schema_name",
     "storage_type",
 )
+# where a dataset lives rather than what it holds: left out of content_signature(), so
+# that a dataset moved or renamed keeps it
+LOCATION_ATTRIBUTES: tuple[str, ...] = ("name", "path_as_str", "schema_name")
 
 
 # ############################################################################
@@ -282,6 +285,24 @@ class MetaDataset:
 
         return hasher.hexdigest()
 
+    def content_signature(self) -> str:
+        """Signature of what the dataset holds, wherever it lives.
+
+        Unlike `signature()`, it leaves out the name and the location
+        (`LOCATION_ATTRIBUTES`): the same content found under another location is
+        a dataset that moved.
+
+        Returns:
+            hexdigest of the content attributes
+        """
+        return self.signature(
+            hashable_attributes=tuple(
+                attribute
+                for attribute in SIGNATURE_ATTRIBUTES
+                if attribute not in LOCATION_ATTRIBUTES
+            )
+        )
+
 
 @dataclass
 class MetaVectorDataset(MetaDataset):
@@ -356,6 +377,20 @@ class MetaDatabaseFlat(MetaDataset):
             return sum([layer.features_objects_count for layer in self.layers])
 
         return None
+
+    def content_signature(self) -> str:
+        """Signature of what the database holds, its layers included.
+
+        Each layer counts by its name, the place it has in the database, and its
+        own content signature.
+
+        Returns:
+            hexdigest of the content attributes of the database and its layers
+        """
+        hasher = sha256(super().content_signature().encode(), usedforsecurity=False)
+        for layer in self.layers or ():
+            hasher.update(f"{layer.name}={layer.content_signature()}".encode())
+        return hasher.hexdigest()
 
     @property
     def count_layers(self) -> int | None:
