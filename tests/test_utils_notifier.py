@@ -11,6 +11,7 @@ Usage from the repo root folder:
 """
 
 # standard library
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -184,7 +185,12 @@ class TestSendSystemNotifyNoBackend(unittest.TestCase):
     on a Windows release it doesn't recognize, such as Windows Server)."""
 
     def test_build_returns_none_when_notify_py_fails(self):
-        with patch.object(notifier, "Notify", side_effect=RuntimeError("nope")):
+        with patch("notifypy.Notify", side_effect=RuntimeError("nope")):
+            self.assertIsNone(notifier.build_notification())
+
+    def test_build_returns_none_without_notify_py(self):
+        """notify-py may be missing where DicoGIS runs embedded (QGIS plugin)."""
+        with patch.dict(sys.modules, {"notifypy": None}):
             self.assertIsNone(notifier.build_notification())
 
     def test_skips_gracefully_without_backend(self):

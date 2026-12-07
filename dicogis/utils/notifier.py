@@ -7,17 +7,20 @@
 
 
 # standard library
+from __future__ import annotations
+
 import logging
 import platform
 from shutil import which
-
-# 3rd party
-from notifypy import Notify
+from typing import TYPE_CHECKING
 
 # package
 from dicogis.__about__ import __icon_path__, __notification_sound_path__, __title__
 from dicogis.utils.utils import Utilities
 
+
+if TYPE_CHECKING:
+    from notifypy import Notify
 
 # ##############################################################################
 # ############ Globals ############
@@ -41,9 +44,20 @@ def build_notification() -> Notify | None:
     A new one per notification, rather than a module-level one: options such as
     the sound would otherwise carry over from one notification to the next.
 
+    notify-py is imported here, when a notification is sent: it may be missing where
+    DicoGIS runs embedded, inside QGIS for instance, which has its own message bar.
+
     Returns:
         notification, or None if no notification backend is available
     """
+    try:
+        from notifypy import Notify
+    except ImportError as err:
+        logger.info(
+            f"System notifications are unavailable: notify-py is missing ({err})."
+        )
+        return None
+
     try:
         return Notify(
             default_notification_application_name=__title__,
