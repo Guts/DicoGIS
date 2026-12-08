@@ -417,6 +417,31 @@ class TestMetaVectorDataset(unittest.TestCase):
         markdown = metadataset.as_markdown_feature_attributes
 
         self.assertIn("| id | Integer | 10 | 0 |", markdown)
+        self.assertNotIn("description", markdown)
+
+    def test_as_markdown_feature_attributes_with_alias_and_description(self):
+        metadataset = MetaVectorDataset(
+            feature_attributes=[
+                AttributeField(
+                    name="insee",
+                    alias="Code INSEE",
+                    data_type="String",
+                    description="Code | officiel\ngéographique",
+                    length=5,
+                    precision=0,
+                ),
+                AttributeField(name="id", data_type="Integer", length=10, precision=0),
+            ]
+        )
+
+        markdown = metadataset.as_markdown_feature_attributes
+
+        self.assertIn("| name | alias | description | type |", markdown)
+        self.assertIn(
+            "| insee | Code INSEE | Code \\| officiel géographique | String | 5 | 0 |",
+            markdown,
+        )
+        self.assertIn("| id |  |  | Integer | 10 | 0 |", markdown)
 
 
 class TestMetaDatabaseFlat(unittest.TestCase):

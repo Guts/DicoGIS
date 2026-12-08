@@ -35,6 +35,8 @@
     <attr_dataset>Dataset</attr_dataset>
     <attr_layer>Layer</attr_layer>
     <attr_field>Field</attr_field>
+    <attr_alias>Alias</attr_alias>
+    <attr_description>Description</attr_description>
     <attr_type>Type</attr_type>
     <attr_length>Length</attr_length>
     <attr_precision>Precision</attr_precision>

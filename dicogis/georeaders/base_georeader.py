@@ -306,7 +306,19 @@ class GeoReaderBase:
     def get_fields_details(
         self, ogr_layer_definition: ogr.FeatureDefn
     ) -> tuple[AttributeField]:
-        """Get feature attributes from layer definition."""
+        """Get feature attributes from layer definition.
+
+        The alias and the description come from the dataset itself, when its format
+        stores them: the alternative name and the comment of an OGR field (a
+        PostgreSQL column comment, the data columns of a GeoPackage, an alias of a
+        file geodatabase...).
+
+        Args:
+            ogr_layer_definition: definition of the layer
+
+        Returns:
+            fields of the layer, in their order
+        """
         li_feature_attributes: list[AttributeField] = []
         for i in range(ogr_layer_definition.GetFieldCount()):
             field = ogr_layer_definition.GetFieldDefn(i)  # fields ordered
@@ -314,7 +326,9 @@ class GeoReaderBase:
                 AttributeField(
                     # a MapInfo table in Latin-1 without its charset...
                     name=repair_gdal_text(field.GetName()),
+                    alias=_field_text(field, "GetAlternativeName"),
                     data_type=field.GetTypeName(),
+                    description=_field_text(field, "GetComment"),
                     length=field.GetWidth(),
                     precision=field.GetPrecision(),
                 )
@@ -567,3 +581,25 @@ class GeoReaderBase:
             f"{dataset.GetDriver().LongName} succeeded."
         )
         return dataset
+
+
+# ##############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def _field_text(field: ogr.FieldDefn, getter: str) -> str | None:
+    """Read a text of a field that GDAL may not know, such as its comment (3.7).
+
+    Args:
+        field: definition of the field
+        getter: name of the method of ogr.FieldDefn returning the text
+
+    Returns:
+        the text, None if it's empty or if this version of GDAL can't read it
+    """
+    read = getattr(field, getter, None)
+    if read is None:
+        return None
+    text = repair_gdal_text(read())
+    return text.strip() or None if text else None

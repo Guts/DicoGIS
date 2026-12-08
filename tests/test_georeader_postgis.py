@@ -279,6 +279,15 @@ def test_scenario_comments(pg_scenarios: dict):
     )
 
 
+def test_scenario_column_comments(pg_scenarios: dict):
+    fields = {
+        field.name: field.description
+        for field in pg_scenarios[f"{SCENARIOS}.points_4326"].feature_attributes
+    }
+    assert fields["population"] == "Number of inhabitants."
+    assert fields["name"] is None
+
+
 def test_scenario_crs(pg_scenarios: dict):
     assert pg_scenarios[f"{SCENARIOS}.lines_2154"].crs_registry_code == "2154"
     assert pg_scenarios[f"{SCENARIOS}.points_4326"].bbox_wgs84 is not None

@@ -201,6 +201,8 @@ ATTRIBUTES_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
         XlsxColumn("attr_dataset", max_width=40),
         XlsxColumn("attr_layer", max_width=30),
         XlsxColumn("attr_field", max_width=30),
+        XlsxColumn("attr_alias", max_width=30),
+        XlsxColumn("attr_description", max_width=60),
         XlsxColumn("attr_type", max_width=18),
         XlsxColumn("attr_length", kind="int", max_width=10),
         XlsxColumn("attr_precision", kind="int", max_width=10),
@@ -413,6 +415,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 "attr_dataset": record.dataset,
                 "attr_layer": record.layer,
                 "attr_field": record.field.name,
+                "attr_alias": record.field.alias,
+                "attr_description": record.field.description,
                 "attr_type": record.field.data_type,
                 "attr_length": record.field.length,
                 "attr_precision": (

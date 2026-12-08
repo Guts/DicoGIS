@@ -16,6 +16,7 @@ import unittest
 from osgeo import ogr, osr
 
 # package
+from dicogis.georeaders.base_georeader import _field_text
 from dicogis.georeaders.read_vector_flat_dataset import ReadVectorFlatDataset
 
 
@@ -108,3 +109,34 @@ class TestGetSrsType(unittest.TestCase):
 # ##################################
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGetFieldsDetails(unittest.TestCase):
+    """Test GeoReaderBase.get_fields_details()."""
+
+    def test_alias_and_description_are_read(self):
+        _datasource, layer = _memory_layer(osr.SpatialReference())
+        described = ogr.FieldDefn("insee", ogr.OFTString)
+        described.SetAlternativeName("Code INSEE")
+        described.SetComment("Code officiel géographique")
+        layer.CreateField(described)
+        layer.CreateField(ogr.FieldDefn("plain", ogr.OFTInteger))
+
+        fields = ReadVectorFlatDataset().get_fields_details(layer.GetLayerDefn())
+
+        self.assertEqual(
+            [(field.name, field.alias, field.description) for field in fields],
+            [
+                ("insee", "Code INSEE", "Code officiel géographique"),
+                ("plain", None, None),
+            ],
+        )
+
+    def test_text_unknown_to_this_gdal_version_is_none(self):
+        """GetComment() only exists since GDAL 3.7."""
+
+        class FieldOfAnOlderGdal:
+            def GetName(self) -> str:  # noqa: N802 - mimics ogr.FieldDefn
+                return "insee"
+
+        self.assertIsNone(_field_text(FieldOfAnOlderGdal(), "GetComment"))
