@@ -22,7 +22,8 @@ from typer.testing import CliRunner
 
 # project
 from dicogis.cli.main import dicogis_cli
-from dicogis.reference.catalog import normalize_name
+from dicogis.reference import loader
+from dicogis.reference.catalog import ReferenceAttribute, normalize_name
 from dicogis.reference.loader import (
     DEFAULT_CACHE_HOURS,
     ReferenceSettings,
@@ -236,6 +237,36 @@ def test_invalid_index(reference_folder: Path):
         load_reference(ReferenceSettings(str(reference_folder), ("fr",)))
 
 
+def test_field_without_name_is_skipped():
+    assert ReferenceAttribute.from_descriptor({"description": "x"}, "fr", "s") is None
+
+
+def test_malformed_json(reference_folder: Path):
+    (reference_folder / "index.json").write_text("{", encoding="utf-8")
+
+    with pytest.raises(ReferenceSourceError, match="invalid JSON"):
+        load_reference(ReferenceSettings(str(reference_folder), ("fr",)))
+
+
+def test_index_without_locales(reference_folder: Path):
+    (reference_folder / "index.json").write_text('{"name": "x"}', encoding="utf-8")
+
+    with pytest.raises(ReferenceSourceError, match="no locale"):
+        load_reference(ReferenceSettings(str(reference_folder), ("fr",)))
+
+
+def test_url_read_with_the_client_of_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(loader, "get_http_client", _served_reference)
+
+    catalog = load_reference(
+        ReferenceSettings(INDEX_URL, ("fr-FR",)), cache_folder=tmp_path
+    )
+
+    assert catalog.lookup("CODE_INSEE") is not None
+
+
 def test_load_from_a_url(tmp_path: Path):
     client = _served_reference()
 
@@ -365,5 +396,13 @@ def test_cli_show(reference_folder: Path):
 
 def test_cli_without_source():
     result = CliRunner().invoke(dicogis_cli, ["reference", "show"])
+
+    assert result.exit_code == 1
+
+
+def test_cli_with_an_unreadable_source(tmp_path: Path):
+    result = CliRunner().invoke(
+        dicogis_cli, ["reference", "show", "--source", str(tmp_path / "nowhere")]
+    )
 
     assert result.exit_code == 1
