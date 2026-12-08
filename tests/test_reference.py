@@ -18,8 +18,10 @@ from pathlib import Path
 
 # 3rd party
 import pytest
+from typer.testing import CliRunner
 
 # project
+from dicogis.cli.main import dicogis_cli
 from dicogis.reference.catalog import normalize_name
 from dicogis.reference.loader import (
     DEFAULT_CACHE_HOURS,
@@ -326,3 +328,42 @@ def test_invalid_cache_hours(monkeypatch: pytest.MonkeyPatch):
     settings = ReferenceSettings.from_environment(source="/data/reference")
 
     assert settings.cache_hours == DEFAULT_CACHE_HOURS
+
+
+def test_cli_lookup(reference_folder: Path):
+    result = CliRunner().invoke(
+        dicogis_cli,
+        ["reference", "lookup", "Code INSEE", "--source", str(reference_folder)],
+        env={"DICOGIS_REFERENCE_LOCALES": "fr-FR;fr"},
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "CODE_INSEE (fr-FR/administratif)" in result.output
+    assert "Pattern: ^([0-9]{2}|2[AB])[0-9]{3}$" in result.output
+
+
+def test_cli_lookup_of_an_unknown_field(reference_folder: Path):
+    result = CliRunner().invoke(
+        dicogis_cli,
+        ["reference", "lookup", "population", "--source", str(reference_folder)],
+        env={"DICOGIS_REFERENCE_LOCALES": "fr-FR"},
+    )
+
+    assert result.exit_code == 1
+
+
+def test_cli_show(reference_folder: Path):
+    result = CliRunner().invoke(
+        dicogis_cli,
+        ["reference", "show", "--source", str(reference_folder), "--language", "FR"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "test-reference 0.1.0" in result.output
+    assert "Locales: fr-FR, fr" in result.output
+
+
+def test_cli_without_source():
+    result = CliRunner().invoke(dicogis_cli, ["reference", "show"])
+
+    assert result.exit_code == 1
