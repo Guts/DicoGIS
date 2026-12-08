@@ -31,6 +31,27 @@ from dicogis.utils.slugger import sluggy
 
 logger = logging.getLogger(__name__)
 
+# attributes hashed by MetaDataset.signature(), published as `dicogis_signature`
+# (uData): changing them changes the signature of every dataset already published
+SIGNATURE_ATTRIBUTES: tuple[str, ...] = (
+    "bands_count",
+    "crs_name",
+    "crs_type",
+    "dataset_type",
+    "envelope",
+    "features_objects_count",
+    "feature_attributes",
+    "format_gdal_long_name",
+    "geometry_type",
+    "name",
+    "path_as_str",
+    "schema_name",
+    "storage_type",
+)
+# where a dataset lives rather than what it holds: left out of content_signature(), so
+# that a dataset moved or renamed keeps it
+LOCATION_ATTRIBUTES: tuple[str, ...] = ("name", "path_as_str", "schema_name")
+
 
 # ############################################################################
 # ######### Classes #############
@@ -224,21 +245,7 @@ class MetaDataset:
 
     def signature(
         self,
-        hashable_attributes: tuple = (
-            "bands_count",
-            "crs_name",
-            "crs_type",
-            "dataset_type",
-            "envelope",
-            "features_objects_count",
-            "feature_attributes",
-            "format_gdal_long_name",
-            "geometry_type",
-            "name",
-            "path_as_str",
-            "schema_name",
-            "storage_type",
-        ),
+        hashable_attributes: tuple[str, ...] = SIGNATURE_ATTRIBUTES,
     ) -> str:
         """Calculate a hash cumulating certain attributes values.
 
@@ -278,6 +285,24 @@ class MetaDataset:
 
         return hasher.hexdigest()
 
+    def content_signature(self) -> str:
+        """Signature of what the dataset holds, wherever it lives.
+
+        Unlike `signature()`, it leaves out the name and the location
+        (`LOCATION_ATTRIBUTES`): the same content found under another location is
+        a dataset that moved.
+
+        Returns:
+            hexdigest of the content attributes
+        """
+        return self.signature(
+            hashable_attributes=tuple(
+                attribute
+                for attribute in SIGNATURE_ATTRIBUTES
+                if attribute not in LOCATION_ATTRIBUTES
+            )
+        )
+
 
 @dataclass
 class MetaVectorDataset(MetaDataset):
@@ -299,6 +324,24 @@ class MetaVectorDataset(MetaDataset):
             return len(self.feature_attributes)
 
         return None
+
+    @property
+    def schema_signature(self) -> str | None:
+        """Signature of the list of fields only: name, type, length, precision.
+
+        Tells a change of structure from a change of content (objects count,
+        extent...), both of which change `content_signature()`.
+
+        Returns:
+            hexdigest of the fields signatures, in their order, or None if the fields
+            are unknown
+        """
+        if self.feature_attributes is None:
+            return None
+        hasher = sha256(usedforsecurity=False)
+        for feature_attribute in self.feature_attributes:
+            hasher.update(feature_attribute.signature.encode("UTF-8"))
+        return hasher.hexdigest()
 
     @property
     def as_markdown_feature_attributes(self) -> str:
@@ -370,6 +413,36 @@ class MetaDatabaseFlat(MetaDataset):
             return sum([layer.features_objects_count for layer in self.layers])
 
         return None
+
+    def layer_location(self, layer: MetaVectorDataset) -> str | None:
+        """Where a layer of the database lives: the database's location and its name.
+
+        A layer has no path of its own, hence no `stable_location`: this one tells
+        apart the layers of a database, and the homonym layers of two databases.
+
+        Args:
+            layer: layer of the database
+
+        Returns:
+            `<location of the database>#<layer name>`, or None if either is unknown
+        """
+        if self.stable_location is None or not layer.name:
+            return None
+        return f"{self.stable_location}#{layer.name}"
+
+    def content_signature(self) -> str:
+        """Signature of what the database holds, its layers included.
+
+        Each layer counts by its name, the place it has in the database, and its
+        own content signature.
+
+        Returns:
+            hexdigest of the content attributes of the database and its layers
+        """
+        hasher = sha256(super().content_signature().encode(), usedforsecurity=False)
+        for layer in self.layers or ():
+            hasher.update(f"{layer.name}={layer.content_signature()}".encode())
+        return hasher.hexdigest()
 
     @property
     def count_layers(self) -> int | None:
