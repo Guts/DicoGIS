@@ -178,9 +178,11 @@ def test_load_from_a_folder_or_its_index(reference_folder: Path, source: str):
         "0.1.0",
         ("fr-FR", "fr"),
     )
-    assert [attribute.name for attribute in catalog.attributes] == [
-        "CODE_INSEE",
-        "LATITUDE",
+    # by locale, in the order they're looked up in
+    assert [(a.locale, a.name) for a in catalog.attributes] == [
+        ("fr-FR", "CODE_INSEE"),
+        ("fr", "LATITUDE"),
+        ("fr", "CODE_INSEE"),
     ]
 
 
