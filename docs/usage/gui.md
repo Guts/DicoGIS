@@ -40,7 +40,7 @@ In the `Output` group, below the tabs, `Output format` picks an Excel workbook, 
 :class: only-dark
 ```
 
-`File > Settings…` holds the interface style and its appearance (as the system, light or dark; both hidden inside QGIS, which sets them), the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the contact and the topic category of the ISO 19139 records, and the network timeout of the publication. `OK` saves them, `Cancel` puts back the previous ones.
+`File > Settings…` holds the interface style and its appearance (as the system, light or dark; both hidden inside QGIS, which sets them), the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the contact and the topic category of the ISO 19139 records, the network timeout of the publication, and the tracking of the changes between inventories (experimental) with its database. `OK` saves them, `Cancel` puts back the previous ones.
 
 They match the options and environment variables of the command line, see [settings](./settings.md). A setting given by an environment variable is locked and says so; the environment variables of DicoGIS are listed at the bottom, secrets hidden.
 
