@@ -99,6 +99,7 @@ class ScanTracker:
         self.formats: frozenset[str] = frozenset(formats)
         self.app_dir = app_dir
         self.scan_id: int | None = None
+        self.changes: list[DatasetChange] = []
 
     @staticmethod
     def _now() -> str:
@@ -302,12 +303,14 @@ class ScanTracker:
                 a reference, and no status is set
 
         Returns:
-            status of each dataset, empty if the scan was not completed
+            status of each dataset, empty if the scan was not completed, also kept
+            in `changes`
         """
         if self.scan_id is None:
             raise RuntimeError("start_scan() must be called before end_scan().")
 
         changes = self.compare() if completed else []
+        self.changes = changes
         for change in changes:
             self.connection.execute(
                 "INSERT INTO tracking_state (scan_id, location, status, moved_from) "

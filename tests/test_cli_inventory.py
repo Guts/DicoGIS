@@ -11,6 +11,7 @@ Usage from the repo root folder:
 """
 
 # standard library
+import os
 import sys
 import types
 import unittest
@@ -24,7 +25,10 @@ import typer
 # project
 from dicogis.cli.cmd_inventory import inventory
 from dicogis.export.base_serializer import MetadatasetSerializerBase
+from dicogis.models.database_connection import DatabaseConnection
 from dicogis.models.metadataset import MetaDatabaseTable
+from dicogis.storage.database import open_database
+from dicogis.tracking.tracker import ScanTracker
 from dicogis.utils.texts import TextsManager
 
 
@@ -574,7 +578,7 @@ class TestInventoryFilesAndPgServices(unittest.TestCase):
         """
         processing_files_mock = MagicMock()
 
-        def process_datasets_in_queue():
+        def process_datasets_in_queue(tracker: object = None) -> None:
             serializer = processing_files_mock.call_args.kwargs["serializer"]
             serializer.pre_serializing(has_vector=True)
             serializer.post_serializing()
@@ -792,6 +796,130 @@ class TestInventoryLocalizedOutput(unittest.TestCase):
 
         _, kwargs = mock_get_serializer.call_args
         self.assertEqual(kwargs["localized_strings"]["nomfic"], "Nom du fichier")
+
+
+class TestInventoryTracking(unittest.TestCase):
+    """Test the experimental tracking of the inventories."""
+
+    def setUp(self):
+        self.tmp_dir = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp_dir.cleanup)
+        self.tmp_path = Path(self.tmp_dir.name)
+        self.database = self.tmp_path / "dicogis.sqlite"
+        # identifier of the installation kept out of the user's folders, the
+        # former one included
+        for target, folder in (
+            ("dicogis.tracking.instance.get_data_dir", self.tmp_path),
+            ("dicogis.utils.app_dir.get_app_dir", self.tmp_path / "old"),
+        ):
+            patcher = patch(target, return_value=folder)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _run_folder(self, opt_experimental_tracking: bool) -> MagicMock:
+        input_folder = self.tmp_path / "data"
+        input_folder.mkdir(exist_ok=True)
+        for suffix in (".shp", ".dbf", ".shx"):
+            (input_folder / f"parcels{suffix}").touch()
+
+        processing_files_mock = MagicMock()
+        processor = processing_files_mock.return_value
+        processor.count_files_to_process.return_value = 1
+        processor.analyzed_formats.return_value = {"esri_shapefile"}
+
+        with (
+            patch("dicogis.cli.cmd_inventory.GDAL_IS_AVAILABLE", True),
+            patch("dicogis.cli.cmd_inventory.send_system_notify"),
+            _stub_georeader_modules(processing_files_mock=processing_files_mock),
+        ):
+            inventory(
+                input_folder=input_folder,
+                output_path=self.tmp_path / "out.xlsx",
+                output_format="excel",
+                language="EN",
+                opt_open_output=False,
+                opt_experimental_tracking=opt_experimental_tracking,
+                database_path=self.database,
+            )
+        return processor
+
+    def _run_pg_service(self) -> None:
+        read_postgis_mock = MagicMock()
+        fake_reader = read_postgis_mock.return_value
+        fake_reader.conn = MagicMock()
+        fake_reader.layers.return_value = [MagicMock()]
+        fake_reader.infos_dataset.return_value = MetaDatabaseTable(
+            name="roads",
+            dataset_type="sgbd_postgis",
+            database_connection=DatabaseConnection(service_name="srv_a"),
+            processing_succeeded=True,
+        )
+
+        with (
+            patch("dicogis.cli.cmd_inventory.GDAL_IS_AVAILABLE", True),
+            patch(
+                "dicogis.cli.cmd_inventory.check_usable_pg_services",
+                return_value=["srv_a"],
+            ),
+            patch("dicogis.cli.cmd_inventory.send_system_notify"),
+            # the workbook names the connection, read from the service file
+            patch.dict(
+                os.environ,
+                {"PGSERVICEFILE": "tests/fixtures/database/pg_service.conf"},
+            ),
+            _stub_georeader_modules(read_postgis_mock=read_postgis_mock),
+        ):
+            inventory(
+                input_folder=None,
+                pg_services=["srv_a"],
+                output_path=self.tmp_path / "out.xlsx",
+                output_format="excel",
+                language="EN",
+                opt_open_output=False,
+                opt_experimental_tracking=True,
+                database_path=self.database,
+            )
+
+    def _query(self, sql: str) -> list[tuple]:
+        connection = open_database(self.database)
+        try:
+            return [tuple(row) for row in connection.execute(sql)]
+        finally:
+            connection.close()
+
+    def test_disabled_by_default(self):
+        processor = self._run_folder(opt_experimental_tracking=False)
+
+        processor.process_datasets_in_queue.assert_called_once_with(tracker=None)
+        self.assertFalse(self.database.exists())
+
+    def test_folder_scan_is_tracked(self):
+        processor = self._run_folder(opt_experimental_tracking=True)
+
+        tracker = processor.process_datasets_in_queue.call_args.kwargs["tracker"]
+        self.assertIsInstance(tracker, ScanTracker)
+        self.assertEqual(
+            self._query("SELECT scope, formats, status FROM tracking_scan"),
+            [((self.tmp_path / "data").as_posix(), "esri_shapefile", "completed")],
+        )
+
+    def test_each_pg_service_is_a_scan_comparing_to_the_previous_one(self):
+        self._run_pg_service()
+        self._run_pg_service()
+
+        self.assertEqual(
+            self._query(
+                "SELECT scan_id, location, status FROM tracking_state ORDER BY scan_id"
+            ),
+            [
+                (1, "postgresql://service=srv_a/public.roads", "new"),
+                (2, "postgresql://service=srv_a/public.roads", "unchanged"),
+            ],
+        )
+        self.assertEqual(
+            self._query("SELECT DISTINCT scope, formats FROM tracking_scan"),
+            [("postgresql://service=srv_a", "postgis")],
+        )
 
 
 # ############################################################################

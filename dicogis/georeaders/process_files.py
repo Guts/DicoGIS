@@ -25,6 +25,8 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
+from dicogis.tracking.scan import record_dataset
+from dicogis.tracking.tracker import ScanTracker
 from dicogis.utils.paths import absolute_path
 
 # ProgressReporter used to be defined here; it now lives in a GDAL-free module
@@ -223,8 +225,33 @@ class ProcessingFiles:
         # progress
         self.progress_reporter = progress_reporter
 
-    def process_datasets_in_queue(self):
+    def analyzed_formats(self) -> set[str]:
+        """Formats analyzed, as named in the processing queue.
+
+        Returns:
+            formats whose analysis is enabled, found in the folder or not
+        """
+        format_options = {
+            "dxf": self.opt_analyze_cdao,
+            "esri_shapefile": self.opt_analyze_shapefiles,
+            "file_geodatabase_esri": self.opt_analyze_esri_filegdb,
+            "file_geodatabase_geopackage": self.opt_analyze_geopackage,
+            "file_geodatabase_spatialite": self.opt_analyze_spatialite,
+            "geojson": self.opt_analyze_geojson,
+            "gml": self.opt_analyze_gml,
+            "gxt": self.opt_analyze_gxt,
+            "kml": self.opt_analyze_kml,
+            "mapinfo_tab": self.opt_analyze_mapinfo_tab,
+            "raster": self.opt_analyze_raster,
+        }
+        return {name for name, analyzed in format_options.items() if analyzed}
+
+    def process_datasets_in_queue(self, tracker: ScanTracker | None = None) -> None:
         """Process datasets in queue.
+
+        Args:
+            tracker: tracker of the scan, recording each dataset read. Defaults to
+                None (untracked).
 
         Raises:
             OperationCanceled: if the progress reporter asked to stop. Raised
@@ -256,6 +283,7 @@ class ProcessingFiles:
                         f"Reading {geofile.file_path} failed. It can't be serialized."
                     )
                 else:
+                    record_dataset(tracker, metadataset, geofile.file_format)
                     # storing informations into the output file
                     geofile, metadataset = self.export_metadataset(
                         dataset_to_process=geofile,

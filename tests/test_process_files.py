@@ -465,6 +465,24 @@ class TestProcessDatasetsInQueue(unittest.TestCase):
         self.assertTrue(dataset.exported)
         self.assertEqual(len(serializer.serialize_calls), 1)
 
+    def test_tracker_records_each_dataset_read_with_its_format(self):
+        """Each dataset read is recorded by the tracker of the scan."""
+        processor = _make_processor()
+        dataset = DatasetToProcess(
+            file_path="parcels.shp",
+            file_format="esri_shapefile",
+            georeader=SucceedingGeoReader,
+        )
+        processor.li_files_to_process = [dataset]
+        tracker = MagicMock()
+
+        processor.process_datasets_in_queue(tracker=tracker)
+
+        tracker.record.assert_called_once()
+        metadataset, format_name = tracker.record.call_args.args
+        self.assertTrue(metadataset.name.endswith("parcels.shp"))
+        self.assertEqual(format_name, "esri_shapefile")
+
     @staticmethod
     def _reporter_never_canceling() -> MagicMock:
         """A progress reporter double: a bare MagicMock would make
@@ -641,6 +659,25 @@ class TestAddFilesToProcessQueue(unittest.TestCase):
         )
 
         self.assertIsNone(added[0].georeader)
+
+
+class TestAnalyzedFormats(unittest.TestCase):
+    """Formats analyzed, as the tracking needs them."""
+
+    def test_formats_are_named_as_in_the_queue(self):
+        processor = _make_processor()
+        self.assertEqual(
+            processor.analyzed_formats(),
+            set(ProcessingFiles.MATRIX_FORMAT_GEOREADER) - {"geotiff"},
+        )
+
+    def test_disabled_formats_are_left_out(self):
+        processor = _make_processor(
+            opt_analyze_shapefiles=False, opt_analyze_raster=False
+        )
+        self.assertNotIn("esri_shapefile", processor.analyzed_formats())
+        self.assertNotIn("raster", processor.analyzed_formats())
+        self.assertIn("mapinfo_tab", processor.analyzed_formats())
 
 
 class TestCountFilesToProcess(unittest.TestCase):
