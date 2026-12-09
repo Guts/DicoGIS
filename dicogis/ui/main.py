@@ -24,7 +24,7 @@ from typing import NoReturn
 
 # Project
 from dicogis.__about__ import __package_name__
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import adopt_legacy_file, get_app_dir
 from dicogis.utils.environment import GDAL_IS_AVAILABLE, use_gdal_exceptions
 from dicogis.utils.journalizer import LogManager
 from dicogis.utils.options import DEFAULT_OPTIONS_FILEPATH
@@ -68,7 +68,7 @@ def _get_persisted_option(section: str, option: str) -> str | None:
         the stored value, or None if unset/unreadable.
     """
     config = ConfigParser()
-    if not config.read(DEFAULT_OPTIONS_FILEPATH):
+    if not config.read(adopt_legacy_file(DEFAULT_OPTIONS_FILEPATH)):
         return None
     return config.get(section, option, fallback=None) or None
 

@@ -19,7 +19,7 @@ import platform
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import adopt_legacy_file, get_config_dir
 from dicogis.utils.check_path import check_path
 from dicogis.utils.str2bool import str2bool
 
@@ -34,9 +34,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# default location: the per-user application folder (%APPDATA%\DicoGIS on
-# Windows, ~/.dicogis elsewhere), instead of a hardcoded relative path
-DEFAULT_OPTIONS_FILEPATH = get_app_dir() / "options.ini"
+# default location: the per-user settings folder of the OS, see get_config_dir()
+DEFAULT_OPTIONS_FILEPATH = get_config_dir() / "options.ini"
 
 # #############################################################################
 # ############ Classes #############
@@ -54,7 +53,9 @@ class OptionsManager:
                 DEFAULT_OPTIONS_FILEPATH (a per-platform user config folder).
         """
         self.confile = str(
-            Path(confile).resolve() if confile else DEFAULT_OPTIONS_FILEPATH.resolve()
+            Path(confile).resolve()
+            if confile
+            else adopt_legacy_file(DEFAULT_OPTIONS_FILEPATH).resolve()
         )
         # first use or not
         if not check_path(
