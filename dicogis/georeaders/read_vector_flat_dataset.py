@@ -181,6 +181,7 @@ class ReadVectorFlatDataset(GeoReaderBase):
                 format)
         """
         metadataset.features_objects_count = in_layer.GetFeatureCount()
+        metadataset.features_signature = self.get_features_signature(in_layer)
 
         # fields
         metadataset.feature_attributes = self.get_fields_details(

@@ -310,6 +310,9 @@ class MetaVectorDataset(MetaDataset):
 
     feature_attributes: list[AttributeField] | None = None
     features_objects_count: int = 0
+    # hash of the values and geometries of the objects, only computed when asked for
+    # (DICOGIS_TRACKING_HASH_FEATURES): not part of signature() nor content_signature()
+    features_signature: str | None = None
     geometry_type: str | None = None
 
     @property

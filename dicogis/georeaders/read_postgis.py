@@ -69,6 +69,7 @@ class ReadPostGIS(GeoReaderBase):
         views_included: bool = True,
         excluded_schemas: Iterable[str] | str | None = None,
         localized_strings: dict | None = None,
+        hash_features: bool = False,
     ) -> None:
         """Uses OGR to extract basic informations about geodata stored into a PostGIS
             database.
@@ -88,6 +89,8 @@ class ReadPostGIS(GeoReaderBase):
             excluded_schemas: schemas whose tables are ignored (extensions like tiger
                 or topology...), separated by commas or spaces. Defaults to None.
             localized_strings: translated strings. Defaults to the system locale's.
+            hash_features: sign the values and geometries of the objects of each
+                table, reading all of them. Defaults to False.
         """
 
         # Creating variables
@@ -113,6 +116,7 @@ class ReadPostGIS(GeoReaderBase):
         super().__init__(
             dataset_type="sgbd_postgis", localized_strings=localized_strings
         )
+        self.hash_features = hash_features
 
     @gdal_scoped
     def get_connection(self) -> ogr.DataSource | None:
@@ -314,6 +318,8 @@ class ReadPostGIS(GeoReaderBase):
             )
             logger.error(f"Unable to count objects for {layer.GetName()}. Trace: {err}")
             return metadataset
+
+        metadataset.features_signature = self.get_features_signature(layer)
 
         # relation comment (COMMENT ON TABLE/VIEW), if any
         metadataset.description = self.get_relations_comments().get(

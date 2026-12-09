@@ -90,7 +90,9 @@ See [Reference of recurring attributes](./reference_attributes.md).
 
 With tracking enabled, each inventory of a folder, or of a PostgreSQL service, is recorded in a local SQLite database and compared to the previous complete inventory of the same folder or service: each dataset is then `new`, `unchanged`, `touched` (files saved again, same content), `modified`, `moved` (same content under another path), `gone` or in `error`. A dataset is only `gone` if its format was analyzed by both inventories, and a canceled inventory is never compared to. The command line prints the count of each status at the end of the inventory, the GUI tells it in its status bar and its end-of-run notification, and the Excel workbook and the JSON files show them (see [outputs](./outputs.md)). If the database can't be used (locked, unreachable network share, written by a more recent DicoGIS…), a warning is logged and the inventory goes on untracked.
 
-In the GUI, the tracking and its database are the `Tracking (experimental)` settings, which the variables impose; the database field left empty stands for the default location.
+A dataset is `modified` when its summary changed: fields, CRS, extent, count of objects… A value changed in an object doesn't change it: it's only seen, as `modified` rather than `touched`, with the signature of the objects asked for (`--hash-features`), which reads the values and geometries of every object of the vector datasets (files, layers of file databases, PostGIS tables), whatever their order, and makes the inventory slower. Their signatures are only compared when both inventories computed them, so that turning it on or off doesn't change the statuses.
+
+In the GUI, the tracking, the signature of the objects and the database are the `Tracking (experimental)` settings, which the variables impose; the database field left empty stands for the default location.
 
 The database also records the DicoGIS installations which wrote to it (an identifier kept in the data folder, host name, operating system, versions of DicoGIS and QGIS) and, unless disabled, the user account running them.
 
@@ -98,6 +100,7 @@ The database also records the DicoGIS installations which wrote to it (an identi
 | :---------------------------------- | :----------------------------------------------: | :----------------: |
 | `DICOGIS_EXPERIMENTAL_TRACKING`     | `--experimental-tracking` / `--no-experimental-tracking` | `false`    |
 | `DICOGIS_DATABASE_PATH`             | `--database`                                     | `dicogis.sqlite` in the data folder, see [where DicoGIS keeps its files](#where-dicogis-keeps-its-files) |
+| `DICOGIS_TRACKING_HASH_FEATURES`    | `--hash-features` / `--no-hash-features`         | `false`            |
 | `DICOGIS_TRACKING_RECORD_USER`      |                                                  | `true`: set it to `false` not to record the user account |
 
 ### ISO 19139 export
