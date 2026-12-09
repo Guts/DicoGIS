@@ -104,17 +104,55 @@ class TestMetadatasetSerializerJsonInit(unittest.TestCase):
 
 
 class TestWriteTracking(unittest.TestCase):
-    """The JSON files don't show the statuses since the last inventory yet."""
+    """Status since the last inventory, added to the file of each dataset."""
 
-    def test_statuses_are_ignored(self):
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
-            serializer = _make_serializer(output_path=Path(tmpdirname))
+    def setUp(self):
+        tmp_dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp_dir.cleanup)
+        self.output_path = Path(tmp_dir.name)
+        self.dataset = MetaDataset(
+            name="roads", path=Path(tmp_dir.name, "data", "roads.shp")
+        )
 
-            serializer.write_tracking(
-                [DatasetChange("/data/roads.shp", TrackingStatus.NEW)]
-            )
+    def _write(self, flavor: str, change: DatasetChange) -> dict:
+        serializer = _make_serializer(output_path=self.output_path, flavor=flavor)
+        json_path = serializer.serialize_metadaset(self.dataset)
+        serializer.write_tracking(
+            [change, DatasetChange("/data/gone.shp", TrackingStatus.GONE)]
+        )
+        return json.loads(json_path.read_text(encoding="UTF-8"))
 
-            self.assertEqual(list(Path(tmpdirname).iterdir()), [])
+    def test_status_and_former_location_in_the_dicogis_flavor(self):
+        content = self._write(
+            "dicogis",
+            DatasetChange(
+                self.dataset.stable_location, TrackingStatus.MOVED, "/old/roads.shp"
+            ),
+        )
+
+        self.assertEqual(content["dicogis_tracking_status"], "moved")
+        self.assertEqual(content["dicogis_tracking_moved_from"], "/old/roads.shp")
+        self.assertEqual(content["name"], "roads")
+
+    def test_status_in_the_extras_for_udata(self):
+        content = self._write(
+            "udata",
+            DatasetChange(
+                self.dataset.stable_location, TrackingStatus.MOVED, "/old/roads.shp"
+            ),
+        )
+
+        self.assertEqual(content["extras"]["dicogis_tracking_status"], "moved")
+        self.assertNotIn("dicogis_tracking_moved_from", content["extras"])
+        self.assertNotIn("dicogis_tracking_status", content)
+
+    def test_gone_dataset_writes_no_file(self):
+        self._write(
+            "dicogis",
+            DatasetChange(self.dataset.stable_location, TrackingStatus.NEW),
+        )
+
+        self.assertEqual(len(list(self.output_path.glob("*.json"))), 1)
 
 
 class TestAsUdata(unittest.TestCase):
