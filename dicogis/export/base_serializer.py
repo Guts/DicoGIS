@@ -18,10 +18,12 @@ from dicogis.utils.texts import TextsManager
 
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
 
     from dicogis.export.catalog_record import CatalogRecordSettings
     from dicogis.models.inventory_context import InventoryContext
+    from dicogis.tracking.tracker import DatasetChange
 
 
 # ############################################################################
@@ -90,6 +92,15 @@ class MetadatasetSerializerBase:
 
     def post_serializing(self, **kwargs: object) -> None:
         """Operations to run after serialization."""
+        pass
+
+    def write_tracking(self, changes: Iterable[DatasetChange]) -> None:
+        """Write the status of the datasets of an ended scan, compared to the
+        previous one. Nothing by default: only the Excel workbook shows them so far.
+
+        Args:
+            changes: status of each dataset of the scan
+        """
         pass
 
     @classmethod

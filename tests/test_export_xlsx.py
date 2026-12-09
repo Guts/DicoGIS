@@ -24,10 +24,12 @@ from openpyxl import load_workbook
 from dicogis.export.to_xlsx import (
     CELL_MAX_LENGTH,
     SHEETS,
+    TRACKING_STATUS,
     WARNING_STYLE,
     MetadatasetSerializerXlsx,
 )
 from dicogis.models.feature_attributes import AttributeField
+from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
     MetaDatabaseTable,
@@ -35,6 +37,7 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
+from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.utils.texts import TextsManager
 
 
@@ -419,3 +422,121 @@ def test_saved_workbook_layout(tmp_path: Path):
         width = vectors.column_dimensions[header.column_letter].width
         assert width >= len(header.value) + 4
         assert width <= max(column.max_width, len(header.value) + 4)
+
+
+# ############################################################################
+# ########## Tracking #############
+# ################################
+
+
+def _tracked_serializer(**overrides) -> MetadatasetSerializerXlsx:
+    return _serializer(
+        context=InventoryContext(interface="test", opt_tracking=True), **overrides
+    )
+
+
+def _headers(sheet) -> list:
+    return [cell.value for cell in sheet[1]]
+
+
+def test_status_column_only_when_tracked():
+    untracked, tracked = _serializer(), _tracked_serializer()
+
+    assert TRACKING_STATUS not in untracked.columns_of("vector")
+    assert tracked.columns_of("vector")[1] is TRACKING_STATUS
+    assert _headers(tracked.get_sheet("vector"))[:3] == [
+        "Filename",
+        "Since last inventory",
+        "Path",
+    ]
+    # the warnings stay in the last column
+    assert tracked.columns_of("sgbd")[-1].key == "gdal_err"
+
+
+def test_status_written_in_the_row_of_each_dataset():
+    serializer = _tracked_serializer()
+    dataset = _vector(path=Path("data/parcels.shp").absolute())
+    database = MetaDatabaseFlat(
+        name="network",
+        path=Path("data/network.gpkg").absolute(),
+        dataset_type="flat_database",
+        layers=[_vector(name="roads"), _vector(name="nodes")],
+    )
+    vector_row = serializer.serialize_metadaset(dataset)
+    serializer.serialize_metadaset(database)
+
+    serializer.write_tracking(
+        [
+            DatasetChange(dataset.stable_location, TrackingStatus.MODIFIED),
+            DatasetChange(database.stable_location, TrackingStatus.TOUCHED),
+            DatasetChange(
+                database.layer_location(database.layers[1]), TrackingStatus.NEW
+            ),
+            DatasetChange("/data/old.shp", TrackingStatus.GONE),
+        ]
+    )
+
+    vectors, databases = serializer.sheets["vector"], serializer.sheets["filedb"]
+    assert vectors.cell(row=vector_row, column=2).value == "modified"
+    # a row per layer: the status of the layer, not of the database
+    assert databases.cell(row=2, column=2).value is None
+    assert databases.cell(row=3, column=2).value == "new"
+
+
+def test_untracked_workbook_keeps_its_columns():
+    serializer = _serializer()
+    dataset = _vector(path=Path("data/parcels.shp").absolute())
+    row_index = serializer.serialize_metadaset(dataset)
+
+    serializer.write_tracking(
+        [DatasetChange(dataset.stable_location, TrackingStatus.MODIFIED)]
+    )
+
+    assert _row(serializer, "vector", row_index)["path"].value is not None
+    assert "modified" not in [
+        cell.value for cell in serializer.sheets["vector"][row_index]
+    ]
+
+
+def test_changes_sheet_lists_every_status_but_unchanged(tmp_path: Path):
+    serializer = _tracked_serializer(output_path=tmp_path / "inventory.xlsx")
+    serializer.pre_serializing(has_vector=True)
+    serializer.write_tracking(
+        [
+            DatasetChange("/data/a.shp", TrackingStatus.UNCHANGED),
+            DatasetChange("/data/b.shp", TrackingStatus.MOVED, "/old/b.shp"),
+            DatasetChange("/data/c.shp", TrackingStatus.GONE),
+        ]
+    )
+
+    serializer.post_serializing()
+    # saved again, by a second scan: written once
+    serializer.write_tracking([DatasetChange("/data/d.shp", TrackingStatus.NEW)])
+    serializer.post_serializing()
+
+    workbook = load_workbook(tmp_path / "inventory.xlsx")
+    assert workbook.sheetnames.count("Changes") == 1
+    rows = [[cell.value for cell in row] for row in workbook["Changes"].iter_rows()]
+    assert rows == [
+        ["Since last inventory", "Location", "Moved from"],
+        ["moved", "/data/b.shp", "/old/b.shp"],
+        ["gone", "/data/c.shp", None],
+        ["new", "/data/d.shp", None],
+    ]
+
+
+def test_no_changes_sheet_without_changes(tmp_path: Path):
+    serializer = _tracked_serializer(output_path=tmp_path / "inventory.xlsx")
+    serializer.pre_serializing(has_vector=True)
+    serializer.write_tracking([DatasetChange("/data/a.shp", TrackingStatus.UNCHANGED)])
+
+    serializer.post_serializing()
+
+    assert "Changes" not in load_workbook(tmp_path / "inventory.xlsx").sheetnames
+
+
+@pytest.mark.parametrize("status", TrackingStatus)
+def test_status_labels_translated(status):
+    for language in ("EN", "FR", "ES"):
+        texts = TextsManager(locale_folder=Path("locale")).load_texts(language)
+        assert texts.get(f"tracking_{status.value}")

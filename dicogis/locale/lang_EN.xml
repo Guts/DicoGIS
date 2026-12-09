@@ -44,6 +44,18 @@
     <attr_types>Types</attr_types>
     <attr_lengths>Lengths</attr_lengths>
     <attr_datasets>Datasets</attr_datasets>
+<!-- Output file: tracking since the last inventory (experimental) -->
+    <sheet_changes>Changes</sheet_changes>
+    <tracking_status>Since last inventory</tracking_status>
+    <tracking_location>Location</tracking_location>
+    <tracking_moved_from>Moved from</tracking_moved_from>
+    <tracking_new>new</tracking_new>
+    <tracking_unchanged>unchanged</tracking_unchanged>
+    <tracking_touched>touched</tracking_touched>
+    <tracking_modified>modified</tracking_modified>
+    <tracking_moved>moved</tracking_moved>
+    <tracking_gone>gone</tracking_gone>
+    <tracking_error>error</tracking_error>
 <!-- Output file: summary sheet -->
     <sheet_summary>Summary</sheet_summary>
     <summary_title>DicoGIS inventory</summary_title>

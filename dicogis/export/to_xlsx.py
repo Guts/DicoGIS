@@ -47,6 +47,7 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
+from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.utils.formatters import repair_gdal_text
 
 
@@ -108,6 +109,8 @@ DEPENDENCIES = XlsxColumn("li_depends", max_width=60)
 SIZE = XlsxColumn("tot_size", kind="size", max_width=14)
 FIELDS = XlsxColumn("li_chps", max_width=60)
 GDAL_WARNINGS = XlsxColumn("gdal_warn", max_width=60)
+# status since the previous inventory, second column of each sheet when tracked
+TRACKING_STATUS = XlsxColumn("tracking_status", max_width=16)
 
 VECTOR_COLUMNS: tuple[XlsxColumn, ...] = (
     NAME,
@@ -220,6 +223,17 @@ DICTIONARY_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
     ),
 )
 
+# sheet of the changes since the previous inventory, when tracked: every status but
+# unchanged
+CHANGES_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
+    "sheet_changes",
+    (
+        TRACKING_STATUS,
+        XlsxColumn("tracking_location", max_width=80),
+        XlsxColumn("tracking_moved_from", max_width=80),
+    ),
+)
+
 # ##############################################################################
 # ########## Classes ###############
 # ##################################
@@ -267,6 +281,11 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.summary = SummaryCounts()
         # fields of the datasets, for the sheets of the attributes
         self.attributes = AttributesCollector()
+        # tracking: status column in each sheet, row of each dataset by location,
+        # changes of the scans ended (one per PostgreSQL service)
+        self.opt_tracking = context is not None and context.opt_tracking
+        self._rows: dict[str, tuple[str, int]] = {}
+        self.changes: list[DatasetChange] = []
 
     # ------------ Setting workbook ---------------------
 
@@ -297,6 +316,21 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             if wanted:
                 self.get_sheet(sheet_id)
 
+    def columns_of(self, sheet_id: str) -> tuple[XlsxColumn, ...]:
+        """Columns of a sheet of datasets, the status since the previous inventory
+        second when tracked.
+
+        Args:
+            sheet_id: id of the sheet, a key of SHEETS
+
+        Returns:
+            columns of the sheet
+        """
+        _, columns = SHEETS[sheet_id]
+        if self.opt_tracking:
+            return (columns[0], TRACKING_STATUS, *columns[1:])
+        return columns
+
     def get_sheet(self, sheet_id: str) -> Worksheet:
         """Sheet of a kind of datasets, created with its headers on first use.
 
@@ -307,7 +341,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             the sheet
         """
         if sheet_id not in self.sheets:
-            title_key, columns = SHEETS[sheet_id]
+            title_key, _ = SHEETS[sheet_id]
+            columns = self.columns_of(sheet_id)
             sheet = self.workbook.create_sheet(
                 title=self.localized_strings.get(title_key, sheet_id)
             )
@@ -322,6 +357,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         save the workbook."""
         self.tune_workbook()
         self.write_attributes_sheets()
+        self.write_changes_sheet()
         SummaryWriter(
             workbook=self.workbook,
             localized_strings=self.localized_strings,
@@ -352,9 +388,11 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             "workbook_title", __title__
         )
         for sheet_id, sheet in self.sheets.items():
-            _, columns = SHEETS[sheet_id]
             self.lay_out_sheet(
-                sheet, columns, self._widths[sheet_id], f"{__title__}_{sheet_id}"
+                sheet,
+                self.columns_of(sheet_id),
+                self._widths[sheet_id],
+                f"{__title__}_{sheet_id}",
             )
 
     @staticmethod
@@ -441,6 +479,20 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.write_derived_sheet("attributes", ATTRIBUTES_SHEET, attributes_rows)
         self.write_derived_sheet("dictionary", DICTIONARY_SHEET, dictionary_rows)
 
+    def write_changes_sheet(self) -> None:
+        """Write the sheet of the changes since the previous inventory, a row per
+        dataset not unchanged, when tracked. Written again at each save."""
+        rows = [
+            {
+                TRACKING_STATUS.key: self.status_label(change.status),
+                "tracking_location": change.location,
+                "tracking_moved_from": change.moved_from,
+            }
+            for change in self.changes
+            if change.status != TrackingStatus.UNCHANGED
+        ]
+        self.write_derived_sheet("changes", CHANGES_SHEET, rows)
+
     def write_derived_sheet(
         self,
         name: str,
@@ -474,6 +526,42 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                     widths[index], len(self._set_cell(cell, column, value))
                 )
         self.lay_out_sheet(sheet, columns, widths, f"{__title__}_{name}")
+
+    # ------------ Tracking ---------------------
+
+    def status_label(self, status: TrackingStatus) -> str:
+        """Translated label of a status since the previous inventory.
+
+        Args:
+            status: status of a dataset
+
+        Returns:
+            its label
+        """
+        return self.localized_strings.get(f"tracking_{status.value}", status.value)
+
+    def write_tracking(self, changes: Iterable[DatasetChange]) -> None:
+        """Fill the status column of the rows of the datasets of an ended scan, and
+        keep the changes for their sheet, written at the next save.
+
+        Args:
+            changes: status of each dataset of the scan
+        """
+        changes = list(changes)
+        self.changes.extend(changes)
+        if not self.opt_tracking:
+            return
+        for change in changes:
+            if change.location not in self._rows:
+                continue
+            sheet_id, row_index = self._rows[change.location]
+            column_index = self.columns_of(sheet_id).index(TRACKING_STATUS)
+            cell = self.sheets[sheet_id].cell(row=row_index, column=column_index + 1)
+            label = self._set_cell(
+                cell, TRACKING_STATUS, self.status_label(change.status)
+            )
+            widths = self._widths[sheet_id]
+            widths[column_index] = max(widths[column_index], len(label))
 
     # ------------ Formatting values ---------------------
 
@@ -711,7 +799,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             index of the row written
         """
         sheet = self.get_sheet(sheet_id)
-        _, columns = SHEETS[sheet_id]
+        columns = self.columns_of(sheet_id)
         row_index = sheet.max_row + 1
         widths = self._widths[sheet_id]
         self.summary.add_row(sheet_id, values, warning)
@@ -795,23 +883,31 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.summary.add_dataset(sheet_id, size=metadataset.storage_size)
         self.collect_attributes(sheet_id, metadataset)
         warning = self.error_message(metadataset)
-        if sheet_id == "sgbd":
-            return self.write_row(
-                "sgbd", self.table_values(metadataset), warning=warning
-            )
         if sheet_id == "filedb":
             return self.store_md_flat_geodatabases(metadataset, warning=warning)
-        if sheet_id == "raster":
-            return self.write_row(
-                "raster",
-                {**self.file_values(metadataset), **self.raster_values(metadataset)},
-                warning=warning,
-            )
-        return self.write_row(
-            sheet_id,
-            {**self.file_values(metadataset), **self.layer_values(metadataset)},
-            warning=warning,
-        )
+        if sheet_id == "sgbd":
+            values = self.table_values(metadataset)
+        elif sheet_id == "raster":
+            values = {
+                **self.file_values(metadataset),
+                **self.raster_values(metadataset),
+            }
+        else:
+            values = {**self.file_values(metadataset), **self.layer_values(metadataset)}
+        row_index = self.write_row(sheet_id, values, warning=warning)
+        self._remember_row(metadataset.stable_location, sheet_id, row_index)
+        return row_index
+
+    def _remember_row(self, location: str | None, sheet_id: str, row: int) -> None:
+        """Keep the row of a dataset, to fill its status once the scan ends.
+
+        Args:
+            location: location of the dataset, as tracked
+            sheet_id: id of its sheet
+            row: index of its row
+        """
+        if location is not None:
+            self._rows[location] = (sheet_id, row)
 
     def collect_attributes(self, sheet_id: str, metadataset: MetaDataset) -> None:
         """Collect the fields of a dataset, of each layer of a file database.
@@ -881,7 +977,9 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 logger.warning(
                     f"'{metadataset.name}' ({metadataset.path_as_str}) has no layers."
                 )
-            return self.write_row("filedb", file_values, warning=warning)
+            row_index = self.write_row("filedb", file_values, warning=warning)
+            self._remember_row(metadataset.stable_location, "filedb", row_index)
+            return row_index
 
         row_index = 0
         for layer in layers:
@@ -890,4 +988,5 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 {**file_values, "feats_class": layer.name, **self.layer_values(layer)},
                 warning=self.error_message(layer),
             )
+            self._remember_row(metadataset.layer_location(layer), "filedb", row_index)
         return row_index
