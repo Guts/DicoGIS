@@ -181,14 +181,17 @@ class ScanTracker:
         self.connection.execute(
             "INSERT OR REPLACE INTO tracking_state "
             "(scan_id, location, storage_fingerprint, content_signature, "
-            "schema_signature, storage_size, features_count, processing_succeeded, "
-            "error_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "schema_signature, features_signature, storage_size, features_count, "
+            "processing_succeeded, error_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 self.scan_id,
                 location,
                 storage_fingerprint,
                 metadataset.content_signature(),
                 metadataset.schema_signature
+                if isinstance(metadataset, MetaVectorDataset)
+                else None,
+                metadataset.features_signature
                 if isinstance(metadataset, MetaVectorDataset)
                 else None,
                 metadataset.storage_size,
@@ -281,17 +284,37 @@ class ScanTracker:
         return sorted(changes, key=lambda change: change.location)
 
     @staticmethod
-    def _compare(state: dict, previous: dict) -> TrackingStatus:
+    def _same_content(state: dict, previous: dict) -> bool:
+        """Tell whether two states of datasets hold the same content: same summary
+        and, when both signed their objects, same objects.
+
+        Args:
+            state: state of a dataset
+            previous: state of a dataset at a previous scan
+
+        Returns:
+            False if the content changed
+        """
         if state["content_signature"] != previous["content_signature"]:
+            return False
+        # objects signed by one scan only (DICOGIS_TRACKING_HASH_FEATURES turned on
+        # or off in between): nothing to compare them to
+        if state["features_signature"] and previous["features_signature"]:
+            return state["features_signature"] == previous["features_signature"]
+        return True
+
+    @classmethod
+    def _compare(cls, state: dict, previous: dict) -> TrackingStatus:
+        if not cls._same_content(state, previous):
             return TrackingStatus.MODIFIED
         if state["storage_fingerprint"] != previous["storage_fingerprint"]:
             return TrackingStatus.TOUCHED
         return TrackingStatus.UNCHANGED
 
-    @staticmethod
-    def _moved_from(state: dict, gone: dict[str, dict]) -> str | None:
+    @classmethod
+    def _moved_from(cls, state: dict, gone: dict[str, dict]) -> str | None:
         for location, previous in gone.items():
-            if previous["content_signature"] == state["content_signature"]:
+            if cls._same_content(state, previous):
                 return location
         return None
 
