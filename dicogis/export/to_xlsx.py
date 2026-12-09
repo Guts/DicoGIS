@@ -438,30 +438,42 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             }
             for entry in self.attributes.dictionary()
         ]
-        for name, (title_key, columns), rows in (
-            ("attributes", ATTRIBUTES_SHEET, attributes_rows),
-            ("dictionary", DICTIONARY_SHEET, dictionary_rows),
-        ):
-            title = self.localized_strings.get(title_key, title_key)
-            if title in self.workbook.sheetnames:
-                self.workbook.remove(self.workbook[title])
-            if not rows:
-                continue
-            sheet = self.workbook.create_sheet(title=title)
-            sheet.append(
-                [self.localized_strings.get(col.key, col.key) for col in columns]
-            )
-            widths = [0] * len(columns)
-            for row_index, values in enumerate(rows, start=2):
-                for index, column in enumerate(columns):
-                    value = values.get(column.key)
-                    if value is None or value == "":
-                        continue
-                    cell = sheet.cell(row=row_index, column=index + 1)
-                    widths[index] = max(
-                        widths[index], len(self._set_cell(cell, column, value))
-                    )
-            self.lay_out_sheet(sheet, columns, widths, f"{__title__}_{name}")
+        self.write_derived_sheet("attributes", ATTRIBUTES_SHEET, attributes_rows)
+        self.write_derived_sheet("dictionary", DICTIONARY_SHEET, dictionary_rows)
+
+    def write_derived_sheet(
+        self,
+        name: str,
+        sheet_definition: tuple[str, tuple[XlsxColumn, ...]],
+        rows: list[dict],
+    ) -> None:
+        """Write a sheet computed from the datasets written, replacing its previous
+        version, after the sheets of the datasets. No sheet without rows.
+
+        Args:
+            name: name of the sheet, in the name of its table
+            sheet_definition: key of its title, columns
+            rows: values keyed like the columns
+        """
+        title_key, columns = sheet_definition
+        title = self.localized_strings.get(title_key, title_key)
+        if title in self.workbook.sheetnames:
+            self.workbook.remove(self.workbook[title])
+        if not rows:
+            return
+        sheet = self.workbook.create_sheet(title=title)
+        sheet.append([self.localized_strings.get(col.key, col.key) for col in columns])
+        widths = [0] * len(columns)
+        for row_index, values in enumerate(rows, start=2):
+            for index, column in enumerate(columns):
+                value = values.get(column.key)
+                if value is None or value == "":
+                    continue
+                cell = sheet.cell(row=row_index, column=index + 1)
+                widths[index] = max(
+                    widths[index], len(self._set_cell(cell, column, value))
+                )
+        self.lay_out_sheet(sheet, columns, widths, f"{__title__}_{name}")
 
     # ------------ Formatting values ---------------------
 
