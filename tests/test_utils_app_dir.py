@@ -145,23 +145,25 @@ def test_linux_xdg_defaults(
 @pytest.mark.parametrize(
     ("getter", "env_var", "expected"),
     [
-        (get_config_dir, "XDG_CONFIG_HOME", "/xdg/dicogis"),
-        (get_data_dir, "XDG_DATA_HOME", "/xdg/dicogis"),
-        (get_cache_dir, "XDG_CACHE_HOME", "/xdg/dicogis"),
-        (get_log_dir, "XDG_STATE_HOME", "/xdg/dicogis/logs"),
+        (get_config_dir, "XDG_CONFIG_HOME", "dicogis"),
+        (get_data_dir, "XDG_DATA_HOME", "dicogis"),
+        (get_cache_dir, "XDG_CACHE_HOME", "dicogis"),
+        (get_log_dir, "XDG_STATE_HOME", "dicogis/logs"),
     ],
 )
 def test_linux_xdg_variables(
     clean_env: pytest.MonkeyPatch,
+    tmp_path: Path,
     getter: Callable[[], Path],
     env_var: str,
     expected: str,
 ) -> None:
+    """tmp_path rather than /xdg, which isn't absolute on Windows (no drive)."""
     clean_env.setattr(sys, "platform", "linux")
     _set_home(clean_env, "/home/someone")
-    clean_env.setenv(env_var, "/xdg")
+    clean_env.setenv(env_var, str(tmp_path))
 
-    assert getter() == Path(expected)
+    assert getter() == tmp_path / expected
 
 
 def test_linux_relative_xdg_variable_is_ignored(
