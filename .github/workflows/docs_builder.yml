@@ -41,9 +41,11 @@ permissions:
   pages: write
   id-token: write
 
-# Allow one concurrent deployment
+# Allow one concurrent deployment (pushes to master and tags), while each pull
+# request has its own group: otherwise the build of a pull request cancels those of
+# the others, and the deployment of master
 concurrency:
-  group: "pages"
+  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'pages' }}
   cancel-in-progress: true
 
 jobs:
