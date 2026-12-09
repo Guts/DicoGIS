@@ -25,6 +25,8 @@ The columns of each sheet, with examples: see [Metadata read](./metadata.md). Ex
 
 `udata`: one JSON file per dataset, shaped as a uData dataset: title, slug, description, tags and DicoGIS extras. See [Publishing to uData](./publish_udata.md).
 
+With the [tracking of the datasets](./settings.md#tracking-of-the-datasets-experimental) enabled (experimental), the file of each dataset gets its status since the last inventory once the scan has ended: `dicogis_tracking_status` (`new`, `unchanged`, `touched`, `modified`, `moved` or `error`), in the extras for `udata`, and `dicogis_tracking_moved_from`, the former location of a dataset moved, for `json` only. A layer of a file database has no file of its own: the status is the one of the database. A dataset gone has no file either: it's only listed in the `Changes` sheet of the Excel workbook.
+
 Examples, made from the [sample datasets](./metadata.md#sample-files): {download}`dicogis_samples_json.zip <../_samples/dicogis_samples_json.zip>`, {download}`dicogis_samples_udata.zip <../_samples/dicogis_samples_udata.zip>`.
 
 :::{dropdown} `json` of a shapefile
