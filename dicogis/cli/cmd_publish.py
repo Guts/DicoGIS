@@ -25,7 +25,7 @@ from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.geonetwork import GeonetworkAuthenticationError
 from dicogis.publishing.report import PublishReport
 from dicogis.publishing.settings import DEFAULT_PUBLISH_TIMEOUT
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import get_log_dir
 from dicogis.utils.http import HttpError
 from dicogis.utils.journalizer import LogManager
 from dicogis.utils.notifier import send_system_notify
@@ -327,7 +327,6 @@ def publish(
     ] = False,
 ):
     """Publish metadata (previously exported as files) to a catalog."""
-    app_dir = get_app_dir()
     # start logging
     if verbose:
         state["verbose"] = True
@@ -336,11 +335,10 @@ def publish(
         console_level=logging.DEBUG if verbose else logging.WARNING,
         file_level=logging.DEBUG if verbose else logging.WARNING,
         label=f"{__package_name__}-cli-publish",
-        folder=Path(app_dir).joinpath("logs"),
+        folder=get_log_dir(),
     )
     # add headers
     logmngr.headers()
-    logger.debug(f"DicoGIS working folder: {app_dir}")
     logger.debug(f"CLI passed parameters: {input_folder=} - {target=} - {verbose=}")
 
     # check minimal parameters: the option defaults to None, and
