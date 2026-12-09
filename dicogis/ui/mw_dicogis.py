@@ -88,7 +88,7 @@ from dicogis.ui.workers import (
     PublishWorker,
     QtProgressReporter,
 )
-from dicogis.utils.app_dir import get_config_dir, get_log_dir
+from dicogis.utils.app_dir import folder_to_show, get_config_dir, get_log_dir
 from dicogis.utils.http import get_http_client
 from dicogis.utils.notifier import send_system_notify
 from dicogis.utils.options import OptionsManager
@@ -341,10 +341,10 @@ class DicoGIS(QMainWindow):
                 lambda _checked=False, url=url: self._open_url(url)
             )
         self.act_open_config_dir.triggered.connect(
-            lambda: self._open_url(QUrl.fromLocalFile(str(get_config_dir())))
+            lambda: self._open_folder(get_config_dir())
         )
         self.act_open_log_dir.triggered.connect(
-            lambda: self._open_url(QUrl.fromLocalFile(str(get_log_dir())))
+            lambda: self._open_folder(get_log_dir())
         )
         self.act_about.triggered.connect(lambda: AboutDialog(self).exec())
 
@@ -357,6 +357,18 @@ class DicoGIS(QMainWindow):
         """
         if not QDesktopServices.openUrl(QUrl(url)):
             logger.warning(f"Opening {url} failed.")
+
+    def _open_folder(self, folder: Path) -> None:
+        """Open a folder of DicoGIS in the file manager, creating it if needed.
+
+        Args:
+            folder: folder to open
+        """
+        try:
+            folder = folder_to_show(folder)
+        except OSError as err:
+            logger.warning(f"Folder {folder} can't be created: {err}")
+        self._open_url(QUrl.fromLocalFile(str(folder)))
 
     def edit_settings(self) -> None:
         """Open the settings dialog and save the settings once validated."""
