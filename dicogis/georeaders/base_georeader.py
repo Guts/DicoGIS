@@ -357,15 +357,10 @@ class GeoReaderBase:
             layer.ResetReading()
             for feature in layer:
                 hasher.add(
-                    values=(
+                    values=[
                         feature.GetField(idx) for idx in range(feature.GetFieldCount())
-                    ),
-                    geometries=(
-                        geometry.ExportToIsoWkb()
-                        if (geometry := feature.GetGeomFieldRef(idx)) is not None
-                        else None
-                        for idx in range(feature.GetGeomFieldCount())
-                    ),
+                    ],
+                    geometries=self._feature_geometries(feature),
                 )
         except Exception as err:
             logger.warning(
@@ -376,6 +371,22 @@ class GeoReaderBase:
         finally:
             layer.ResetReading()
         return hasher.hexdigest()
+
+    @staticmethod
+    def _feature_geometries(feature: ogr.Feature) -> list[bytes | None]:
+        """Geometries of an object, as ISO WKB.
+
+        Args:
+            feature: OGR feature
+
+        Returns:
+            one per geometry field, None for an empty one
+        """
+        geometries: list[bytes | None] = []
+        for idx in range(feature.GetGeomFieldCount()):
+            geometry = feature.GetGeomFieldRef(idx)
+            geometries.append(None if geometry is None else geometry.ExportToIsoWkb())
+        return geometries
 
     def get_geometry_type(self, layer: ogr.Layer) -> str | None:
         """Get geometry type for a given ogr layer.
