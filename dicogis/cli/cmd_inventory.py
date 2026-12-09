@@ -32,6 +32,17 @@ from dicogis.listing.geodata_listing import (
     parse_schemas,
 )
 from dicogis.models.inventory_context import InventoryContext
+from dicogis.storage.database import DATABASE_PATH_ENV_VAR
+from dicogis.tracking.scan import (
+    POSTGIS_FORMAT,
+    TRACKING_ENV_VAR,
+    folder_scope,
+    pg_service_scope,
+    record_dataset,
+    summarize_changes,
+    tracked_scan,
+)
+from dicogis.tracking.tracker import ScanTracker
 from dicogis.utils.app_dir import get_app_dir
 from dicogis.utils.environment import (
     GDAL_IS_AVAILABLE,
@@ -64,15 +75,30 @@ default_formats = ",".join([f.name for f in SUPPORTED_FORMATS])
 # ##################################
 
 
+def print_tracking_summary(tracker: ScanTracker | None, scope: str) -> None:
+    """Print the status of the datasets of a tracked scan.
+
+    Args:
+        tracker: tracker of the ended scan, None if untracked
+        scope: folder or PostgreSQL service scanned
+    """
+    if tracker is None:
+        return
+    summary = summarize_changes(tracker.changes) or "no dataset"
+    rich_print(f"Tracking of {scope}: {summary}")
+
+
 def serialize_pg_service_layers(
     sgbd_reader: "ReadPostGIS",
     output_serializer: MetadatasetSerializerBase,
+    tracker: ScanTracker | None = None,
 ) -> int:
     """Serialize the metadata of every layer exposed by a connected PostGIS service.
 
     Args:
         sgbd_reader: PostGIS reader with an already opened connection
         output_serializer: serializer to write each layer's metadata into
+        tracker: tracker of the scan of the service. Defaults to None (untracked).
 
     Returns:
         number of layers read from this service
@@ -84,6 +110,7 @@ def serialize_pg_service_layers(
     for layer in layers:
         metadataset = sgbd_reader.infos_dataset(layer=layer)
         logger.info(f"Table examined: {metadataset.name}")
+        record_dataset(tracker, metadataset, POSTGIS_FORMAT)
         output_serializer.serialize_metadaset(metadataset=metadataset)
         logger.debug("Layer metadata stored into workbook.")
 
@@ -95,6 +122,8 @@ def serialize_pg_services(
     output_serializer: MetadatasetSerializerBase,
     localized_strings: dict,
     excluded_schemas: list[str] | None = None,
+    opt_tracking: bool = False,
+    database_path: Path | None = None,
 ) -> tuple[int, list[str]]:
     """Serialize the layers of every PostgreSQL service, skipping the ones whose
     connection fails.
@@ -104,6 +133,8 @@ def serialize_pg_services(
         output_serializer: serializer to write each layer's metadata into
         localized_strings: translated strings
         excluded_schemas: schemas whose tables are ignored. Defaults to None.
+        opt_tracking: track each service as a scan of its own. Defaults to False.
+        database_path: tracking database. Defaults to None (default location).
 
     Returns:
         number of layers read, names of the services whose connection failed
@@ -142,12 +173,19 @@ def serialize_pg_services(
             continue
 
         # show must go on: parse the layers of this service
+        scope = pg_service_scope(pg_service)
         try:
-            total_layers += serialize_pg_service_layers(
-                sgbd_reader=sgbd_reader, output_serializer=output_serializer
-            )
+            with tracked_scan(
+                scope, {POSTGIS_FORMAT}, database_path, enabled=opt_tracking
+            ) as tracker:
+                total_layers += serialize_pg_service_layers(
+                    sgbd_reader=sgbd_reader,
+                    output_serializer=output_serializer,
+                    tracker=tracker,
+                )
         finally:
             sgbd_reader.close()
+        print_tracking_summary(tracker, scope)
 
     return total_layers, failed_pg_services
 
@@ -252,6 +290,27 @@ def inventory(
             help="Enable quick fail instead of passing errors. Useful for debug.",
         ),
     ] = False,
+    opt_experimental_tracking: Annotated[
+        bool,
+        typer.Option(
+            "--experimental-tracking/--no-experimental-tracking",
+            envvar=TRACKING_ENV_VAR,
+            help="Experimental: track the datasets from one inventory to the next "
+            "(new, unchanged, touched, modified, moved, gone, error) in a local "
+            "database. Disabled by default.",
+        ),
+    ] = False,
+    database_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--database",
+            dir_okay=False,
+            envvar=DATABASE_PATH_ENV_VAR,
+            help="SQLite database of the tracking. Defaults to dicogis.sqlite in the "
+            "DicoGIS working folder.",
+            resolve_path=True,
+        ),
+    ] = None,
     opt_raw_path: Annotated[
         bool,
         typer.Option(
@@ -523,7 +582,15 @@ def inventory(
             total_files = geofiles_processor.count_files_to_process()
             rich_print(f"Start analyzing {total_files} files...")
 
-            geofiles_processor.process_datasets_in_queue()
+            scope = folder_scope(input_folder)
+            with tracked_scan(
+                scope,
+                geofiles_processor.analyzed_formats(),
+                database_path,
+                enabled=opt_experimental_tracking,
+            ) as tracker:
+                geofiles_processor.process_datasets_in_queue(tracker=tracker)
+            print_tracking_summary(tracker, scope)
 
             send_system_notify(
                 notification_title="DicoGIS analysis ended",
@@ -542,6 +609,8 @@ def inventory(
             output_serializer=output_serializer,
             localized_strings=localized_strings,
             excluded_schemas=pg_excluded_schemas,
+            opt_tracking=opt_experimental_tracking,
+            database_path=database_path,
         )
 
         # nothing could be read: fail instead of writing an empty inventory and
