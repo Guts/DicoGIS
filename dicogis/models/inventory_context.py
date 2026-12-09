@@ -28,6 +28,8 @@ class InventoryContext:
         pg_excluded_schemas: schemas left out of the databases
         language: language of the output
         opt_quick_fail: stop at the first error, rather than recording it
+        opt_tracking: datasets tracked from one inventory to the next
+            (experimental)
         started_at: start of the inventory, to tell its duration
     """
 
@@ -38,4 +40,5 @@ class InventoryContext:
     pg_excluded_schemas: list[str] = field(default_factory=list)
     language: str | None = None
     opt_quick_fail: bool = False
+    opt_tracking: bool = False
     started_at: datetime = field(default_factory=datetime.now)
