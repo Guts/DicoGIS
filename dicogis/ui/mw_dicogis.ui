@@ -245,7 +245,8 @@
     <addaction name="act_contact"/>
     <addaction name="act_support"/>
     <addaction name="separator"/>
-    <addaction name="act_open_app_dir"/>
+    <addaction name="act_open_config_dir"/>
+    <addaction name="act_open_log_dir"/>
     <addaction name="separator"/>
     <addaction name="act_about"/>
    </widget>
@@ -300,12 +301,20 @@
     <string>Support the project…</string>
    </property>
   </action>
-  <action name="act_open_app_dir">
+  <action name="act_open_config_dir">
    <property name="dicogis_icon" stdset="0">
     <string notr="true">folder-cog</string>
    </property>
    <property name="text">
-    <string>Open the application folder</string>
+    <string>Open the settings folder</string>
+   </property>
+  </action>
+  <action name="act_open_log_dir">
+   <property name="dicogis_icon" stdset="0">
+    <string notr="true">folder-open</string>
+   </property>
+   <property name="text">
+    <string>Open the logs folder</string>
    </property>
   </action>
   <action name="act_about">

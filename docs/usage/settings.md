@@ -2,7 +2,24 @@
 
 ## Options file
 
-The GUI saves its choices in `options.ini`, at each run and when the settings are validated, the size and position of its window when closing, and restores them at the next start: `%APPDATA%\DicoGIS\options.ini` on Windows, `~/.dicogis/options.ini` elsewhere. The command line doesn't read it.
+The GUI saves its choices in `options.ini`, at each run and when the settings are validated, the size and position of its window when closing, and restores them at the next start. It's in the settings folder (see below). The command line doesn't read it.
+
+## Where DicoGIS keeps its files
+
+DicoGIS follows the conventions of each operating system, and keeps apart its settings, its data, what can be downloaded again and its logs:
+
+| Kind | Content | Windows | macOS | Linux |
+| :--- | :------ | :------ | :---- | :---- |
+| Settings | `options.ini` | `%APPDATA%\DicoGIS` | `~/Library/Application Support/DicoGIS` | `$XDG_CONFIG_HOME/dicogis` (`~/.config/dicogis`) |
+| Data | `dicogis.sqlite`, `instance_id` | `%LOCALAPPDATA%\DicoGIS` | `~/Library/Application Support/DicoGIS` | `$XDG_DATA_HOME/dicogis` (`~/.local/share/dicogis`) |
+| Cache | files that can be downloaded again | `%LOCALAPPDATA%\DicoGIS\Cache` | `~/Library/Caches/DicoGIS` | `$XDG_CACHE_HOME/dicogis` (`~/.cache/dicogis`) |
+| Logs | one file per entry point (`dicogis-gui.log`…) | `%LOCALAPPDATA%\DicoGIS\Logs` | `~/Library/Logs/DicoGIS` | `$XDG_STATE_HOME/dicogis/logs` (`~/.local/state/dicogis/logs`) |
+
+The data stays on the workstation on Windows (`Local`, not `Roaming`): the database and the identifier of the installation shouldn't follow a roaming profile to another workstation. DicoGIS uses the same folders when it runs inside QGIS.
+
+Each folder can be set by an environment variable: `DICOGIS_CONFIG_DIR`, `DICOGIS_DATA_DIR`, `DICOGIS_CACHE_DIR` and `DICOGIS_LOG_DIR`. `DICOGIS_DATABASE_PATH` sets the path of the database file itself, e.g. to share it on a network drive.
+
+Up to version 4.2, everything was in a single folder: `%APPDATA%\DicoGIS` on Windows, `~/.dicogis` elsewhere. The first time it needs them, DicoGIS moves `options.ini`, the database and the identifier of the installation found there to their new folder, unless a file already exists there. If one can't be moved, it's used where it is. The former logs stay in the former folder, which can be deleted afterwards.
 
 ## Using environment variables
 
@@ -55,6 +72,17 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_OUTPUT_FILEPATH`           | `--output-path`                                  | `None`             |
 | `DICOGIS_POSTGRES_SERVICES`         | `--pg-services`                                  | `None`             |
 | `DICOGIS_START_FOLDER`              | `--input-folder`                                 | `None`             |
+
+### Reference of recurring attributes
+
+| Variable name                   | Corresponding CLI argument | Default value |
+| :------------------------------ | :------------------------: | :-----------: |
+| `DICOGIS_REFERENCE_SOURCE`      | `--source`                 | `None` (folder, `index.json` file or URL) |
+| `DICOGIS_REFERENCE_LOCALES`     | `--locales` (separated by `;`) | following the language: `fr-FR;fr`, `en-GB;en` or `es-ES;es` |
+| `DICOGIS_REFERENCE_ENABLED`     |                            | `true` (reference used when a source is set) |
+| `DICOGIS_REFERENCE_CACHE_HOURS` |                            | `24` (cache of a reference read from a URL) |
+
+See [Reference of recurring attributes](./reference_attributes.md).
 
 ### Tracking of the datasets (experimental)
 

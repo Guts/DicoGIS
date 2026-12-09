@@ -102,8 +102,8 @@ must also run inside QGIS, where Typer and Rich aren't available. Logic needed b
 both entry points goes in a core package (e.g.
 `dicogis/export/output_path.py::determine_output_path()`,
 `dicogis/publishing/udata.py::publish_metadata_folder()`); in the GUI, use the
-standard library or Qt instead (`dicogis/utils/app_dir.py::get_app_dir()` for
-the settings/logs folder, `QDesktopServices.openUrl()` to open a file).
+standard library or Qt instead (`dicogis/utils/app_dir.py::get_config_dir()`/
+`get_log_dir()` for the settings/logs folders, `QDesktopServices.openUrl()` to open a file).
 
 GDAL is an optional extra (`pip install dicogis[gdal]`), so `dicogis-cli`/
 `dicogis-gui` must stay importable without it (e.g. installed via `pipx` on a
@@ -276,7 +276,11 @@ relation per edge case, and check results, not only types.
 
 ### Local database
 
-`dicogis/storage/` holds DicoGIS's own state from one run to the next (tracking of the inventoried datasets), in one SQLite file through the standard `sqlite3` (no new dependency, works inside QGIS): `DICOGIS_DATABASE_PATH`, by default `dicogis.sqlite` in `get_app_dir()`. `open_database()` upgrades its schema with the scripts of `storage/migrations.py::MIGRATIONS`, the version reached kept by `PRAGMA user_version`: a released script never changes, a schema change is a new script appended, and tables are prefixed by the feature owning them (`tracking_`). The reference metadata (recurring attributes) is a separate, independent store, not in this file.
+`dicogis/storage/` holds DicoGIS's own state from one run to the next (tracking of the inventoried datasets), in one SQLite file through the standard `sqlite3` (no new dependency, works inside QGIS): `DICOGIS_DATABASE_PATH`, by default `dicogis.sqlite` in `get_data_dir()`. `open_database()` upgrades its schema with the scripts of `storage/migrations.py::MIGRATIONS`, the version reached kept by `PRAGMA user_version`: a released script never changes, a schema change is a new script appended, and tables are prefixed by the feature owning them (`tracking_`). The reference metadata (recurring attributes) is a separate, independent store, not in this file.
+
+### Reference of recurring attributes
+
+`dicogis/reference/` reads a reference describing recurring attributes (INSEE code, SIREN…), an independent store that DicoGIS only reads: an `index.json` listing Frictionless Table Schema files per BCP 47 locale (`fr`, `fr-FR`…), from a folder or a URL (through `dicogis/utils/http/`, cached in `get_app_dir()/reference`, stale cache used when the network fails). `ReferenceCatalog.lookup()` matches a field by `normalize_name()` (same contract as the reference's validator: don't change one without the other) on the name and the aliases, the first locale asked for winning. Settings: `ReferenceSettings.from_environment()` (`DICOGIS_REFERENCE_*`). Neither Typer nor Qt there: `dicogis/cli/cmd_reference.py` holds the `reference show`/`lookup` commands.
 
 ### i18n
 
@@ -316,9 +320,14 @@ is involved:
 
 ### Cross-cutting utilities (`dicogis/utils/`)
 
-- `journalizer.py::LogManager` — sets up console + rotating file logging under the
-  per-user app dir (`app_dir.py::get_app_dir()`: `%APPDATA%\DicoGIS` on Windows,
-  `~/.dicogis` elsewhere, where `options.ini` lives too).
+- `journalizer.py::LogManager` — sets up console + rotating file logging.
+- `app_dir.py` — per-user folders following each OS's conventions (XDG on Linux,
+  `%APPDATA%`/`%LOCALAPPDATA%` on Windows, `~/Library` on macOS), each overridable
+  by an environment variable: `get_config_dir()` (`options.ini`), `get_data_dir()`
+  (database, installation id; local, not roaming, on Windows), `get_cache_dir()`
+  (anything that can be downloaded again), `get_log_dir()`. `get_app_dir()` is the
+  single folder of DicoGIS <= 4.2 (`~/.dicogis`, `%APPDATA%\DicoGIS`): store nothing
+  new there; `adopt_legacy_file()` moves a file from it on first use.
 - `options.py` / `db_conf_reader.py` — read/write the `options.ini` config
   (template: `options_TPL.ini`) and `pg_service.conf` entries.
 - `formatters.py`, `slugger.py`, `check_path.py`, `str2bound.py` — small pure helpers (size formatting, slugifying, path

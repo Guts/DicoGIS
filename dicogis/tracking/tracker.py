@@ -92,7 +92,7 @@ class ScanTracker:
             formats: formats analyzed: a dataset is only gone if its format was
                 analyzed by both scans
             app_dir: folder keeping the identifier of the installation. Defaults
-                to `get_app_dir()`.
+                to `get_data_dir()`.
         """
         self.connection = connection
         self.scope = scope

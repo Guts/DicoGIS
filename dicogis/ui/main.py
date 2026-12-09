@@ -19,12 +19,11 @@ import logging
 import sys
 from configparser import ConfigParser
 from os import getenv
-from pathlib import Path
 from typing import NoReturn
 
 # Project
 from dicogis.__about__ import __package_name__
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import adopt_legacy_file, get_log_dir
 from dicogis.utils.environment import GDAL_IS_AVAILABLE, use_gdal_exceptions
 from dicogis.utils.journalizer import LogManager
 from dicogis.utils.options import DEFAULT_OPTIONS_FILEPATH
@@ -41,7 +40,6 @@ from dicogis.utils.str2bool import str2bool
 # ############ Globals ############
 # #################################
 
-app_dir = get_app_dir()
 logger = logging.getLogger(__name__)
 
 # ##############################################################################
@@ -68,7 +66,7 @@ def _get_persisted_option(section: str, option: str) -> str | None:
         the stored value, or None if unset/unreadable.
     """
     config = ConfigParser()
-    if not config.read(DEFAULT_OPTIONS_FILEPATH):
+    if not config.read(adopt_legacy_file(DEFAULT_OPTIONS_FILEPATH)):
         return None
     return config.get(section, option, fallback=None) or None
 
@@ -97,7 +95,7 @@ def dicogis_gui():
         console_level=(logging.DEBUG if debug_enabled else logging.WARNING),
         file_level=(logging.DEBUG if debug_enabled else logging.INFO),
         label=f"{__package_name__}-gui",
-        folder=Path(app_dir).joinpath("logs"),
+        folder=get_log_dir(),
     )
     # add headers
     logmngr.headers()

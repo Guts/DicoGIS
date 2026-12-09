@@ -43,7 +43,7 @@ from dicogis.tracking.scan import (
     tracked_scan,
 )
 from dicogis.tracking.tracker import ScanTracker
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import get_log_dir
 from dicogis.utils.environment import (
     GDAL_IS_AVAILABLE,
     get_available_gdal_drivers,
@@ -372,7 +372,6 @@ def inventory(
             Defaults to None.
         verbose: enable verbose mode. Defaults to False.
     """
-    app_dir = get_app_dir()
     # start logging
     if verbose:
         state["verbose"] = True
@@ -381,11 +380,10 @@ def inventory(
         console_level=logging.DEBUG if verbose else logging.WARNING,
         file_level=logging.DEBUG if verbose else logging.INFO,
         label=f"{__package_name__}-cli-inventory",
-        folder=Path(app_dir).joinpath("logs"),
+        folder=get_log_dir(),
     )
     # add headers
     logmngr.headers()
-    logger.debug(f"DicoGIS working folder: {app_dir}")
     logger.debug(
         f"CLI passed parameters: {input_folder=} - {formats=} - {pg_services=} - "
         f"{pg_excluded_schemas=} - "
@@ -639,4 +637,4 @@ def inventory(
     if opt_open_output:
         typer.launch(url=f"{output_path.resolve()}")
 
-    logger.info(f"Logs stored in {Path(app_dir).joinpath('logs')}")
+    logger.info(f"Logs stored in {get_log_dir()}")

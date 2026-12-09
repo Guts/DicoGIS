@@ -63,6 +63,24 @@ def test_instance_id_is_created_then_kept(tmp_path: Path):
     assert (tmp_path / INSTANCE_ID_FILENAME).read_text() == instance_id
 
 
+def test_instance_id_of_the_former_folder_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Moved from the folder of DicoGIS <= 4.2 to the data folder, unchanged."""
+    legacy_folder = tmp_path / "legacy"
+    legacy_folder.mkdir()
+    former_id = "12345678-1234-5678-1234-567812345678"
+    (legacy_folder / INSTANCE_ID_FILENAME).write_text(former_id)
+    monkeypatch.setattr("dicogis.utils.app_dir.get_app_dir", lambda: legacy_folder)
+    monkeypatch.setattr(
+        "dicogis.tracking.instance.get_data_dir", lambda: tmp_path / "data"
+    )
+
+    assert get_instance_id() == former_id
+    assert (tmp_path / "data" / INSTANCE_ID_FILENAME).read_text() == former_id
+    assert not (legacy_folder / INSTANCE_ID_FILENAME).exists()
+
+
 def test_corrupted_instance_id_is_replaced(tmp_path: Path):
     (tmp_path / INSTANCE_ID_FILENAME).write_text("not a uuid")
 
