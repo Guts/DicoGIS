@@ -571,6 +571,48 @@ def test_main_window_opens_the_output_with_the_desktop(
     assert "Opening" in caplog.text
 
 
+def test_main_window_opens_the_logs_folder_even_missing(qtbot, monkeypatch, tmp_path):
+    """The file manager fails on a missing folder: it's created first."""
+    log_dir = tmp_path / "DicoGIS" / "Logs"
+    monkeypatch.setenv("DICOGIS_LOG_DIR", str(log_dir))
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    opened_urls = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QDesktopServices.openUrl",
+        staticmethod(lambda url: opened_urls.append(url) or True),
+    )
+
+    window.act_open_log_dir.trigger()
+
+    assert log_dir.is_dir()
+    assert [Path(url.toLocalFile()) for url in opened_urls] == [log_dir.resolve()]
+
+
+def test_main_window_opens_a_folder_that_cant_be_created(
+    qtbot, monkeypatch, tmp_path, caplog
+):
+    """Still opened as is, the failure logged."""
+
+    def _fail(_folder: Path) -> Path:
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr("dicogis.ui.mw_dicogis.folder_to_show", _fail)
+    monkeypatch.setenv("DICOGIS_CONFIG_DIR", str(tmp_path / "config"))
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    opened_urls = []
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.QDesktopServices.openUrl",
+        staticmethod(lambda url: opened_urls.append(url) or True),
+    )
+
+    window.act_open_config_dir.trigger()
+
+    assert [Path(url.toLocalFile()) for url in opened_urls] == [tmp_path / "config"]
+    assert "can't be created" in caplog.text
+
+
 def test_main_window_output_format_defaults_to_excel(qtbot, monkeypatch):
     monkeypatch.delenv("DICOGIS_OUTPUT_FORMAT", raising=False)
     window = DicoGIS()
