@@ -321,3 +321,47 @@ def test_other_content_is_new_not_moved(
 
     assert _status(changes, added) == TrackingStatus.NEW
     assert _status(changes, removed) == TrackingStatus.GONE
+
+
+def test_objects_changed_under_the_same_summary_are_modified(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    """Signed objects tell a value changed that the summary doesn't show."""
+    shp = _write(data / "a.shp")
+    _scan(connection, tmp_path, [(_vector(shp, features_signature="before"), SHP)])
+
+    _write(shp, mtime_ns=2_000_000_000)
+    changes = _scan(
+        connection, tmp_path, [(_vector(shp, features_signature="after"), SHP)]
+    )
+
+    assert _status(changes, shp) == TrackingStatus.MODIFIED
+
+
+def test_objects_signed_by_one_scan_only_are_not_compared(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    """Turning the signature of the objects on doesn't make everything modified."""
+    shp = _write(data / "a.shp")
+    _scan(connection, tmp_path, [(_vector(shp), SHP)])
+
+    changes = _scan(
+        connection, tmp_path, [(_vector(shp, features_signature="signed"), SHP)]
+    )
+
+    assert _status(changes, shp) == TrackingStatus.UNCHANGED
+
+
+def test_other_objects_elsewhere_are_new_not_moved(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    removed = _write(data / "removed.shp")
+    _scan(connection, tmp_path, [(_vector(removed, features_signature="old"), SHP)])
+
+    added = _write(data / "added.shp")
+    changes = _scan(
+        connection, tmp_path, [(_vector(added, features_signature="new"), SHP)]
+    )
+
+    assert _status(changes, added) == TrackingStatus.NEW
+    assert _status(changes, removed) == TrackingStatus.GONE

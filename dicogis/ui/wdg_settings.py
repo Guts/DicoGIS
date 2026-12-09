@@ -21,6 +21,7 @@ from pathlib import Path
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
+from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
 from dicogis.tracking.scan import TRACKING_ENV_VAR
 from dicogis.ui.color_scheme import (
     COLOR_SCHEMES,
@@ -97,6 +98,11 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
     ),
     "publish_timeout": ("sbx_publish_timeout", "DICOGIS_PUBLISH_TIMEOUT", "30"),
     "experimental_tracking": ("cbx_experimental_tracking", TRACKING_ENV_VAR, "False"),
+    "tracking_hash_features": (
+        "cbx_tracking_hash_features",
+        HASH_FEATURES_ENV_VAR,
+        "False",
+    ),
     # empty: the default location, shown as placeholder
     "database_path": ("lne_database_path", DATABASE_PATH_ENV_VAR, ""),
 }
@@ -218,6 +224,10 @@ class SettingsWidget(QWidget):
         )
         # read-only rather than disabled when imposed: its value stays readable
         self.lne_database_path.setEnabled(self.cbx_experimental_tracking.isChecked())
+        self.cbx_tracking_hash_features.setEnabled(
+            self.cbx_experimental_tracking.isChecked()
+            and "tracking_hash_features" not in self._imposed
+        )
 
     def _mark_imposed_settings(self) -> None:
         """Lock the settings imposed by an environment variable and tell it in their
@@ -320,6 +330,18 @@ class SettingsWidget(QWidget):
             if database_path
             else None,
         }
+
+    def get_hash_features(self) -> bool:
+        """Tell whether to sign the objects of the vector datasets: only along the
+        tracking, which compares them.
+
+        Returns:
+            True to sign them
+        """
+        return (
+            self.cbx_experimental_tracking.isChecked()
+            and self.cbx_tracking_hash_features.isChecked()
+        )
 
     def get_publish_timeout(self) -> float:
         """Return how long to wait for a catalog.
@@ -437,8 +459,12 @@ class SettingsWidget(QWidget):
             self.tr(
                 "Compares each inventory with the previous one of the same folder or "
                 "PostgreSQL service: new, modified, moved or gone datasets. Kept in a "
-                "local database."
+                "local database. Signing the objects reads all of them, to see a "
+                "changed value that fields, extent and count of objects don't show."
             )
+        )
+        self.cbx_tracking_hash_features.setText(
+            self.tr("Sign the objects of the vector datasets (slower)")
         )
         self.lbl_database_path.setText(self.tr("Database:"))
         self.lne_database_path.setPlaceholderText(

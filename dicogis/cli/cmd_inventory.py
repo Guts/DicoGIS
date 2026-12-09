@@ -33,6 +33,7 @@ from dicogis.listing.geodata_listing import (
 )
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR
+from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
 from dicogis.tracking.scan import (
     POSTGIS_FORMAT,
     TRACKING_ENV_VAR,
@@ -131,6 +132,7 @@ def serialize_pg_services(
     excluded_schemas: list[str] | None = None,
     opt_tracking: bool = False,
     database_path: Path | None = None,
+    opt_hash_features: bool = False,
 ) -> tuple[int, list[str]]:
     """Serialize the layers of every PostgreSQL service, skipping the ones whose
     connection fails.
@@ -142,6 +144,7 @@ def serialize_pg_services(
         excluded_schemas: schemas whose tables are ignored. Defaults to None.
         opt_tracking: track each service as a scan of its own. Defaults to False.
         database_path: tracking database. Defaults to None (default location).
+        opt_hash_features: sign the objects of each table. Defaults to False.
 
     Returns:
         number of layers read, names of the services whose connection failed
@@ -161,6 +164,7 @@ def serialize_pg_services(
             service=pg_service,
             excluded_schemas=excluded_schemas,
             localized_strings=localized_strings,
+            hash_features=opt_hash_features,
         )
         sgbd_reader.get_connection()
 
@@ -318,6 +322,16 @@ def inventory(
             resolve_path=True,
         ),
     ] = None,
+    opt_hash_features: Annotated[
+        bool,
+        typer.Option(
+            "--hash-features/--no-hash-features",
+            envvar=HASH_FEATURES_ENV_VAR,
+            help="Sign the values and geometries of the objects of the vector "
+            "datasets, so that the tracking sees a changed value the summary doesn't "
+            "show. Reads every object: slower. Disabled by default.",
+        ),
+    ] = False,
     opt_raw_path: Annotated[
         bool,
         typer.Option(
@@ -582,6 +596,7 @@ def inventory(
                 opt_analyze_spatialite="file_geodatabase_spatialite" in formats,
                 # misc
                 opt_quick_fail=opt_quick_fail,
+                opt_hash_features=opt_hash_features,
             )
 
             # sheets and progress bar
@@ -620,6 +635,7 @@ def inventory(
             excluded_schemas=pg_excluded_schemas,
             opt_tracking=opt_experimental_tracking,
             database_path=database_path,
+            opt_hash_features=opt_hash_features,
         )
 
         # nothing could be read: fail instead of writing an empty inventory and

@@ -1112,6 +1112,7 @@ class DicoGIS(QMainWindow):
             progress_reporter=self._progress_reporter,
             # misc
             opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
+            opt_hash_features=self.wdg_settings.get_hash_features(),
         )
 
         # sheets and progress bar
@@ -1740,6 +1741,7 @@ class DicoGIS(QMainWindow):
             views_included=self.wdg_tab_database.get_views_enabled(),
             excluded_schemas=self.wdg_tab_database.get_excluded_schemas(),
             localized_strings=self.localized_strings,
+            hash_features=self.wdg_settings.get_hash_features(),
         )
         sgbd_reader.get_connection()
 
