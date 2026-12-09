@@ -20,6 +20,8 @@ from pathlib import Path
 # project
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
+from dicogis.tracking.scan import TRACKING_ENV_VAR
 from dicogis.ui.color_scheme import (
     COLOR_SCHEMES,
     UI_COLOR_SCHEME_ENV_VAR,
@@ -94,6 +96,9 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
         "False",
     ),
     "publish_timeout": ("sbx_publish_timeout", "DICOGIS_PUBLISH_TIMEOUT", "30"),
+    "experimental_tracking": ("cbx_experimental_tracking", TRACKING_ENV_VAR, "False"),
+    # empty: the default location, shown as placeholder
+    "database_path": ("lne_database_path", DATABASE_PATH_ENV_VAR, ""),
 }
 
 # environment variable picking the interface style, saved in the [ui] section
@@ -136,6 +141,7 @@ class SettingsWidget(QWidget):
 
         self.cbx_debug.toggled.connect(self.apply_debug_logging)
         self.cbx_parallel_scan.toggled.connect(self._update_dependent_widgets)
+        self.cbx_experimental_tracking.toggled.connect(self._update_dependent_widgets)
         self._update_dependent_widgets()
 
         self.retranslate_ui()
@@ -204,11 +210,14 @@ class SettingsWidget(QWidget):
         self.wdg_env_vars.tbw_content.resizeColumnToContents(0)
 
     def _update_dependent_widgets(self) -> None:
-        """Enable the number of parallel workers only along the parallel scan."""
+        """Enable the number of parallel workers only along the parallel scan, and
+        the tracking database only along the tracking."""
         self.sbx_max_workers.setEnabled(
             self.cbx_parallel_scan.isChecked()
             and "listing_max_workers" not in self._imposed
         )
+        # read-only rather than disabled when imposed: its value stays readable
+        self.lne_database_path.setEnabled(self.cbx_experimental_tracking.isChecked())
 
     def _mark_imposed_settings(self) -> None:
         """Lock the settings imposed by an environment variable and tell it in their
@@ -295,6 +304,21 @@ class SettingsWidget(QWidget):
         return {
             "parallel_scan": self.cbx_parallel_scan.isChecked(),
             "max_workers": max_workers if max_workers > 0 else None,
+        }
+
+    def get_tracking_kwargs(self) -> dict:
+        """Return enabled/database_path kwargs ready for tracked_scan() (translating
+        the empty field into the None of the default location).
+
+        Returns:
+            whether to track the inventory, and in which database
+        """
+        database_path = self.lne_database_path.text().strip()
+        return {
+            "enabled": self.cbx_experimental_tracking.isChecked(),
+            "database_path": Path(database_path).expanduser()
+            if database_path
+            else None,
         }
 
     def get_publish_timeout(self) -> float:
@@ -404,6 +428,22 @@ class SettingsWidget(QWidget):
 
         self.grp_publication.setTitle(self.tr("Publication"))
         self.lbl_publish_timeout.setText(self.tr("Network timeout:"))
+
+        self.grp_tracking.setTitle(self.tr("Tracking (experimental)"))
+        self.cbx_experimental_tracking.setText(
+            self.tr("Track the changes between inventories")
+        )
+        self.lbl_experimental_tracking_hint.setText(
+            self.tr(
+                "Compares each inventory with the previous one of the same folder or "
+                "PostgreSQL service: new, modified, moved or gone datasets. Kept in a "
+                "local database."
+            )
+        )
+        self.lbl_database_path.setText(self.tr("Database:"))
+        self.lne_database_path.setPlaceholderText(
+            self.tr("Default: {path}").format(path=get_database_path())
+        )
 
         self.grp_environment.setTitle(self.tr("Environment variables"))
         self.lbl_env_vars.setText(

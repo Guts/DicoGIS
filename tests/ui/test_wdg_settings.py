@@ -16,6 +16,7 @@ Usage from the repo root folder:
 # ##################################
 
 # standard library
+from pathlib import Path
 from unittest.mock import patch
 
 # 3rd party
@@ -266,3 +267,38 @@ def test_style_and_color_scheme_hidden_inside_qgis(qtbot, monkeypatch):
 
     for combo in (widget.cbb_ui_style, widget.cbb_ui_color_scheme):
         assert not widget.application_layout.isRowVisible(combo)
+
+
+def test_tracking_off_by_default_in_the_default_database(qtbot, monkeypatch):
+    monkeypatch.delenv("DICOGIS_EXPERIMENTAL_TRACKING", raising=False)
+    monkeypatch.delenv("DICOGIS_DATABASE_PATH", raising=False)
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_tracking_kwargs() == {"enabled": False, "database_path": None}
+    assert widget.lne_database_path.isEnabled() is False
+    assert "dicogis.sqlite" in widget.lne_database_path.placeholderText()
+
+    widget.cbx_experimental_tracking.setChecked(True)
+    widget.lne_database_path.setText(" /srv/sig/tracking.sqlite ")
+
+    assert widget.lne_database_path.isEnabled() is True
+    assert widget.get_tracking_kwargs() == {
+        "enabled": True,
+        "database_path": Path("/srv/sig/tracking.sqlite"),
+    }
+
+
+def test_tracking_imposed_by_the_environment(qtbot, monkeypatch, tmp_path):
+    database = tmp_path / "shared.sqlite"
+    monkeypatch.setenv("DICOGIS_EXPERIMENTAL_TRACKING", "true")
+    monkeypatch.setenv("DICOGIS_DATABASE_PATH", str(database))
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.imposed_settings() == {"experimental_tracking", "database_path"}
+    assert widget.cbx_experimental_tracking.isEnabled() is False
+    assert widget.lne_database_path.isReadOnly() is True
+    assert widget.lne_database_path.isEnabled() is True
+    assert "DICOGIS_EXPERIMENTAL_TRACKING=true" in widget.lbl_tracking_imposed.text()
+    assert widget.get_tracking_kwargs() == {"enabled": True, "database_path": database}
