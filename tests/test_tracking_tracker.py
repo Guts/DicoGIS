@@ -293,3 +293,31 @@ def test_record_before_start_is_refused(connection: sqlite3.Connection):
 
     with pytest.raises(RuntimeError):
         tracker.record(MetaDataset(name="a"))
+
+
+def test_dataset_without_location_is_not_tracked(
+    connection: sqlite3.Connection, tmp_path: Path
+):
+    changes = _scan(connection, tmp_path, [(MetaVectorDataset(name="no_path"), SHP)])
+
+    assert changes == {}
+
+
+def test_end_before_start_is_refused(connection: sqlite3.Connection):
+    tracker = ScanTracker(connection, "/data", (SHP,))
+
+    with pytest.raises(RuntimeError):
+        tracker.end_scan()
+
+
+def test_other_content_is_new_not_moved(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    removed = _write(data / "removed.shp")
+    _scan(connection, tmp_path, [(_vector(removed, features=3), SHP)])
+
+    added = _write(data / "added.shp")
+    changes = _scan(connection, tmp_path, [(_vector(added, features=4), SHP)])
+
+    assert _status(changes, added) == TrackingStatus.NEW
+    assert _status(changes, removed) == TrackingStatus.GONE

@@ -14,8 +14,10 @@ Usage from the repo root folder:
 
 # standard library
 import sqlite3
+import sys
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID
 
 # 3rd party
@@ -119,3 +121,34 @@ def test_user_opt_out(
     register_instance(connection, "write", app_dir=tmp_path)
 
     assert _instance(connection)["user_name"] is None
+
+
+def test_unknown_user_is_left_empty(
+    connection: sqlite3.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def _no_user() -> str:
+        raise OSError("no account")
+
+    monkeypatch.delenv(RECORD_USER_ENV_VAR, raising=False)
+    monkeypatch.setattr("getpass.getuser", _no_user)
+
+    register_instance(connection, "write", app_dir=tmp_path)
+
+    assert _instance(connection)["user_name"] is None
+
+
+def test_qgis_version_inside_qgis(
+    connection: sqlite3.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(
+        "dicogis.tracking.instance.qgis_application_is_running", lambda: True
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "qgis.core",
+        SimpleNamespace(Qgis=SimpleNamespace(version=lambda: "4.4.0-Norrköping")),
+    )
+
+    register_instance(connection, "read", app_dir=tmp_path)
+
+    assert _instance(connection)["qgis_version"] == "4.4.0-Norrköping"
