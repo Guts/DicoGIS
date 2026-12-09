@@ -18,12 +18,13 @@ from rich.table import Table
 
 # project
 from dicogis.constants import AvailableLocales
-from dicogis.reference.catalog import ReferenceCatalog
+from dicogis.reference.catalog import ContextMode, ReferenceCatalog
 from dicogis.reference.loader import (
     ReferenceSettings,
     ReferenceSourceError,
     load_reference,
 )
+from dicogis.reference.policy import ContextPolicy
 
 
 # ############################################################################
@@ -125,14 +126,14 @@ def show(
         f"{catalog.name} {catalog.version}, read from {catalog.source}\n"
         f"Locales: {', '.join(catalog.locales) or 'none'}"
     )
-    table = Table("Name", "Locale", "Schema", "Title", "Aliases")
+    table = Table("Id", "Name", "Title", "Aliases", "Context")
     for attribute in catalog.attributes:
         table.add_row(
+            attribute.id or f"{attribute.locale}/{attribute.schema}",
             attribute.name,
-            attribute.locale,
-            attribute.schema,
             attribute.title,
             ", ".join(attribute.aliases),
+            attribute.context.describe() if attribute.context else "",
         )
     console_out.print(table)
 
@@ -140,6 +141,30 @@ def show(
 @reference_cli.command()
 def lookup(
     field_name: Annotated[str, typer.Argument(help="Name of a field, e.g. INSEE_COM.")],
+    table: Annotated[
+        str | None,
+        typer.Option(
+            "--table", help="Name of the table or layer holding the field, if any."
+        ),
+    ] = None,
+    with_fields: Annotated[
+        str | None,
+        typer.Option(
+            "--with-fields",
+            help="Other fields of the dataset, separated by ',' (e.g. "
+            "'section,prefixe').",
+        ),
+    ] = None,
+    context_mode: Annotated[
+        ContextMode | None,
+        typer.Option(
+            "--context-mode",
+            envvar="DICOGIS_REFERENCE_CONTEXT_MODE",
+            help="Use an attribute whose context isn't met: never (strict) or when "
+            "it's the only one of its name (lenient). Rules by attribute of "
+            "DICOGIS_REFERENCE_CONTEXT_RULES apply too.",
+        ),
+    ] = None,
     source: SourceOption = None,
     locales: LocalesOption = None,
     language: LanguageOption = None,
@@ -148,6 +173,9 @@ def lookup(
 
     Args:
         field_name: name of the field
+        table: name of the table or layer holding the field
+        with_fields: other fields of the dataset, separated by ','
+        context_mode: use of an attribute whose context isn't met
         source: where the reference is
         locales: locales to read
         language: language giving the default locales
@@ -155,7 +183,16 @@ def lookup(
     Raises:
         typer.Exit: with code 1 if no attribute describes the field
     """
-    attribute = _load(source, locales, language).lookup(field_name)
+    policy = ContextPolicy.from_environment(
+        mode=context_mode.value if context_mode else None
+    )
+    attribute = _load(source, locales, language).lookup(
+        field_name,
+        table_name=table,
+        field_names=[name for name in (with_fields or "").split(",") if name.strip()],
+        mode=policy.mode,
+        attribute_modes=policy.attribute_modes,
+    )
     if attribute is None:
         console_err.print(f"No attribute of the reference describes '{field_name}'.")
         raise typer.Exit(code=1)
@@ -166,6 +203,8 @@ def lookup(
     )
     console_out.print(attribute.description, markup=False)
     details = {
+        "Id": attribute.id,
+        "Context": attribute.context.describe() if attribute.context else None,
         "Type": attribute.data_type,
         "Pattern": attribute.pattern,
         "Unit": attribute.unit,
