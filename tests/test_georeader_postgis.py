@@ -325,3 +325,21 @@ def test_scenario_cli_inventory_to_excel(pg_scenarios: dict, tmp_path: Path):
         assert (row[0].style == "Warning Text") is not succeeded, table
         assert row[2].value == schema, table
     assert "No feature" in rows[f"{SCENARIOS}.empty_points"][-1].value
+
+
+def test_scenario_objects_signed_when_asked_for(pg_scenarios: dict):
+    """Unsigned by default; signed the same way at each reading."""
+    assert pg_scenarios[f"{SCENARIOS}.points_4326"].features_signature is None
+
+    signatures = []
+    for _ in range(2):
+        reader = ReadPostGIS(service=PG_SERVICE, hash_features=True)
+        reader.get_connection()
+        try:
+            layer = reader.conn.GetLayerByName(f"{SCENARIOS}.points_4326")
+            signatures.append(reader.infos_dataset(layer=layer).features_signature)
+        finally:
+            reader.close()
+
+    assert signatures[0] is not None
+    assert signatures[0] == signatures[1]

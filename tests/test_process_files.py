@@ -181,6 +181,21 @@ class TestReadDataset(unittest.TestCase):
 
                 georeader.assert_called_once_with(localized_strings=localized_strings)
 
+    def test_georeader_signs_the_objects_when_asked_for(self):
+        for hash_features in (True, False):
+            with self.subTest(hash_features=hash_features):
+                processor = _make_processor(opt_hash_features=hash_features)
+                georeader = MagicMock()
+                dataset = DatasetToProcess(
+                    file_path="parcels.shp",
+                    file_format="esri_shapefile",
+                    georeader=georeader,
+                )
+
+                processor.read_dataset(dataset_to_process=dataset)
+
+                self.assertIs(georeader.return_value.hash_features, hash_features)
+
     def test_failure_is_caught_and_recorded_when_not_quick_fail(self):
         """A reading error is swallowed: dataset is marked processed with an error."""
         processor = _make_processor(opt_quick_fail=False)

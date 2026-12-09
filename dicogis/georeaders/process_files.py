@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from locale import getlocale
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 # package
 from dicogis.export.base_serializer import MetadatasetSerializerBase
@@ -39,6 +40,10 @@ from dicogis.utils.progress import (  # noqa: F401
 )
 from dicogis.utils.texts import TextsManager
 from dicogis.utils.utils import Utilities
+
+
+if TYPE_CHECKING:
+    from dicogis.georeaders.base_georeader import GeoReaderBase
 
 
 # ##############################################################################
@@ -171,6 +176,7 @@ class ProcessingFiles:
         progress_reporter: ProgressReporter | None = None,
         # misc
         opt_quick_fail: bool = False,
+        opt_hash_features: bool = False,
     ) -> None:
         self.serializer = serializer
 
@@ -216,6 +222,8 @@ class ProcessingFiles:
 
         # others
         self.opt_quick_fail = opt_quick_fail
+        # sign the objects of the vector datasets, see GeoReaderBase.hash_features
+        self.opt_hash_features = opt_hash_features
         self.total_files: int | None = None
         self.li_files_to_process: list[DatasetToProcess | None] = []
         self.localized_strings = localized_strings
@@ -300,6 +308,21 @@ class ProcessingFiles:
         if canceled:
             raise OperationCanceled()
 
+    def new_georeader(self, dataset_to_process: DatasetToProcess) -> "GeoReaderBase":
+        """Reader of a dataset, set up with the options of the processing.
+
+        Args:
+            dataset_to_process: dataset to read
+
+        Returns:
+            reader of its format
+        """
+        georeader = dataset_to_process.georeader(
+            localized_strings=self.localized_strings
+        )
+        georeader.hash_features = self.opt_hash_features
+        return georeader
+
     def read_dataset(
         self, dataset_to_process: DatasetToProcess
     ) -> tuple[DatasetToProcess, MetaDataset | None]:
@@ -318,9 +341,7 @@ class ProcessingFiles:
             message_to_display=f"Reading {dataset_to_process.file_name}..."
         )
         if self.opt_quick_fail:
-            metadataset = dataset_to_process.georeader(
-                localized_strings=self.localized_strings
-            ).infos_dataset(
+            metadataset = self.new_georeader(dataset_to_process).infos_dataset(
                 source_path=str(absolute_path(dataset_to_process.file_path)),
             )
             logger.debug(_reading_outcome(dataset_to_process, metadataset))
@@ -332,9 +353,7 @@ class ProcessingFiles:
 
         georeader = None
         try:
-            georeader = dataset_to_process.georeader(
-                localized_strings=self.localized_strings
-            )
+            georeader = self.new_georeader(dataset_to_process)
             metadataset = georeader.infos_dataset(
                 source_path=str(absolute_path(dataset_to_process.file_path)),
             )

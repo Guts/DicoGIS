@@ -20,6 +20,7 @@ from dicogis.constants import GDAL_POSTGIS_OPEN_OPTIONS
 from dicogis.georeaders.gdal_exceptions_handler import GdalErrorHandler
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import MetaDataset
+from dicogis.tracking.features import FeaturesHasher
 from dicogis.utils.check_path import check_var_can_be_path
 from dicogis.utils.formatters import repair_gdal_text
 from dicogis.utils.texts import TextsManager
@@ -68,6 +69,8 @@ class GeoReaderBase:
             )
         # attributes to be used later
         self.counter_alerts: int = 0
+        # sign the objects of the vector layers read, see get_features_signature()
+        self.hash_features: bool = False
 
         # GDAL error handling: installed by the methods reading through GDAL only
         # (see gdal_scoped), so that GDAL behaves as before for whoever shares the
@@ -336,6 +339,43 @@ class GeoReaderBase:
 
         # end of function
         return tuple(li_feature_attributes)
+
+    def get_features_signature(self, layer: ogr.Layer) -> str | None:
+        """Signature of the values and geometries of the objects of a layer, see
+        FeaturesHasher. Reads every object: only computed when hash_features is set.
+
+        Args:
+            layer: OGR layer
+
+        Returns:
+            hexdigest, or None if not asked for or the objects can't be read
+        """
+        if not self.hash_features:
+            return None
+        hasher = FeaturesHasher()
+        try:
+            layer.ResetReading()
+            for feature in layer:
+                hasher.add(
+                    values=(
+                        feature.GetField(idx) for idx in range(feature.GetFieldCount())
+                    ),
+                    geometries=(
+                        geometry.ExportToIsoWkb()
+                        if (geometry := feature.GetGeomFieldRef(idx)) is not None
+                        else None
+                        for idx in range(feature.GetGeomFieldCount())
+                    ),
+                )
+        except Exception as err:
+            logger.warning(
+                f"Signing the objects of {layer.GetName()} failed, left unsigned. "
+                f"Trace: {err}"
+            )
+            return None
+        finally:
+            layer.ResetReading()
+        return hasher.hexdigest()
 
     def get_geometry_type(self, layer: ogr.Layer) -> str | None:
         """Get geometry type for a given ogr layer.
