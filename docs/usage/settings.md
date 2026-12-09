@@ -81,6 +81,8 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_REFERENCE_LOCALES`     | `--locales` (separated by `;`) | following the language: `fr-FR;fr`, `en-GB;en` or `es-ES;es` |
 | `DICOGIS_REFERENCE_ENABLED`     |                            | `true` (reference used when a source is set) |
 | `DICOGIS_REFERENCE_CACHE_HOURS` |                            | `24` (cache of a reference read from a URL) |
+| `DICOGIS_REFERENCE_CONTEXT_MODE` | `--context-mode` (`reference lookup`) | `strict` (an attribute whose context isn't met never applies) |
+| `DICOGIS_REFERENCE_CONTEXT_RULES` |                          | `None` (rules `pattern=mode` and `attribute:<id>=mode`, separated by `;`) |
 
 See [Reference of recurring attributes](./reference_attributes.md).
 
