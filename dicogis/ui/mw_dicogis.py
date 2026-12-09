@@ -17,6 +17,7 @@ Julien Moura (@geojulien)
 # standard library
 import locale
 import logging
+from collections import Counter
 from enum import Enum
 from functools import partial
 from pathlib import Path
@@ -44,6 +45,8 @@ from dicogis.listing.geodata_listing import parse_schemas
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
+from dicogis.tracking.scan import folder_scope, pg_service_scope
+from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.ui.dialogs.dlg_about import AboutDialog
 from dicogis.ui.dialogs.dlg_settings import SettingsDialog
 from dicogis.ui.error_color import refresh_error_colors, set_error_color
@@ -241,6 +244,8 @@ class DicoGIS(QMainWindow):
         self._publish_task: object | None = None
         self._proc_worker: object | None = None
         self._progress_reporter: QtProgressReporter | None = None
+        # changes since the last inventory, of the running analysis when tracked
+        self._tracking_summary: str = ""
 
         # Qt translator for widget texts (self.tr()). Kept as an attribute so it can
         # be swapped out on language change without being garbage-collected.
@@ -1039,6 +1044,7 @@ class DicoGIS(QMainWindow):
 
         # set output path (default name when left empty) and output serializer
         self._fill_default_output_name(input_folder=target_folder)
+        tracking = self.wdg_settings.get_tracking_kwargs()
         self._build_serializer(
             target_folder / self.lne_outxl_filename.text(),
             InventoryContext(
@@ -1047,6 +1053,7 @@ class DicoGIS(QMainWindow):
                 formats=self.wdg_tab_files.get_checked_formats(),
                 language=self.get_selected_language(),
                 opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
+                opt_tracking=tracking["enabled"],
             ),
         )
 
@@ -1102,9 +1109,15 @@ class DicoGIS(QMainWindow):
         # launch processing in a background thread
         self._enable_cancel_button(True)
         self._proc_thread = QThread(self)
-        self._proc_worker = ProcessingWorker(geofiles_processor)
+        self._proc_worker = ProcessingWorker(
+            geofiles_processor,
+            tracking_scope=folder_scope(target_folder) if tracking["enabled"] else None,
+            database_path=tracking["database_path"],
+        )
         self._proc_worker.moveToThread(self._proc_thread)
         self._proc_thread.started.connect(self._proc_worker.run)
+        self._tracking_summary = ""
+        self._proc_worker.tracking_ended.connect(self._on_tracking_ended)
         self._proc_worker.finished.connect(self._on_files_processing_finished)
         self._proc_worker.error.connect(self._on_processing_error)
         self._proc_worker.canceled.connect(self._on_processing_canceled)
@@ -1182,11 +1195,53 @@ class DicoGIS(QMainWindow):
         self._prefill_publish_input_folder()
         self._notify_run_end(
             title=self.tr("DicoGIS analysis ended"),
-            message=self.tr("{count} files processed.").format(
-                count=format_number(total_files)
+            message=self._with_tracking_summary(
+                self.tr("{count} files processed.").format(
+                    count=format_number(total_files)
+                )
             ),
         )
         self._enable_processing_controls()
+
+    def _on_tracking_ended(self, changes: list[DatasetChange]) -> None:
+        """Keep the changes since the last inventory for the end of the run.
+
+        Args:
+            changes: status of each dataset of the tracked scan
+        """
+        labels = {
+            TrackingStatus.NEW: self.tr("{count} new"),
+            TrackingStatus.MODIFIED: self.tr("{count} modified"),
+            TrackingStatus.MOVED: self.tr("{count} moved"),
+            TrackingStatus.GONE: self.tr("{count} gone"),
+            TrackingStatus.TOUCHED: self.tr("{count} touched"),
+            TrackingStatus.UNCHANGED: self.tr("{count} unchanged"),
+            TrackingStatus.ERROR: self.tr("{count} in error"),
+        }
+        counts = Counter(change.status for change in changes)
+        summary = ", ".join(
+            label.format(count=format_number(counts[status]))
+            for status, label in labels.items()
+            if counts[status]
+        )
+        self._tracking_summary = self.tr("Since the last inventory: {summary}.").format(
+            summary=summary or self.tr("no dataset")
+        )
+        logger.info(self._tracking_summary)
+        self.set_status_message(self._tracking_summary)
+
+    def _with_tracking_summary(self, message: str) -> str:
+        """Add the changes since the last inventory to the summary of a run.
+
+        Args:
+            message: summary of the run
+
+        Returns:
+            the summary, followed by the changes when the run was tracked
+        """
+        if not self._tracking_summary:
+            return message
+        return f"{message} {self._tracking_summary}"
 
     def _notify_run_end(self, title: str, message: str) -> None:
         """Tell that a run ended: run_finished for a host application, and a system
@@ -1231,6 +1286,7 @@ class DicoGIS(QMainWindow):
 
         # output path (default name unless the user typed one) and serializer
         self._fill_default_output_name(pg_services=[pg_service_name])
+        tracking = self.wdg_settings.get_tracking_kwargs()
         self._build_serializer(
             Path(self.lne_outxl_filename.text()),
             InventoryContext(
@@ -1241,6 +1297,7 @@ class DicoGIS(QMainWindow):
                 ),
                 language=self.get_selected_language(),
                 opt_quick_fail=self.wdg_settings.cbx_quick_fail.isChecked(),
+                opt_tracking=tracking["enabled"],
             ),
         )
         self.serializer.pre_serializing(has_sgbd=1)
@@ -1255,10 +1312,16 @@ class DicoGIS(QMainWindow):
             sgbd_reader=sgbd_reader,
             serializer=self.serializer,
             progress_reporter=self._progress_reporter,
+            tracking_scope=(
+                pg_service_scope(pg_service_name) if tracking["enabled"] else None
+            ),
+            database_path=tracking["database_path"],
         )
         self._enable_cancel_button(True)
         self._proc_worker.moveToThread(self._proc_thread)
         self._proc_thread.started.connect(self._proc_worker.run)
+        self._tracking_summary = ""
+        self._proc_worker.tracking_ended.connect(self._on_tracking_ended)
         self._proc_worker.finished.connect(self._on_db_processing_finished)
         self._proc_worker.error.connect(self._on_processing_error)
         self._proc_worker.canceled.connect(self._on_processing_canceled)
@@ -1286,8 +1349,10 @@ class DicoGIS(QMainWindow):
         self._prefill_publish_input_folder()
         self._notify_run_end(
             title=self.tr("DicoGIS analysis ended"),
-            message=self.tr("{count} PostGIS tables processed.").format(
-                count=format_number(total_layers)
+            message=self._with_tracking_summary(
+                self.tr("{count} PostGIS tables processed.").format(
+                    count=format_number(total_layers)
+                )
             ),
         )
         self._enable_processing_controls()
