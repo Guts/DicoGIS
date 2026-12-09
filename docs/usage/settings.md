@@ -56,6 +56,18 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_POSTGRES_SERVICES`         | `--pg-services`                                  | `None`             |
 | `DICOGIS_START_FOLDER`              | `--input-folder`                                 | `None`             |
 
+### Tracking of the datasets (experimental)
+
+With tracking enabled, each inventory of a folder, or of a PostgreSQL service, is recorded in a local SQLite database and compared to the previous complete inventory of the same folder or service: each dataset is then `new`, `unchanged`, `touched` (files saved again, same content), `modified`, `moved` (same content under another path), `gone` or in `error`. A dataset is only `gone` if its format was analyzed by both inventories, and a canceled inventory is never compared to. The command line prints the count of each status at the end of the inventory. If the database can't be used (locked, unreachable network share, written by a more recent DicoGIS…), a warning is logged and the inventory goes on untracked.
+
+The database also records the DicoGIS installations which wrote to it (an identifier kept in the DicoGIS working folder, host name, operating system, versions of DicoGIS and QGIS) and, unless disabled, the user account running them.
+
+| Variable name                       | Corresponding CLI argument                       | Default value      |
+| :---------------------------------- | :----------------------------------------------: | :----------------: |
+| `DICOGIS_EXPERIMENTAL_TRACKING`     | `--experimental-tracking` / `--no-experimental-tracking` | `false`    |
+| `DICOGIS_DATABASE_PATH`             | `--database`                                     | `dicogis.sqlite` in the DicoGIS working folder (`%APPDATA%\DicoGIS` on Windows, `~/.dicogis` elsewhere) |
+| `DICOGIS_TRACKING_RECORD_USER`      |                                                  | `true`: set it to `false` not to record the user account |
+
 ### ISO 19139 export
 
 The last one is also an option of the `inventory` subcommand. In the GUI, they are the `ISO 19139 records` settings, which the variables impose; a field left empty there falls back to its variable. The contact is the one of the metadata (`gmd:contact`) and of the datasets (`gmd:pointOfContact`): without it, `gmd:contact` only holds its role, the datasets get no point of contact and a warning is logged.
