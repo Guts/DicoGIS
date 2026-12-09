@@ -5,6 +5,12 @@
 A field of a dataset matches an attribute of the reference when their names are equal
 once normalized, the attribute's name or one of its aliases. Locales are read in the
 order asked for: the first one describing a field wins.
+
+A name may describe several attributes of a locale, each with its own context: the
+table and the other fields of the datasets it applies to. Among them, the attribute
+whose context is met by the most criteria wins; a tie describes nothing. Whether an
+attribute whose context isn't met still applies is DicoGIS's policy (ContextMode),
+not the reference's.
 """
 
 # ##############################################################################
@@ -18,11 +24,12 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
 
 # ##############################################################################
@@ -35,6 +42,106 @@ logger = logging.getLogger(__name__)
 # ##############################################################################
 # ########## Classes ###############
 # ##################################
+
+
+class ContextMode(StrEnum):
+    """How an attribute whose context isn't met is used.
+
+    Attributes:
+        STRICT: never: only an attribute without context, or whose context is met,
+            describes a field
+        LENIENT: when it's the only attribute of that name in the locale, it describes
+            the field anyway
+    """
+
+    STRICT = "strict"
+    LENIENT = "lenient"
+
+
+@dataclass(frozen=True)
+class ReferenceContext:
+    """Datasets an attribute applies to, all criteria given being required.
+
+    Names are normalized.
+
+    Attributes:
+        tables: names of the table or layer, one of them as whole words
+        fields_all: fields the dataset holds, all of them
+        fields_any: fields the dataset holds, one of them at least
+    """
+
+    tables: tuple[str, ...] = ()
+    fields_all: frozenset[str] = frozenset()
+    fields_any: frozenset[str] = frozenset()
+
+    @classmethod
+    def from_descriptor(cls, value: object) -> ReferenceContext | None:
+        """Read the context of a field descriptor.
+
+        Args:
+            value: the "context" property of the field, if any
+
+        Returns:
+            the context, None if the field has none or it holds no known criterion
+        """
+        if not isinstance(value, dict):
+            return None
+        context = cls(
+            tables=tuple(normalize_name(name) for name in _texts(value.get("tables"))),
+            fields_all=frozenset(
+                normalize_name(name) for name in _texts(value.get("fields_all"))
+            ),
+            fields_any=frozenset(
+                normalize_name(name) for name in _texts(value.get("fields_any"))
+            ),
+        )
+        return context if context.criteria else None
+
+    @property
+    def criteria(self) -> int:
+        """Count the criteria of the context.
+
+        Returns:
+            number of criteria: tables, each field of fields_all, fields_any
+        """
+        return bool(self.tables) + len(self.fields_all) + bool(self.fields_any)
+
+    def describe(self) -> str:
+        """Describe the context in a line, for people.
+
+        Returns:
+            criteria given, e.g. "tables: parcelle; fields_all: prefixe, section"
+        """
+        criteria = {
+            "tables": self.tables,
+            "fields_all": sorted(self.fields_all),
+            "fields_any": sorted(self.fields_any),
+        }
+        return "; ".join(
+            f"{key}: {', '.join(names)}" for key, names in criteria.items() if names
+        )
+
+    def matches(
+        self, table_name: str | None, field_names: frozenset[str]
+    ) -> int | None:
+        """Tell how well a dataset meets the context.
+
+        Args:
+            table_name: name of the table or layer of the dataset, normalized
+            field_names: fields of the dataset, normalized, except the one described
+
+        Returns:
+            number of criteria met, all of them, or None if one isn't met
+        """
+        if self.tables and not (
+            table_name and any(_has_words(table_name, name) for name in self.tables)
+        ):
+            return None
+        if not self.fields_all <= field_names:
+            return None
+        if self.fields_any and not self.fields_any & field_names:
+            return None
+        return self.criteria
 
 
 @dataclass(frozen=True)
@@ -53,6 +160,8 @@ class ReferenceAttribute:
         source: URL of the definition the description relies on, if any
         aliases: other names of the attribute in datasets
         keywords: keywords the attribute brings to a dataset holding it
+        id: stable identifier in the reference, e.g. fr-FR/adresse/numero-adresse
+        context: datasets it applies to, None if it applies to any
     """
 
     name: str
@@ -66,6 +175,8 @@ class ReferenceAttribute:
     source: str | None = None
     aliases: tuple[str, ...] = ()
     keywords: tuple[str, ...] = ()
+    id: str | None = None
+    context: ReferenceContext | None = None
 
     @classmethod
     def from_descriptor(
@@ -112,6 +223,8 @@ class ReferenceAttribute:
             source=_text(descriptor.get("source")),
             aliases=_texts(descriptor.get("aliases")),
             keywords=_texts(descriptor.get("keywords")),
+            id=_text(descriptor.get("id")),
+            context=ReferenceContext.from_descriptor(descriptor.get("context")),
         )
 
 
@@ -130,48 +243,157 @@ class ReferenceCatalog:
     version: str
     source: str
     locales: tuple[str, ...]
-    _by_name: dict[str, ReferenceAttribute] = field(
+    # locale -> normalized name or alias -> attributes it describes
+    _by_locale: dict[str, dict[str, list[ReferenceAttribute]]] = field(
         default_factory=dict, repr=False, compare=False
     )
 
     @property
     def attributes(self) -> list[ReferenceAttribute]:
-        """Attributes that a field can match, without duplicates.
+        """Attributes of the reference, without duplicates.
 
         Returns:
-            attributes, in the order they were added
+            attributes, by locale in the order they're looked up in, then in the order
+            they were added
         """
-        return list(dict.fromkeys(self._by_name.values()))
+        return list(
+            dict.fromkeys(
+                attribute
+                for locale in self.locales
+                for attributes in self._by_locale.get(locale, {}).values()
+                for attribute in attributes
+            )
+        )
 
     def add(self, attributes: Iterable[ReferenceAttribute]) -> None:
-        """Add the attributes of a locale, after the ones already added.
-
-        A name or an alias already known keeps its attribute: an earlier locale wins.
+        """Add attributes, each to its locale.
 
         Args:
             attributes: attributes to add
         """
         for attribute in attributes:
-            for name in (attribute.name, *attribute.aliases):
-                self._by_name.setdefault(normalize_name(name), attribute)
+            by_name = self._by_locale.setdefault(attribute.locale, {})
+            for name in dict.fromkeys(
+                normalize_name(name) for name in (attribute.name, *attribute.aliases)
+            ):
+                by_name.setdefault(name, []).append(attribute)
 
-    def lookup(self, field_name: str | None) -> ReferenceAttribute | None:
+    def lookup(
+        self,
+        field_name: str | None,
+        table_name: str | None = None,
+        field_names: Iterable[str] = (),
+        mode: ContextMode = ContextMode.STRICT,
+        attribute_modes: Mapping[str, ContextMode] | None = None,
+    ) -> ReferenceAttribute | None:
         """Find the attribute describing a field.
+
+        Without a table nor other fields, only attributes without context describe a
+        field (in strict mode).
 
         Args:
             field_name: name of the field, as read in the dataset
+            table_name: name of the table or layer of the dataset, if known
+            field_names: names of the fields of the dataset, if known
+            mode: how an attribute whose context isn't met is used
+            attribute_modes: mode by attribute id, overriding the one above
 
         Returns:
-            the attribute, or None if the reference doesn't describe the field
+            the attribute, or None if the reference doesn't describe the field, or
+            describes it more than one way
         """
         if not field_name:
             return None
-        return self._by_name.get(normalize_name(field_name))
+        name = normalize_name(field_name)
+        others = frozenset(normalize_name(other) for other in field_names) - {name}
+        table = normalize_name(table_name) if table_name else None
+        for locale in self.locales:
+            candidates = self._by_locale.get(locale, {}).get(name)
+            if not candidates:
+                continue
+            found = _pick(candidates, table, others, mode, attribute_modes or {})
+            if found is not _NOT_FOUND:
+                return found
+        return None
+
+
+# value telling that a locale doesn't describe a field: look in the next one
+_NOT_FOUND = object()
 
 
 # ##############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def _pick(
+    candidates: list[ReferenceAttribute],
+    table: str | None,
+    others: frozenset[str],
+    mode: ContextMode,
+    attribute_modes: Mapping[str, ContextMode],
+) -> ReferenceAttribute | None | object:
+    """Pick, among the attributes of a locale sharing a name, the one of a field.
+
+    Args:
+        candidates: attributes of the locale having the field's name or alias
+        table: normalized name of the table or layer, if known
+        others: normalized names of the other fields of the dataset
+        mode: how an attribute whose context isn't met is used
+        attribute_modes: mode by attribute id, overriding the one above
+
+    Returns:
+        the attribute; None if it's ambiguous; _NOT_FOUND if none applies, so that
+        the next locale is looked in
+    """
+    scored = [
+        (score, attribute)
+        for attribute in candidates
+        if attribute.context
+        and (score := attribute.context.matches(table, others)) is not None
+    ]
+    if scored:
+        best = max(score for score, _ in scored)
+        winners = [attribute for score, attribute in scored if score == best]
+        if len(winners) == 1:
+            return winners[0]
+        logger.info(
+            f"Reference: '{candidates[0].name}' matches several attributes as well, "
+            f"none used: {', '.join(str(winner.id) for winner in winners)}."
+        )
+        return None
+
+    without_context = [attribute for attribute in candidates if not attribute.context]
+    if without_context:
+        return without_context[0]
+
+    if len(candidates) == 1:
+        attribute = candidates[0]
+        if attribute_modes.get(attribute.id or "", mode) is ContextMode.LENIENT:
+            return attribute
+        return _NOT_FOUND
+    if any(
+        attribute_modes.get(attribute.id or "", mode) is ContextMode.LENIENT
+        for attribute in candidates
+    ):
+        logger.info(
+            f"Reference: no context of '{candidates[0].name}' is met and it has "
+            "several attributes, none used."
+        )
+    return _NOT_FOUND
+
+
+def _has_words(text: str, words: str) -> bool:
+    """Tell if a normalized name holds other normalized words, as whole words.
+
+    Args:
+        text: normalized name, e.g. bdtopo_batiment_33
+        words: normalized words, e.g. batiment
+
+    Returns:
+        True if it does
+    """
+    return f"_{words}_" in f"_{text}_"
 
 
 def normalize_name(name: str) -> str:
