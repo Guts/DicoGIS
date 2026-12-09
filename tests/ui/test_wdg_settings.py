@@ -302,3 +302,32 @@ def test_tracking_imposed_by_the_environment(qtbot, monkeypatch, tmp_path):
     assert widget.lne_database_path.isEnabled() is True
     assert "DICOGIS_EXPERIMENTAL_TRACKING=true" in widget.lbl_tracking_imposed.text()
     assert widget.get_tracking_kwargs() == {"enabled": True, "database_path": database}
+
+
+def test_objects_signed_only_along_the_tracking(qtbot, monkeypatch):
+    monkeypatch.delenv("DICOGIS_EXPERIMENTAL_TRACKING", raising=False)
+    monkeypatch.delenv("DICOGIS_TRACKING_HASH_FEATURES", raising=False)
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.cbx_tracking_hash_features.isChecked() is False
+    assert widget.cbx_tracking_hash_features.isEnabled() is False
+
+    widget.cbx_tracking_hash_features.setChecked(True)
+    assert widget.get_hash_features() is False
+
+    widget.cbx_experimental_tracking.setChecked(True)
+    assert widget.cbx_tracking_hash_features.isEnabled() is True
+    assert widget.get_hash_features() is True
+
+
+def test_objects_signature_imposed_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_EXPERIMENTAL_TRACKING", "true")
+    monkeypatch.setenv("DICOGIS_TRACKING_HASH_FEATURES", "true")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert "tracking_hash_features" in widget.imposed_settings()
+    assert widget.cbx_tracking_hash_features.isEnabled() is False
+    assert widget.get_hash_features() is True
+    assert "DICOGIS_TRACKING_HASH_FEATURES=true" in widget.lbl_tracking_imposed.text()
