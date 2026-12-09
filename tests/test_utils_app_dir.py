@@ -13,6 +13,7 @@ Usage from the repo root folder:
 # ##################################
 
 # standard library
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -26,6 +27,7 @@ from dicogis.utils import app_dir
 from dicogis.utils.app_dir import (
     SQLITE_SIDECAR_SUFFIXES,
     adopt_legacy_file,
+    folder_to_show,
     get_app_dir,
     get_cache_dir,
     get_config_dir,
@@ -253,6 +255,26 @@ def test_environment_variable_wins(
     clean_env.setenv(env_var, str(tmp_path / "sub" / ".." / "custom"))
 
     assert getter() == tmp_path / "custom"
+
+
+# -- Folder shown in the file manager --
+
+
+def test_folder_to_show_is_created(tmp_path: Path) -> None:
+    folder = tmp_path / "DicoGIS" / "Logs"
+
+    assert folder_to_show(folder) == Path(os.path.realpath(folder))
+    assert folder.is_dir()
+
+
+def test_folder_to_show_is_the_real_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python of the Microsoft Store: realpath() gives the redirected folder."""
+    redirected = tmp_path / "Packages" / "LocalCache" / "DicoGIS"
+    monkeypatch.setattr(app_dir, "realpath", lambda _path: str(redirected))
+
+    assert folder_to_show(tmp_path / "DicoGIS") == redirected
 
 
 # -- Files of the former folder --

@@ -25,6 +25,7 @@ import logging
 import shutil
 import sys
 from os import environ
+from os.path import realpath
 from pathlib import Path
 
 # project
@@ -157,6 +158,26 @@ def get_log_dir() -> Path:
     if sys.platform == "darwin":
         return Path.home() / "Library/Logs" / __title__
     return _xdg_base("XDG_STATE_HOME", ".local/state") / __title__.lower() / "logs"
+
+
+def folder_to_show(folder: Path) -> Path:
+    """Folder ready to be opened in the file manager of the OS.
+
+    It's created if needed: the file manager fails on a missing folder, e.g. the
+    logs one before anything was logged. Its real path is returned: the Python of
+    the Microsoft Store writes to `%LOCALAPPDATA%` in a private copy of the folder
+    (`%LOCALAPPDATA%\\Packages\\PythonSoftwareFoundation.Python…\\LocalCache`), that
+    only `realpath()` reveals, and the Explorer, out of that redirection, wouldn't
+    find it.
+
+    Args:
+        folder: folder to show
+
+    Returns:
+        real path of the folder, which exists
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    return Path(realpath(folder))
 
 
 def get_app_dir(app_name: str = __title__) -> Path:
