@@ -15,6 +15,8 @@ After the sheets of the datasets, two sheets about their fields (vector files, l
 - `Attributes`: a row per field of each dataset: kind of dataset, dataset, layer (of a file database), field, alias, description, type, length, precision, link to the folder. The alias and the description come from the dataset itself, when its format stores them: a column comment in PostgreSQL (GDAL 3.7 or later), the data columns of a GeoPackage, the alias of a field in a file geodatabase. Its filters answer "which datasets hold a field named `code_insee`?" or "which fields are text longer than 254 characters?".
 - `Attribute dictionary`: a row per field name, the most held first: number of datasets holding it, its types (with their counts when several), its length or the range of its lengths, the datasets holding it. Names differing by their case only (`NOM`, `nom`) make one row, a layer of a file database counts as a dataset. Computed by DicoGIS rather than a pivot table, which openpyxl can't create and LibreOffice handles poorly.
 
+With the [tracking of the datasets](./settings.md#tracking-of-the-datasets-experimental) enabled (experimental), each sheet of datasets has a second column, `Since last inventory`, with the status of the dataset, of the layer for a file database, and a last sheet, `Changes`, lists every dataset not unchanged: new, touched, modified, moved (with its former location), gone or in error.
+
 The columns of each sheet, with examples: see [Metadata read](./metadata.md). Example: {download}`dicogis_samples.xlsx <../_samples/dicogis_samples.xlsx>`.
 
 ## JSON files
