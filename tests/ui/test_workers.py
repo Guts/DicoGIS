@@ -11,14 +11,23 @@ Usage from the repo root folder:
 # ########## Libraries #############
 # ##################################
 
-# package
+# standard library
+from pathlib import Path
 from typing import NoReturn
 from unittest.mock import MagicMock
 
+# 3rd party
+import pytest
+
+# package
+from dicogis.models.metadataset import MetaVectorDataset
 from dicogis.publishing.report import PublishReport
+from dicogis.tracking.scan import folder_scope, tracked_scan
+from dicogis.tracking.tracker import TrackingStatus
 from dicogis.ui.workers import (
     FolderScanWorker,
     PostgisProcessingWorker,
+    ProcessingWorker,
     PublishWorker,
     QtProgressReporter,
 )
@@ -247,3 +256,123 @@ def test_postgis_worker_reads_the_layers_kept_by_the_reader(qtbot):
 
     assert blocker.args == [1]
     reader.infos_dataset.assert_called_once_with(kept_layer)
+
+
+# -- Tracking ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def tracking_folders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep the identifier of the installation out of the user's folders, the
+    former one included, and return the tracking database, not created yet."""
+    folder = tmp_path / "app"
+    folder.mkdir()
+    monkeypatch.setattr("dicogis.tracking.instance.get_data_dir", lambda: folder)
+    monkeypatch.setattr("dicogis.utils.app_dir.get_app_dir", lambda: folder / "old")
+    return tmp_path / "dicogis.sqlite"
+
+
+def _dataset(path: Path) -> MetaVectorDataset:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("data")
+    return MetaVectorDataset(
+        name=path.stem, path=path, features_objects_count=1, processing_succeeded=True
+    )
+
+
+def _files_processor(dataset: MetaVectorDataset) -> MagicMock:
+    """Files processor recording one dataset, like process_datasets_in_queue()."""
+    processor = MagicMock()
+    processor.total_files = 1
+    processor.analyzed_formats.return_value = {"esri_shapefile"}
+
+    def _process(tracker=None) -> None:
+        if tracker is not None:
+            tracker.record(dataset, "esri_shapefile")
+
+    processor.process_datasets_in_queue.side_effect = _process
+    return processor
+
+
+def test_processing_worker_untracked_by_default(qtbot, tracking_folders):
+    processor = _files_processor(_dataset(tracking_folders.parent / "in" / "a.shp"))
+    worker = ProcessingWorker(processor, database_path=tracking_folders)
+
+    with qtbot.assertNotEmitted(worker.tracking_ended):
+        with qtbot.waitSignal(worker.finished, timeout=1000):
+            worker.run()
+
+    assert not tracking_folders.exists()
+    processor.serializer.write_tracking.assert_not_called()
+
+
+def test_processing_worker_tracks_the_folder(qtbot, tracking_folders):
+    folder = tracking_folders.parent / "in"
+    processor = _files_processor(_dataset(folder / "a.shp"))
+    worker = ProcessingWorker(
+        processor,
+        tracking_scope=folder_scope(folder),
+        database_path=tracking_folders,
+    )
+
+    with qtbot.waitSignal(worker.tracking_ended, timeout=1000) as blocker:
+        worker.run()
+
+    (changes,) = blocker.args
+    assert [change.status for change in changes] == [TrackingStatus.NEW]
+    processor.serializer.write_tracking.assert_called_once_with(changes)
+    # saved once more, with the statuses
+    processor.serializer.post_serializing.assert_called_once()
+
+
+def test_postgis_worker_tracks_the_service(qtbot, tracking_folders):
+    dataset = _dataset(tracking_folders.parent / "table")
+    reader = MagicMock()
+    reader.layers.return_value = [MagicMock()]
+    reader.infos_dataset.return_value = dataset
+    serializer = MagicMock()
+    worker = PostgisProcessingWorker(
+        sgbd_reader=reader,
+        serializer=serializer,
+        tracking_scope="postgresql://service=sig",
+        database_path=tracking_folders,
+    )
+
+    with qtbot.waitSignal(worker.finished, timeout=1000):
+        with qtbot.waitSignal(worker.tracking_ended, timeout=1000) as blocker:
+            worker.run()
+
+    (changes,) = blocker.args
+    assert [change.status for change in changes] == [TrackingStatus.NEW]
+    serializer.write_tracking.assert_called_once_with(changes)
+    serializer.post_serializing.assert_called_once()
+
+
+def test_postgis_worker_canceled_scan_is_no_reference(qtbot, tracking_folders):
+    reader = MagicMock()
+    reader.layers.return_value = [MagicMock()]
+    reader.infos_dataset.return_value = _dataset(tracking_folders.parent / "table")
+    reporter = MagicMock()
+    reporter.is_canceled.return_value = True
+    serializer = MagicMock()
+    worker = PostgisProcessingWorker(
+        sgbd_reader=reader,
+        serializer=serializer,
+        progress_reporter=reporter,
+        tracking_scope="postgresql://service=sig",
+        database_path=tracking_folders,
+    )
+
+    with qtbot.assertNotEmitted(worker.tracking_ended):
+        with qtbot.waitSignal(worker.canceled, timeout=1000):
+            worker.run()
+
+    # partial results saved, without any status
+    serializer.post_serializing.assert_called_once()
+    serializer.write_tracking.assert_not_called()
+    # the next scan doesn't compare with the canceled one
+    with tracked_scan(
+        "postgresql://service=sig", {"postgis"}, tracking_folders
+    ) as tracker:
+        pass
+    assert tracker.changes == []

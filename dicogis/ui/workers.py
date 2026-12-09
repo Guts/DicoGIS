@@ -23,6 +23,8 @@ from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.georeaders.process_files import ProcessingFiles
 from dicogis.georeaders.read_postgis import ReadPostGIS
 from dicogis.listing.geodata_listing import find_geodata_files
+from dicogis.tracking.scan import POSTGIS_FORMAT, record_dataset, tracked_scan
+from dicogis.tracking.tracker import DatasetChange, ScanTracker
 from dicogis.ui.qt_compat.QtCore import QObject, pyqtSignal
 from dicogis.utils.progress import OperationCanceled, ProgressReporter
 
@@ -32,6 +34,30 @@ from dicogis.utils.progress import OperationCanceled, ProgressReporter
 # #################################
 
 logger = logging.getLogger(__name__)
+
+# ##############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def write_tracking(
+    tracker: ScanTracker | None, serializer: MetadatasetSerializerBase
+) -> list[DatasetChange] | None:
+    """Pass the status of the datasets of an ended scan to the output, written at
+    its next save: the statuses are known once the scan has ended.
+
+    Args:
+        tracker: tracker of the ended scan, None if untracked
+        serializer: serializer of the inventory
+
+    Returns:
+        status of each dataset, None if untracked
+    """
+    if tracker is None:
+        return None
+    serializer.write_tracking(tracker.changes)
+    return tracker.changes
+
 
 # ##############################################################################
 # ########## Classes ###############
@@ -140,26 +166,49 @@ class ProcessingWorker(QObject):
     """Worker processing a queue of geodata files, off the GUI thread."""
 
     finished = pyqtSignal(int)
+    # status of each dataset, before finished, when the scan is tracked
+    tracking_ended = pyqtSignal(list)
     error = pyqtSignal(str)
     canceled = pyqtSignal()
 
     def __init__(
-        self, processor: ProcessingFiles, parent: QObject | None = None
+        self,
+        processor: ProcessingFiles,
+        tracking_scope: str | None = None,
+        database_path: Path | None = None,
+        parent: QObject | None = None,
     ) -> None:
         """Initialize the worker.
 
         Args:
             processor: pre-configured files processor to run. It's cancelled
                 through the progress reporter it was built with.
+            tracking_scope: folder processed, as the tracking names it (see
+                folder_scope()). Defaults to None: untracked.
+            database_path: tracking database. Defaults to None: default location.
             parent: Qt parent object.
         """
         super().__init__(parent)
         self.processor = processor
+        self.tracking_scope = tracking_scope
+        self.database_path = database_path
 
     def run(self) -> None:
         """Run the files processing and emit the total number of files processed."""
         try:
-            self.processor.process_datasets_in_queue()
+            # opened in this thread: a SQLite connection stays in its thread
+            with tracked_scan(
+                self.tracking_scope or "",
+                self.processor.analyzed_formats(),
+                self.database_path,
+                enabled=self.tracking_scope is not None,
+            ) as tracker:
+                self.processor.process_datasets_in_queue(tracker=tracker)
+            changes = write_tracking(tracker, self.processor.serializer)
+            if changes is not None:
+                # saved once more, the output being saved by the processing
+                self.processor.serializer.post_serializing()
+                self.tracking_ended.emit(changes)
             self.finished.emit(self.processor.total_files or 0)
         except OperationCanceled:
             # whatever was processed before the cancellation has still been
@@ -175,6 +224,8 @@ class PostgisProcessingWorker(QObject):
     """Worker processing PostGIS tables/views, off the GUI thread."""
 
     finished = pyqtSignal(int)
+    # status of each table, before finished, when the scan is tracked
+    tracking_ended = pyqtSignal(list)
     error = pyqtSignal(str)
     canceled = pyqtSignal()
 
@@ -183,6 +234,8 @@ class PostgisProcessingWorker(QObject):
         sgbd_reader: ReadPostGIS,
         serializer: MetadatasetSerializerBase,
         progress_reporter: ProgressReporter | None = None,
+        tracking_scope: str | None = None,
+        database_path: Path | None = None,
         parent: QObject | None = None,
     ) -> None:
         """Initialize the worker.
@@ -191,12 +244,46 @@ class PostgisProcessingWorker(QObject):
             sgbd_reader: pre-connected PostGIS reader.
             serializer: output serializer to write metadata into.
             progress_reporter: progress reporter to notify. Defaults to None.
+            tracking_scope: PostgreSQL service read, as the tracking names it (see
+                pg_service_scope()). Defaults to None: untracked.
+            database_path: tracking database. Defaults to None: default location.
             parent: Qt parent object.
         """
         super().__init__(parent)
         self.sgbd_reader = sgbd_reader
         self.serializer = serializer
         self.progress_reporter = progress_reporter
+        self.tracking_scope = tracking_scope
+        self.database_path = database_path
+
+    def _read_layers(self, layers: list, tracker: ScanTracker | None) -> None:
+        """Read and serialize the layers, one after the other.
+
+        Args:
+            layers: layers to read
+            tracker: tracker of the scan, None if untracked
+
+        Raises:
+            OperationCanceled: when the user cancels, between two layers
+        """
+        for idx_layer, layer in enumerate(layers):
+            # cooperative cancellation, between two layers
+            if (
+                self.progress_reporter is not None
+                and self.progress_reporter.is_canceled()
+            ):
+                logger.info(f"PostGIS processing canceled after {idx_layer} layer(s).")
+                raise OperationCanceled
+
+            if self.progress_reporter is not None:
+                self.progress_reporter.set_message(f"Reading: {layer.GetName()}")
+            metadataset = self.sgbd_reader.infos_dataset(layer)
+            logger.debug(f"Table examined: {metadataset.name}")
+            record_dataset(tracker, metadataset, POSTGIS_FORMAT)
+            self.serializer.serialize_metadaset(metadataset=metadataset)
+            logger.debug(f"Layer metadata stored into workbook: {metadataset.name}")
+            if self.progress_reporter is not None:
+                self.progress_reporter.increment()
 
     def run(self) -> None:
         """Iterate over PostGIS layers, serialize their metadata and emit progress."""
@@ -207,34 +294,31 @@ class PostgisProcessingWorker(QObject):
             if self.progress_reporter is not None:
                 self.progress_reporter.set_total(total_layers)
 
-            canceled = False
-            for idx_layer, layer in enumerate(layers):
-                # cooperative cancellation, between two layers
-                if (
-                    self.progress_reporter is not None
-                    and self.progress_reporter.is_canceled()
-                ):
-                    logger.info(
-                        f"PostGIS processing canceled after {idx_layer} layer(s)."
-                    )
-                    canceled = True
-                    break
-
-                if self.progress_reporter is not None:
-                    self.progress_reporter.set_message(f"Reading: {layer.GetName()}")
-                metadataset = self.sgbd_reader.infos_dataset(layer)
-                logger.debug(f"Table examined: {metadataset.name}")
-                self.serializer.serialize_metadaset(metadataset=metadataset)
-                logger.debug(f"Layer metadata stored into workbook: {metadataset.name}")
-                if self.progress_reporter is not None:
-                    self.progress_reporter.increment()
+            changes = None
+            try:
+                # opened in this thread: a SQLite connection stays in its thread
+                with tracked_scan(
+                    self.tracking_scope or "",
+                    {POSTGIS_FORMAT},
+                    self.database_path,
+                    enabled=self.tracking_scope is not None,
+                ) as tracker:
+                    self._read_layers(layers, tracker)
+            except OperationCanceled:
+                # the scan of a canceled run is never a reference
+                canceled = True
+            else:
+                canceled = False
+                changes = write_tracking(tracker, self.serializer)
 
             # save what has been serialized so far, cancellation included
             self.serializer.post_serializing()
             if canceled:
                 self.canceled.emit()
-            else:
-                self.finished.emit(total_layers)
+                return
+            if changes is not None:
+                self.tracking_ended.emit(changes)
+            self.finished.emit(total_layers)
         except Exception as err:
             logger.error(f"PostGIS processing failed. Trace: {err}")
             self.error.emit(str(err))

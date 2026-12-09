@@ -296,6 +296,59 @@
     </widget>
    </item>
    <item>
+    <widget class="QGroupBox" name="grp_tracking">
+     <property name="title">
+      <string>Tracking (experimental)</string>
+     </property>
+     <layout class="QFormLayout" name="tracking_layout">
+      <property name="rowWrapPolicy">
+       <enum>QFormLayout::WrapLongRows</enum>
+      </property>
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="cbx_experimental_tracking">
+        <property name="text">
+         <string>Track the changes between inventories</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QLabel" name="lbl_experimental_tracking_hint">
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="lbl_database_path">
+        <property name="text">
+         <string>Database:</string>
+        </property>
+        <property name="buddy">
+         <cstring>lne_database_path</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QLineEdit" name="lne_database_path">
+        <property name="clearButtonEnabled">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="QLabel" name="lbl_tracking_imposed">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
     <widget class="QGroupBox" name="grp_environment">
      <property name="title">
       <string>Environment variables</string>

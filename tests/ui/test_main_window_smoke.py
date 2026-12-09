@@ -23,6 +23,7 @@ import pytest
 from dicogis.constants import OutputFormats
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
+from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.ui.mw_dicogis import (
     TAB_DATABASE,
     TAB_FILES,
@@ -348,6 +349,32 @@ def test_main_window_tells_the_end_of_a_run(qtbot, monkeypatch, inside_qgis):
 
     assert signal.args == ["3 files processed."]
     assert notified == ([] if inside_qgis else ["3 files processed."])
+
+
+def test_main_window_tells_the_changes_since_the_last_inventory(qtbot, monkeypatch):
+    """A tracked run ends with its changes, in the status bar and its summary."""
+    monkeypatch.setattr(
+        "dicogis.ui.mw_dicogis.qgis_application_is_running", lambda: True
+    )
+    window = DicoGIS()
+    qtbot.addWidget(window)
+    monkeypatch.setattr(window, "_open_output", lambda: None)
+    window.serializer = MagicMock()
+
+    window._on_tracking_ended(
+        [
+            DatasetChange("/data/a.shp", TrackingStatus.NEW),
+            DatasetChange("/data/b.shp", TrackingStatus.NEW),
+            DatasetChange("/data/c.shp", TrackingStatus.UNCHANGED),
+            DatasetChange("/data/d.shp", TrackingStatus.GONE),
+        ]
+    )
+    with qtbot.waitSignal(window.run_finished) as signal:
+        window._on_files_processing_finished(total_files=3)
+
+    expected = "Since the last inventory: 2 new, 1 gone, 1 unchanged."
+    assert signal.args == [f"3 files processed. {expected}"]
+    assert window._status_text == expected
 
 
 def test_main_window_primary_button_follows_the_tab(qtbot):
