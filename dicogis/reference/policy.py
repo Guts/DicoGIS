@@ -13,7 +13,8 @@ most precise winning:
 3. by attribute: rules "attribute:<id>=mode" of the same variable, <id> being the
    identifier of the attribute in the reference, e.g. fr-FR/bati/hauteur.
 
-Rules are separated by ";": "*/bdtopo/*=lenient;attribute:fr-FR/bati/hauteur=strict".
+Rules are separated by ";", e.g.
+``*/bdtopo/*=lenient;attribute:fr-FR/bati/hauteur=strict``.
 """
 
 # ##############################################################################
