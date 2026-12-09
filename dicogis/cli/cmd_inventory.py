@@ -75,17 +75,24 @@ default_formats = ",".join([f.name for f in SUPPORTED_FORMATS])
 # ##################################
 
 
-def print_tracking_summary(tracker: ScanTracker | None, scope: str) -> None:
-    """Print the status of the datasets of a tracked scan.
+def report_tracking(
+    tracker: ScanTracker | None,
+    scope: str,
+    output_serializer: MetadatasetSerializerBase,
+) -> None:
+    """Print the status of the datasets of a tracked scan and pass it to the output.
 
     Args:
         tracker: tracker of the ended scan, None if untracked
         scope: folder or PostgreSQL service scanned
+        output_serializer: serializer of the inventory, writing the statuses at its
+            next save
     """
     if tracker is None:
         return
     summary = summarize_changes(tracker.changes) or "no dataset"
     rich_print(f"Tracking of {scope}: {summary}")
+    output_serializer.write_tracking(tracker.changes)
 
 
 def serialize_pg_service_layers(
@@ -185,7 +192,7 @@ def serialize_pg_services(
                 )
         finally:
             sgbd_reader.close()
-        print_tracking_summary(tracker, scope)
+        report_tracking(tracker, scope, output_serializer)
 
     return total_layers, failed_pg_services
 
@@ -478,6 +485,7 @@ def inventory(
             if not isinstance(language, tuple)
             else language[0],
             opt_quick_fail=opt_quick_fail,
+            opt_tracking=opt_experimental_tracking,
             started_at=started_at,
         ),
     )
@@ -588,7 +596,10 @@ def inventory(
                 enabled=opt_experimental_tracking,
             ) as tracker:
                 geofiles_processor.process_datasets_in_queue(tracker=tracker)
-            print_tracking_summary(tracker, scope)
+            report_tracking(tracker, scope, output_serializer)
+            if tracker is not None:
+                # saved once more: the statuses are known once the scan has ended
+                output_serializer.post_serializing()
 
             send_system_notify(
                 notification_title="DicoGIS analysis ended",
