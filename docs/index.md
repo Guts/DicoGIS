@@ -95,6 +95,7 @@ usage/inventory_postgis
 usage/gui
 usage/publish_udata
 usage/publish_geonetwork
+usage/reference_attributes
 ```
 
 ```{toctree}

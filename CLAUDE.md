@@ -278,6 +278,10 @@ relation per edge case, and check results, not only types.
 
 `dicogis/storage/` holds DicoGIS's own state from one run to the next (tracking of the inventoried datasets), in one SQLite file through the standard `sqlite3` (no new dependency, works inside QGIS): `DICOGIS_DATABASE_PATH`, by default `dicogis.sqlite` in `get_app_dir()`. `open_database()` upgrades its schema with the scripts of `storage/migrations.py::MIGRATIONS`, the version reached kept by `PRAGMA user_version`: a released script never changes, a schema change is a new script appended, and tables are prefixed by the feature owning them (`tracking_`). The reference metadata (recurring attributes) is a separate, independent store, not in this file.
 
+### Reference of recurring attributes
+
+`dicogis/reference/` reads a reference describing recurring attributes (INSEE code, SIREN…), an independent store that DicoGIS only reads: an `index.json` listing Frictionless Table Schema files per BCP 47 locale (`fr`, `fr-FR`…), from a folder or a URL (through `dicogis/utils/http/`, cached in `get_app_dir()/reference`, stale cache used when the network fails). `ReferenceCatalog.lookup()` matches a field by `normalize_name()` (same contract as the reference's validator: don't change one without the other) on the name and the aliases, the first locale asked for winning. Settings: `ReferenceSettings.from_environment()` (`DICOGIS_REFERENCE_*`). Neither Typer nor Qt there: `dicogis/cli/cmd_reference.py` holds the `reference show`/`lookup` commands.
+
 ### i18n
 
 Two separate mechanisms cover two separate concerns, split by whether GUI (PyQt6)

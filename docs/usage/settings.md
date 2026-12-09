@@ -56,6 +56,17 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_POSTGRES_SERVICES`         | `--pg-services`                                  | `None`             |
 | `DICOGIS_START_FOLDER`              | `--input-folder`                                 | `None`             |
 
+### Reference of recurring attributes
+
+| Variable name                   | Corresponding CLI argument | Default value |
+| :------------------------------ | :------------------------: | :-----------: |
+| `DICOGIS_REFERENCE_SOURCE`      | `--source`                 | `None` (folder, `index.json` file or URL) |
+| `DICOGIS_REFERENCE_LOCALES`     | `--locales` (separated by `;`) | following the language: `fr-FR;fr`, `en-GB;en` or `es-ES;es` |
+| `DICOGIS_REFERENCE_ENABLED`     |                            | `true` (reference used when a source is set) |
+| `DICOGIS_REFERENCE_CACHE_HOURS` |                            | `24` (cache of a reference read from a URL) |
+
+See [Reference of recurring attributes](./reference_attributes.md).
+
 ### ISO 19139 export
 
 The last one is also an option of the `inventory` subcommand. In the GUI, they are the `ISO 19139 records` settings, which the variables impose; a field left empty there falls back to its variable. The contact is the one of the metadata (`gmd:contact`) and of the datasets (`gmd:pointOfContact`): without it, `gmd:contact` only holds its role, the datasets get no point of contact and a warning is logged.

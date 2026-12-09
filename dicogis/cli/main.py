@@ -15,6 +15,7 @@ import typer
 from dicogis.__about__ import __title__, __version__
 from dicogis.cli.cmd_inventory import inventory
 from dicogis.cli.cmd_publish import publish
+from dicogis.cli.cmd_reference import reference_cli
 
 
 # ############################################################################
@@ -82,6 +83,7 @@ def main(
 # integrate subcommands
 dicogis_cli.command()(inventory)
 dicogis_cli.command()(publish)
+dicogis_cli.add_typer(reference_cli, name="reference")
 
 # ############################################################################
 # #### Stand alone program ########
