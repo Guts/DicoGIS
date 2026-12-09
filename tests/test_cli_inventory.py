@@ -806,12 +806,15 @@ class TestInventoryTracking(unittest.TestCase):
         self.addCleanup(self.tmp_dir.cleanup)
         self.tmp_path = Path(self.tmp_dir.name)
         self.database = self.tmp_path / "dicogis.sqlite"
-        # identifier of the installation kept out of the user's folder
-        app_dir_patcher = patch(
-            "dicogis.tracking.instance.get_app_dir", return_value=self.tmp_path
-        )
-        app_dir_patcher.start()
-        self.addCleanup(app_dir_patcher.stop)
+        # identifier of the installation kept out of the user's folders, the
+        # former one included
+        for target, folder in (
+            ("dicogis.tracking.instance.get_data_dir", self.tmp_path),
+            ("dicogis.utils.app_dir.get_app_dir", self.tmp_path / "old"),
+        ):
+            patcher = patch(target, return_value=folder)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def _run_folder(self, opt_experimental_tracking: bool) -> MagicMock:
         input_folder = self.tmp_path / "data"

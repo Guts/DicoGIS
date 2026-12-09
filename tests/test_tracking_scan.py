@@ -41,10 +41,12 @@ from dicogis.tracking.tracker import DatasetChange, ScanTracker, TrackingStatus
 
 @pytest.fixture(autouse=True)
 def app_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Keep the identifier of the installation out of the user's folder."""
+    """Keep the identifier of the installation out of the user's folders, the
+    former one included."""
     folder = tmp_path / "app"
     folder.mkdir()
-    monkeypatch.setattr("dicogis.tracking.instance.get_app_dir", lambda: folder)
+    monkeypatch.setattr("dicogis.tracking.instance.get_data_dir", lambda: folder)
+    monkeypatch.setattr("dicogis.utils.app_dir.get_app_dir", lambda: folder / "old")
     return folder
 
 
