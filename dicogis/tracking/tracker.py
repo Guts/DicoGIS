@@ -212,9 +212,17 @@ class ScanTracker:
             (self.scope, self.scan_id),
         ).fetchone()
 
-    def _states(self, scan_id: int) -> dict[str, sqlite3.Row]:
+    def _states(self, scan_id: int) -> dict[str, dict]:
+        """States recorded by a scan, those of datasets gone left out.
+
+        Args:
+            scan_id: identifier of the scan
+
+        Returns:
+            state of each dataset with its format, by location
+        """
         return {
-            row["location"]: row
+            row["location"]: dict(row)
             for row in self.connection.execute(
                 "SELECT s.*, d.format FROM tracking_state s "
                 "JOIN tracking_dataset d USING (location) "
@@ -238,7 +246,7 @@ class ScanTracker:
 
         # gone: seen by the reference scan, not by this one, while its format was
         # analyzed by both (otherwise unchecking a format would make it gone)
-        gone: dict[str, sqlite3.Row] = {
+        gone: dict[str, dict] = {
             location: state
             for location, state in previous.items()
             if location not in current
@@ -272,7 +280,7 @@ class ScanTracker:
         return sorted(changes, key=lambda change: change.location)
 
     @staticmethod
-    def _compare(state: sqlite3.Row, previous: sqlite3.Row) -> TrackingStatus:
+    def _compare(state: dict, previous: dict) -> TrackingStatus:
         if state["content_signature"] != previous["content_signature"]:
             return TrackingStatus.MODIFIED
         if state["storage_fingerprint"] != previous["storage_fingerprint"]:
@@ -280,7 +288,7 @@ class ScanTracker:
         return TrackingStatus.UNCHANGED
 
     @staticmethod
-    def _moved_from(state: sqlite3.Row, gone: dict[str, sqlite3.Row]) -> str | None:
+    def _moved_from(state: dict, gone: dict[str, dict]) -> str | None:
         for location, previous in gone.items():
             if previous["content_signature"] == state["content_signature"]:
                 return location

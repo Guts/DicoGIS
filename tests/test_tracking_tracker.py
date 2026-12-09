@@ -289,5 +289,7 @@ def test_statuses_are_stored(
 
 
 def test_record_before_start_is_refused(connection: sqlite3.Connection):
+    tracker = ScanTracker(connection, "/data", (SHP,))
+
     with pytest.raises(RuntimeError):
-        ScanTracker(connection, "/data", (SHP,)).record(MetaDataset(name="a"))
+        tracker.record(MetaDataset(name="a"))
