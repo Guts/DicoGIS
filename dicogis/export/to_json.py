@@ -171,9 +171,9 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
 
     def write_tracking(self, changes: Iterable[DatasetChange]) -> None:
         """Add the status since the last inventory to the file of each dataset of an
-        ended scan: `dicogis_tracking_status`, next to `dicogis_signature` in the
-        extras for uData, and `dicogis_tracking_moved_from` for a dataset moved
-        (dicogis flavor only: a location isn't meant to be published).
+        ended scan: `dicogis_tracking_status` and, for a dataset moved, its former
+        location `dicogis_tracking_moved_from`, next to `dicogis_signature` in the
+        extras for uData.
 
         A dataset gone has no file, a layer of a file database neither: only the
         status of the database is written.
@@ -186,10 +186,8 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
             if json_path is None:
                 continue
             content = json.loads(json_path.read_text(encoding="UTF-8"))
-            if self.flavor == "udata":
-                content["extras"]["dicogis_tracking_status"] = change.status.value
-            else:
-                content["dicogis_tracking_status"] = change.status.value
-                if change.moved_from:
-                    content["dicogis_tracking_moved_from"] = change.moved_from
+            target = content["extras"] if self.flavor == "udata" else content
+            target["dicogis_tracking_status"] = change.status.value
+            if change.moved_from:
+                target["dicogis_tracking_moved_from"] = change.moved_from
             json_path.write_text(json.dumps(content, sort_keys=True), encoding="UTF-8")

@@ -143,7 +143,9 @@ class TestWriteTracking(unittest.TestCase):
         )
 
         self.assertEqual(content["extras"]["dicogis_tracking_status"], "moved")
-        self.assertNotIn("dicogis_tracking_moved_from", content["extras"])
+        self.assertEqual(
+            content["extras"]["dicogis_tracking_moved_from"], "/old/roads.shp"
+        )
         self.assertNotIn("dicogis_tracking_status", content)
 
     def test_gone_dataset_writes_no_file(self):
