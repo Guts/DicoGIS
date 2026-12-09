@@ -96,7 +96,8 @@ class MetadatasetSerializerBase:
 
     def write_tracking(self, changes: Iterable[DatasetChange]) -> None:
         """Write the status of the datasets of an ended scan, compared to the
-        previous one. Nothing by default: only the Excel workbook shows them so far.
+        previous one. Nothing by default: the Excel workbook and the JSON files show
+        them.
 
         Args:
             changes: status of each dataset of the scan

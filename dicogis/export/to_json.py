@@ -9,6 +9,7 @@
 # Standard library
 import json
 import logging
+from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import datetime
 from os import getenv
@@ -20,6 +21,7 @@ from dicogis.__about__ import __version__
 from dicogis.constants import JsonFlavors
 from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.models.metadataset import MetaDataset
+from dicogis.tracking.tracker import DatasetChange
 from dicogis.utils.slugger import sluggy
 
 
@@ -61,6 +63,9 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
             opt_size_prettify=opt_size_prettify,
             output_path=output_path,
         )
+        # file written for each dataset, by location, to add its status once the
+        # scan has ended
+        self._files: dict[str, Path] = {}
 
     def json_encoder_for_unsupported_types(self, obj_to_encode: object) -> str:
         """Encode objects which are not serializable as they are by json.dump.
@@ -160,4 +165,29 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
             f"Metadataset {metadataset.path} serialized into JSON file "
             f"{output_json_filepath}"
         )
+        if metadataset.stable_location is not None:
+            self._files[metadataset.stable_location] = output_json_filepath
         return output_json_filepath
+
+    def write_tracking(self, changes: Iterable[DatasetChange]) -> None:
+        """Add the status since the last inventory to the file of each dataset of an
+        ended scan: `dicogis_tracking_status` and, for a dataset moved, its former
+        location `dicogis_tracking_moved_from`, next to `dicogis_signature` in the
+        extras for uData.
+
+        A dataset gone has no file, a layer of a file database neither: only the
+        status of the database is written.
+
+        Args:
+            changes: status of each dataset of the scan
+        """
+        for change in changes:
+            json_path = self._files.get(change.location)
+            if json_path is None:
+                continue
+            content = json.loads(json_path.read_text(encoding="UTF-8"))
+            target = content["extras"] if self.flavor == "udata" else content
+            target["dicogis_tracking_status"] = change.status.value
+            if change.moved_from:
+                target["dicogis_tracking_moved_from"] = change.moved_from
+            json_path.write_text(json.dumps(content, sort_keys=True), encoding="UTF-8")
