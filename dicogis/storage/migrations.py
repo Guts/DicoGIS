@@ -77,8 +77,28 @@ CREATE TABLE tracking_state (
 );
 """
 
+# version 2: installations of DicoGIS reading or writing the database (shared file)
+_TRACKING_INSTANCES = """
+CREATE TABLE tracking_instance (
+    -- UUID of the installation, kept in its application folder
+    id TEXT PRIMARY KEY,
+    hostname TEXT,
+    -- account of the operating system, unless DICOGIS_TRACKING_RECORD_USER=false
+    user_name TEXT,
+    os TEXT,
+    -- last versions seen
+    dicogis_version TEXT,
+    qgis_version TEXT,
+    first_seen_at TEXT NOT NULL,
+    -- read: the database consulted; write: a scan recorded
+    last_read_at TEXT,
+    last_write_at TEXT
+);
+ALTER TABLE tracking_scan ADD COLUMN instance_id TEXT REFERENCES tracking_instance (id);
+"""
+
 # SQL scripts, in the order they are applied
-MIGRATIONS: tuple[str, ...] = (_TRACKING_TABLES,)
+MIGRATIONS: tuple[str, ...] = (_TRACKING_TABLES, _TRACKING_INSTANCES)
 
 
 # ############################################################################
