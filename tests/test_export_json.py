@@ -24,6 +24,7 @@ from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.export.to_json import MetadatasetSerializerJson
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
 from dicogis.models.metadataset import MetaDataset
+from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 
 
 # ############################################################################
@@ -100,6 +101,20 @@ class TestMetadatasetSerializerJsonInit(unittest.TestCase):
         a clear ValueError instead of an obscure AttributeError."""
         with self.assertRaises(ValueError):
             MetadatasetSerializerJson(localized_strings={})
+
+
+class TestWriteTracking(unittest.TestCase):
+    """The JSON files don't show the statuses since the last inventory yet."""
+
+    def test_statuses_are_ignored(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdirname:
+            serializer = _make_serializer(output_path=Path(tmpdirname))
+
+            serializer.write_tracking(
+                [DatasetChange("/data/roads.shp", TrackingStatus.NEW)]
+            )
+
+            self.assertEqual(list(Path(tmpdirname).iterdir()), [])
 
 
 class TestAsUdata(unittest.TestCase):

@@ -44,6 +44,18 @@
     <attr_types>Types</attr_types>
     <attr_lengths>Longueurs</attr_lengths>
     <attr_datasets>Jeux de données</attr_datasets>
+<!-- Output file: tracking since the last inventory (experimental) -->
+    <sheet_changes>Changements</sheet_changes>
+    <tracking_status>Depuis le dernier inventaire</tracking_status>
+    <tracking_location>Emplacement</tracking_location>
+    <tracking_moved_from>Déplacé depuis</tracking_moved_from>
+    <tracking_new>nouveau</tracking_new>
+    <tracking_unchanged>inchangé</tracking_unchanged>
+    <tracking_touched>touché</tracking_touched>
+    <tracking_modified>modifié</tracking_modified>
+    <tracking_moved>déplacé</tracking_moved>
+    <tracking_gone>disparu</tracking_gone>
+    <tracking_error>en erreur</tracking_error>
 <!-- Output file: summary sheet -->
     <sheet_summary>Résumé</sheet_summary>
     <summary_title>Inventaire DicoGIS</summary_title>

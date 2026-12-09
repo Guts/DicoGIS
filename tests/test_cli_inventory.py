@@ -921,6 +921,20 @@ class TestInventoryTracking(unittest.TestCase):
             [("postgresql://service=srv_a", "postgis")],
         )
 
+    def test_statuses_end_up_in_the_workbook(self):
+        from openpyxl import load_workbook
+
+        self._run_pg_service()
+
+        workbook = load_workbook(self.tmp_path / "out.xlsx")
+        tables = workbook["PostGIS"]
+        self.assertEqual(tables.cell(row=1, column=2).value, "Since last inventory")
+        self.assertEqual(tables.cell(row=2, column=2).value, "new")
+        self.assertEqual(
+            [cell.value for cell in workbook["Changes"][2]],
+            ["new", "postgresql://service=srv_a/public.roads", None],
+        )
+
 
 # ############################################################################
 # ####### Stand-alone run ########
