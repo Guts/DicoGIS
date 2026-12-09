@@ -46,7 +46,7 @@ They match the options and environment variables of the command line, see [setti
 
 ## Help
 
-The `Help` menu opens the documentation (`F1`), the issue tracker and the application folder, and `About DicoGIS` shows the versions of DicoGIS and of its dependencies, to copy in a bug report.
+The `Help` menu opens the documentation (`F1`), the issue tracker, the settings folder and the logs folder, and `About DicoGIS` shows the versions of DicoGIS and of its dependencies, to copy in a bug report.
 
 ## Language
 
@@ -56,4 +56,4 @@ The dropdown at the right of the menu bar switches the interface and the output 
 
 Choices are saved at each run and when the settings are validated, in `options.ini`, and restored at the next start, with the size and position of the window, saved when closing. API keys and passwords are never saved: `Show` displays the one typed, to check it.
 
-`options.ini` and the logs (`logs` subfolder) are stored in `%APPDATA%\DicoGIS` on Windows, `~/.dicogis` elsewhere. `Help > Open the application folder` opens it.
+`options.ini` and the logs are stored in the folders of the operating system, listed in [settings](./settings.md#where-dicogis-keeps-its-files). `Help > Open the settings folder` and `Help > Open the logs folder` open them.

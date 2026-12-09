@@ -35,13 +35,29 @@ from dicogis.storage.migrations import get_schema_version
 # ##################################
 
 
-def test_default_path_is_in_the_application_folder(
+def test_default_path_is_in_the_data_folder(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     monkeypatch.delenv(DATABASE_PATH_ENV_VAR, raising=False)
-    monkeypatch.setattr(database, "get_app_dir", lambda: tmp_path)
+    monkeypatch.setattr(database, "get_data_dir", lambda: tmp_path)
 
     assert get_database_path() == tmp_path / DATABASE_FILENAME
+
+
+def test_open_moves_the_database_of_the_former_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    legacy_folder = tmp_path / "legacy"
+    legacy_folder.mkdir()
+    open_database(legacy_folder / DATABASE_FILENAME).close()
+    monkeypatch.delenv(DATABASE_PATH_ENV_VAR, raising=False)
+    monkeypatch.setattr(database, "get_data_dir", lambda: tmp_path / "data")
+    monkeypatch.setattr("dicogis.utils.app_dir.get_app_dir", lambda: legacy_folder)
+
+    open_database().close()
+
+    assert (tmp_path / "data" / DATABASE_FILENAME).is_file()
+    assert not (legacy_folder / DATABASE_FILENAME).exists()
 
 
 def test_environment_variable_sets_the_path(

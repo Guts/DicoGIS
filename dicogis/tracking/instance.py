@@ -27,7 +27,7 @@ from uuid import UUID, uuid4
 
 # project
 from dicogis.__about__ import __version__
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import adopt_legacy_file, get_data_dir
 from dicogis.utils.qgis_runtime import qgis_application_is_running
 from dicogis.utils.str2bool import str2bool
 
@@ -50,16 +50,19 @@ RECORD_USER_ENV_VAR = "DICOGIS_TRACKING_RECORD_USER"
 def get_instance_id(app_dir: Path | None = None) -> str:
     """Identifier of this installation, created at first call.
 
-    Kept in the application folder rather than derived from the workstation, so
+    Kept in the data folder rather than derived from the workstation, so
     that a renamed workstation stays the same installation.
 
     Args:
-        app_dir: folder keeping it. Defaults to `get_app_dir()`.
+        app_dir: folder keeping it. Defaults to `get_data_dir()`.
 
     Returns:
         UUID of the installation
     """
-    id_file = (app_dir or get_app_dir()) / INSTANCE_ID_FILENAME
+    if app_dir is None:
+        id_file = adopt_legacy_file(get_data_dir() / INSTANCE_ID_FILENAME)
+    else:
+        id_file = app_dir / INSTANCE_ID_FILENAME
     try:
         return str(UUID(id_file.read_text(encoding="UTF-8").strip()))
     except (OSError, ValueError):
@@ -105,7 +108,7 @@ def register_instance(
     Args:
         connection: connection to the tracking database
         access: read (database consulted) or write (scan recorded)
-        app_dir: folder keeping the identifier. Defaults to `get_app_dir()`.
+        app_dir: folder keeping the identifier. Defaults to `get_data_dir()`.
 
     Returns:
         identifier of the installation

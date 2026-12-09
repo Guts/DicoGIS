@@ -18,7 +18,11 @@ from pathlib import Path
 
 # project
 from dicogis.storage.migrations import MIGRATIONS, apply_migrations
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import (
+    SQLITE_SIDECAR_SUFFIXES,
+    adopt_legacy_file,
+    get_data_dir,
+)
 from dicogis.utils.paths import absolute_path
 
 
@@ -36,14 +40,14 @@ DATABASE_FILENAME = "dicogis.sqlite"
 
 
 def get_database_path() -> Path:
-    """Path of the database: `DICOGIS_DATABASE_PATH`, or in the application folder.
+    """Path of the database: `DICOGIS_DATABASE_PATH`, or in the data folder.
 
     Returns:
         absolute path of the database file, which may not exist yet
     """
     if env_value := getenv(DATABASE_PATH_ENV_VAR):
         return absolute_path(Path(env_value).expanduser())
-    return get_app_dir() / DATABASE_FILENAME
+    return get_data_dir() / DATABASE_FILENAME
 
 
 def open_database(
@@ -60,7 +64,9 @@ def open_database(
         caller.
     """
     if database_path is None:
-        database_path = get_database_path()
+        database_path = adopt_legacy_file(
+            get_database_path(), sidecar_suffixes=SQLITE_SIDECAR_SUFFIXES
+        )
     database_path.parent.mkdir(parents=True, exist_ok=True)
 
     connection = sqlite3.connect(database_path)
