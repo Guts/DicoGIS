@@ -447,6 +447,7 @@ class TestInventoryPgServices(unittest.TestCase):
             service="srv_a",
             excluded_schemas=["tiger,topology"],
             localized_strings=TextsManager().load_texts("EN"),
+            hash_features=False,
         )
         fake_reader.infos_dataset.assert_called_once_with(layer=fake_layer)
         mock_notify.assert_called_once()
