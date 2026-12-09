@@ -447,6 +447,7 @@ class TestInventoryPgServices(unittest.TestCase):
             service="srv_a",
             excluded_schemas=["tiger,topology"],
             localized_strings=TextsManager().load_texts("EN"),
+            hash_features=False,
         )
         fake_reader.infos_dataset.assert_called_once_with(layer=fake_layer)
         mock_notify.assert_called_once()
@@ -816,7 +817,9 @@ class TestInventoryTracking(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _run_folder(self, opt_experimental_tracking: bool) -> MagicMock:
+    def _run_folder(
+        self, opt_experimental_tracking: bool, **options: object
+    ) -> MagicMock:
         input_folder = self.tmp_path / "data"
         input_folder.mkdir(exist_ok=True)
         for suffix in (".shp", ".dbf", ".shx"):
@@ -840,10 +843,12 @@ class TestInventoryTracking(unittest.TestCase):
                 opt_open_output=False,
                 opt_experimental_tracking=opt_experimental_tracking,
                 database_path=self.database,
+                **options,
             )
+        self.processing_files_mock = processing_files_mock
         return processor
 
-    def _run_pg_service(self) -> None:
+    def _run_pg_service(self, **options: object) -> MagicMock:
         read_postgis_mock = MagicMock()
         fake_reader = read_postgis_mock.return_value
         fake_reader.conn = MagicMock()
@@ -878,7 +883,9 @@ class TestInventoryTracking(unittest.TestCase):
                 opt_open_output=False,
                 opt_experimental_tracking=True,
                 database_path=self.database,
+                **options,
             )
+        return read_postgis_mock
 
     def _query(self, sql: str) -> list[tuple]:
         connection = open_database(self.database)
@@ -892,6 +899,26 @@ class TestInventoryTracking(unittest.TestCase):
 
         processor.process_datasets_in_queue.assert_called_once_with(tracker=None)
         self.assertFalse(self.database.exists())
+
+    def test_objects_signed_when_asked_for(self):
+        for opt_hash_features in (False, True):
+            with self.subTest(opt_hash_features=opt_hash_features):
+                self._run_folder(
+                    opt_experimental_tracking=True,
+                    opt_hash_features=opt_hash_features,
+                )
+                read_postgis_mock = self._run_pg_service(
+                    opt_hash_features=opt_hash_features
+                )
+
+                self.assertIs(
+                    self.processing_files_mock.call_args.kwargs["opt_hash_features"],
+                    opt_hash_features,
+                )
+                self.assertIs(
+                    read_postgis_mock.call_args.kwargs["hash_features"],
+                    opt_hash_features,
+                )
 
     def test_folder_scan_is_tracked(self):
         processor = self._run_folder(opt_experimental_tracking=True)
