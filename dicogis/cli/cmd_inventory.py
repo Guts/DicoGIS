@@ -307,7 +307,7 @@ def inventory(
             dir_okay=False,
             envvar=DATABASE_PATH_ENV_VAR,
             help="SQLite database of the tracking. Defaults to dicogis.sqlite in the "
-            "DicoGIS working folder.",
+            "data folder of DicoGIS.",
             resolve_path=True,
         ),
     ] = None,
