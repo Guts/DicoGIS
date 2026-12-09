@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 from hashlib import sha256
@@ -45,6 +46,9 @@ logger = logging.getLogger(__name__)
 INDEX_FILENAME = "index.json"
 DEFAULT_CACHE_HOURS: float = 24.0
 HTTP_TIMEOUT: float = 30.0
+# latest version of the reference's format DicoGIS reads (major, minor): a more recent
+# one may hold what DicoGIS would misread, such as contexts before 0.2
+SUPPORTED_FORMAT: tuple[int, int] = (0, 2)
 
 # language of the inventory (AvailableLocales value) -> its default locales
 DEFAULT_LOCALES: dict[str, tuple[str, ...]] = {
@@ -61,6 +65,10 @@ DEFAULT_LOCALES: dict[str, tuple[str, ...]] = {
 
 class ReferenceSourceError(Exception):
     """The reference can't be read from its source."""
+
+
+class ReferenceVersionError(ReferenceSourceError):
+    """The reference is more recent than what DicoGIS knows how to read."""
 
 
 @dataclass(frozen=True)
@@ -250,6 +258,7 @@ def load_reference(
 
     Raises:
         ReferenceSourceError: if the index or a schema can't be read
+        ReferenceVersionError: if the reference is more recent than DicoGIS
 
     Returns:
         the attributes of the reference
@@ -270,6 +279,7 @@ def load_reference(
         raise ReferenceSourceError(
             f"{settings.source}: the index lists no locale ('locales')."
         )
+    check_version(str(index.get("version", "")), settings.source)
 
     catalog = ReferenceCatalog(
         name=str(index.get("name", "")),
@@ -303,6 +313,35 @@ def load_reference(
         f"{len(catalog.attributes)} attributes for {', '.join(catalog.locales)}."
     )
     return catalog
+
+
+def check_version(version: str, source: str) -> None:
+    """Refuse a reference more recent than what DicoGIS knows how to read.
+
+    Only the major and minor numbers count: a patch changes data, never the format.
+
+    Args:
+        version: version of the reference, from its index, e.g. 0.2.0
+        source: where the reference is read from, for the messages
+
+    Raises:
+        ReferenceVersionError: if its major or minor number is more recent
+    """
+    found = re.match(r"^\s*v?(\d+)\.(\d+)", version)
+    if not found:
+        logger.warning(
+            f"Reference {source}: version '{version}' unknown, read as "
+            f"{'.'.join(map(str, SUPPORTED_FORMAT))}."
+        )
+        return
+    if (int(found[1]), int(found[2])) > SUPPORTED_FORMAT:
+        message = (
+            f"Reference {source}: version {version} is more recent than the ones "
+            f"this DicoGIS reads (up to {'.'.join(map(str, SUPPORTED_FORMAT))}.x), "
+            "it's ignored. Update DicoGIS to use it."
+        )
+        logger.warning(message)
+        raise ReferenceVersionError(message)
 
 
 def _cache_hours() -> float:
