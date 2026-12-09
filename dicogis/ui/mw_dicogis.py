@@ -85,7 +85,7 @@ from dicogis.ui.workers import (
     PublishWorker,
     QtProgressReporter,
 )
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import get_config_dir, get_log_dir
 from dicogis.utils.http import get_http_client
 from dicogis.utils.notifier import send_system_notify
 from dicogis.utils.options import OptionsManager
@@ -335,8 +335,11 @@ class DicoGIS(QMainWindow):
             action.triggered.connect(
                 lambda _checked=False, url=url: self._open_url(url)
             )
-        self.act_open_app_dir.triggered.connect(
-            lambda: self._open_url(QUrl.fromLocalFile(str(get_app_dir())))
+        self.act_open_config_dir.triggered.connect(
+            lambda: self._open_url(QUrl.fromLocalFile(str(get_config_dir())))
+        )
+        self.act_open_log_dir.triggered.connect(
+            lambda: self._open_url(QUrl.fromLocalFile(str(get_log_dir())))
         )
         self.act_about.triggered.connect(lambda: AboutDialog(self).exec())
 
@@ -373,7 +376,8 @@ class DicoGIS(QMainWindow):
         self.act_report_issue.setText(self.tr("Report an issue…"))
         self.act_contact.setText(self.tr("Contact the author…"))
         self.act_support.setText(self.tr("Support the project…"))
-        self.act_open_app_dir.setText(self.tr("Open the application folder"))
+        self.act_open_config_dir.setText(self.tr("Open the settings folder"))
+        self.act_open_log_dir.setText(self.tr("Open the logs folder"))
         self.act_about.setText(self.tr("About DicoGIS"))
         self.lbl_lang.setText(self.tr("&Language"))
         self.grp_output.setTitle(self.tr("Output"))
