@@ -11,7 +11,8 @@ The reference is a folder (or the URL of a folder) holding an `index.json` file,
 ```json
 {
   "name": "geo-metadata-reference-db",
-  "version": "0.2.0",
+  "version": "2026.12.0",
+  "format_version": "0.3.0",
   "locales": {
     "fr": ["schemas/fr/commun.json"],
     "fr-FR": ["schemas/fr-FR/administratif.json", "schemas/fr-FR/cadastre.json"]
@@ -23,7 +24,7 @@ Each schema is a [Frictionless Table Schema](https://specs.frictionlessdata.io/t
 
 The `id` of an attribute, such as `fr-FR/cadastre/numero-parcelle`, identifies it for good: two attributes may share a name, never an identifier.
 
-DicoGIS reads the references of format `0.2` and before. A more recent one (`0.3.0`, `1.0.0`) may describe attributes in a way DicoGIS would misread: it's refused, with a warning telling to update DicoGIS, and DicoGIS goes on as without a reference.
+`version` is the release of the data (CalVer: year, month, release), `format_version` the version of the format. DicoGIS reads the references of format `0.3` and before; up to `0.2.0`, the index had only `version`, which was the format's. A more recent format (`0.4.0`, `1.0.0`) may describe attributes in a way DicoGIS would misread: it's refused, with a warning telling to update DicoGIS, and DicoGIS goes on as without a reference. New data in the same format (`2027.01.0`) is always read.
 
 ## Finding the attribute of a field
 
