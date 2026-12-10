@@ -114,7 +114,7 @@ def show(
     locales: LocalesOption = None,
     language: LanguageOption = None,
 ) -> None:
-    """Show the reference: its version, the locales read and their attributes.
+    """Show the reference: its version, the locales read, their attributes and models.
 
     Args:
         source: where the reference is
@@ -123,7 +123,8 @@ def show(
     """
     catalog = _load(source, locales, language)
     console_out.print(
-        f"{catalog.name} {catalog.version}, read from {catalog.source}\n"
+        f"{catalog.name} {catalog.version} (format {catalog.format_version}), "
+        f"read from {catalog.source}\n"
         f"Locales: {', '.join(catalog.locales) or 'none'}"
     )
     table = Table("Id", "Name", "Title", "Aliases", "Context")
@@ -136,6 +137,16 @@ def show(
             attribute.context.describe() if attribute.context else "",
         )
     console_out.print(table)
+    if catalog.models:
+        models = Table("Id", "Title", "Schema", "Versions")
+        for model in catalog.models:
+            models.add_row(
+                model.id,
+                model.title,
+                model.schema.name or model.schema.url,
+                ", ".join(model.schema.versions),
+            )
+        console_out.print(models)
 
 
 @reference_cli.command()
@@ -211,6 +222,76 @@ def lookup(
         "Aliases": ", ".join(attribute.aliases),
         "Keywords": ", ".join(attribute.keywords),
         "Source": attribute.source,
+    }
+    for label, value in details.items():
+        if value:
+            console_out.print(f"{label}: {value}", markup=False)
+
+
+@reference_cli.command()
+def match(
+    field_names: Annotated[
+        str,
+        typer.Argument(
+            help="Fields of the dataset, separated by ',' (e.g. 'site_id,site_nom')."
+        ),
+    ],
+    table: Annotated[
+        str | None,
+        typer.Option("--table", help="Name of the table or layer, if any."),
+    ] = None,
+    context_mode: Annotated[
+        ContextMode | None,
+        typer.Option(
+            "--context-mode",
+            envvar="DICOGIS_REFERENCE_CONTEXT_MODE",
+            help="Recognize a dataset holding less than the share of the fields of "
+            "the schema: never (strict) or when the criteria of the model are met "
+            "(lenient). Rules by model of DICOGIS_REFERENCE_CONTEXT_RULES apply too.",
+        ),
+    ] = None,
+    source: SourceOption = None,
+    locales: LocalesOption = None,
+    language: LanguageOption = None,
+) -> None:
+    """Tell which dataset model of the reference a dataset follows, if any.
+
+    The schemas of the models whose criteria are met are downloaded, and cached.
+
+    Args:
+        field_names: fields of the dataset, separated by ','
+        table: name of the table or layer
+        context_mode: whether the share of the fields of the schema is required
+        source: where the reference is
+        locales: locales to read
+        language: language giving the default locales
+
+    Raises:
+        typer.Exit: with code 1 if the dataset follows no model
+    """
+    policy = ContextPolicy.from_environment(
+        mode=context_mode.value if context_mode else None
+    )
+    found = _load(source, locales, language).match_model(
+        [name for name in field_names.split(",") if name.strip()],
+        table_name=table,
+        mode=policy.mode,
+        model_modes=policy.model_modes,
+    )
+    if found is None:
+        console_err.print("The dataset follows no dataset model of the reference.")
+        raise typer.Exit(code=1)
+
+    model = found.model
+    console_out.print(f"[bold]{model.id}[/bold]: {model.title}")
+    details = {
+        "Schema": " ".join(filter(None, (model.schema.name, found.version))),
+        "Catalog": model.schema.catalog,
+        "URL": found.url,
+        "Share of its fields": f"{found.share:.0%}",
+        "Described fields": ", ".join(found.fields),
+        "Missing fields": ", ".join(found.missing),
+        "Part of": ", ".join(package.id for package in found.packages),
     }
     for label, value in details.items():
         if value:

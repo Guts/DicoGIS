@@ -2,19 +2,25 @@
 
 Many datasets share the same attributes: an INSEE code of a commune, a SIREN number, a cadastral parcel identifier… DicoGIS can read a reference describing them once (title, description, type, unit, source, aliases), kept apart from DicoGIS so that other tools can use it too.
 
-For now, the command line shows the reference and tells which attribute describes a field. Using it to complete the records of an inventory comes next.
+The reference also holds dataset models: schemas published elsewhere, such as the CNIG standards on schema.data.gouv.fr, with how to recognize a dataset following one.
+
+For now, the command line shows the reference, tells which attribute describes a field and which model a dataset follows. Using it to complete the records of an inventory comes next.
 
 ## Format of the reference
 
-The reference is a folder (or the URL of a folder) holding an `index.json` file, which lists the schemas per locale:
+The reference is a folder (or the URL of a folder) holding an `index.json` file, which lists the schemas and the files of dataset models per locale:
 
 ```json
 {
   "name": "geo-metadata-reference-db",
-  "version": "0.2.0",
+  "version": "2026.12.0",
+  "format_version": "0.4.0",
   "locales": {
     "fr": ["schemas/fr/commun.json"],
     "fr-FR": ["schemas/fr-FR/administratif.json", "schemas/fr-FR/cadastre.json"]
+  },
+  "models": {
+    "fr-FR": ["models/fr-FR/cnig.json"]
   }
 }
 ```
@@ -23,7 +29,7 @@ Each schema is a [Frictionless Table Schema](https://specs.frictionlessdata.io/t
 
 The `id` of an attribute, such as `fr-FR/cadastre/numero-parcelle`, identifies it for good: two attributes may share a name, never an identifier.
 
-DicoGIS reads the references of format `0.2` and before. A more recent one (`0.3.0`, `1.0.0`) may describe attributes in a way DicoGIS would misread: it's refused, with a warning telling to update DicoGIS, and DicoGIS goes on as without a reference.
+`version` is the release of the data (CalVer: year, month, release), `format_version` the version of the format. DicoGIS reads the references of format `0.4` and before (dataset models came with `0.4`); up to `0.2.0`, the index had only `version`, which was the format's. A more recent format (`0.5.0`, `1.0.0`) may describe attributes in a way DicoGIS would misread: it's refused, with a warning telling to update DicoGIS, and DicoGIS goes on as without a reference. New data in the same format (`2027.01.0`) is always read.
 
 ## Finding the attribute of a field
 
@@ -58,6 +64,22 @@ DICOGIS_REFERENCE_CONTEXT_RULES="*/bdtopo/*=lenient;*/cadastre/*=strict;attribut
 
 An invalid rule or mode is ignored, with a warning in the log.
 
+## Recognizing a dataset following a schema
+
+A dataset model points to a published schema (Table Schema) and tells how to recognize a dataset following it: criteria on its table and fields, as for a context, then the share of the fields of the schema it holds, `min_share` (`0.8` by default, or `DICOGIS_REFERENCE_MIN_SHARE` when the model gives none). Names are compared once normalized, the aliases of the model included (names cut by a Shapefile, for instance), and the fields standing for the geometry (`geometry`) are not counted, a GIS format holding it apart.
+
+The schema of a model is downloaded only when its criteria are met, one file per version listed, and kept in the `reference/schemas` folder of the cache. A dataset follows a model when the share is reached for one of its versions: the version holding the most fields of the dataset, the most recent on a tie. When several models are met, the one holding the most fields of the dataset wins; a tie recognizes nothing, and the candidates are written to the log. A schema that can't be read (no network, no cache) is skipped, with a warning.
+
+A recognized dataset gets the descriptions of its fields from the schema, the name and version of the schema, the fields of the schema it lacks, and the data packages (`datapackage`) the model is a part of: a GeoPackage whose layers follow the tables of the CNIG standard on economic sites is attached to that standard.
+
+The modes of the contexts apply to the models too: `strict` requires the share, `lenient` only the criteria of the model, and rules `model:<id>=mode` of `DICOGIS_REFERENCE_CONTEXT_RULES` set the mode of one model:
+
+```sh
+DICOGIS_REFERENCE_CONTEXT_RULES="model:fr-FR/cnig/friches=lenient"
+```
+
+Recognizing a dataset is a presumption on the names of its fields: DicoGIS doesn't check the values. [Validata](https://validata.fr) validates a file against its schema.
+
 ## Reading from a URL
 
 A reference given by its URL is read through the same network stack as the publication (that of QGIS inside QGIS) and kept in a cache, in the `reference` folder of the [cache folder](./settings.md) (`%LOCALAPPDATA%\DicoGIS\Cache` on Windows, `~/Library/Caches/DicoGIS` on macOS, `~/.cache/dicogis` on Linux, or `DICOGIS_CACHE_DIR`), for `DICOGIS_REFERENCE_CACHE_HOURS` hours. When the network fails, DicoGIS uses the cache, even out of date, and says so in the log.
@@ -73,6 +95,9 @@ dicogis-cli reference lookup "Code INSEE" --source ./geo-metadata-reference-db -
 
 # the same, in the context of a dataset: its table and other fields
 dicogis-cli reference lookup NUMERO --table parcelle --with-fields "section,prefixe" --source ./geo-metadata-reference-db
+
+# the dataset model a dataset follows, given its fields, exit code 1 if none
+dicogis-cli reference match "site_id,site_nom,site_identif_date,comm_insee,..." --source ./geo-metadata-reference-db
 ```
 
 See [the command-line reference](./cli.md) for every option and [settings](./settings.md#reference-of-recurring-attributes) for the environment variables.

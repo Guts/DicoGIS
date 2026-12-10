@@ -31,6 +31,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from dicogis.reference.models import DatasetModel, ModelMatch, ModelMatcher
+
 
 # ##############################################################################
 # ########## Globals ###############
@@ -234,15 +236,20 @@ class ReferenceCatalog:
 
     Attributes:
         name: name of the reference, from its index
-        version: version of the reference, from its index
+        version: version of the data of the reference, from its index, e.g.
+            2026.12.0
         source: where it was read from: folder, file or URL
         locales: locales read, in the order they're looked up in
+        format_version: version of the format of the reference, e.g. 0.4.0
+        model_matcher: recognizes the datasets following its dataset models
     """
 
     name: str
     version: str
     source: str
     locales: tuple[str, ...]
+    format_version: str = ""
+    model_matcher: ModelMatcher | None = field(default=None, repr=False, compare=False)
     # locale -> normalized name or alias -> attributes it describes
     _by_locale: dict[str, dict[str, list[ReferenceAttribute]]] = field(
         default_factory=dict, repr=False, compare=False
@@ -264,6 +271,44 @@ class ReferenceCatalog:
                 for attribute in attributes
             )
         )
+
+    @property
+    def models(self) -> list[DatasetModel]:
+        """Dataset models of the reference.
+
+        Returns:
+            models, by locale in the order they're looked up in
+        """
+        if self.model_matcher is None:
+            return []
+        return [
+            model
+            for locale in self.locales
+            for model in self.model_matcher.models.get(locale, [])
+        ]
+
+    def match_model(
+        self,
+        field_names: Iterable[str],
+        table_name: str | None = None,
+        mode: ContextMode = ContextMode.STRICT,
+        model_modes: Mapping[str, ContextMode] | None = None,
+    ) -> ModelMatch | None:
+        """Find the dataset model a dataset follows.
+
+        Args:
+            field_names: names of the fields of the dataset
+            table_name: name of its table or layer, if known
+            mode: strict: the share of the fields of the schema is required;
+                lenient: the criteria of the model are enough
+            model_modes: mode by model id, overriding the one above
+
+        Returns:
+            the model followed and its version, None if none, or several as well
+        """
+        if self.model_matcher is None:
+            return None
+        return self.model_matcher.match(field_names, table_name, mode, model_modes)
 
     def add(self, attributes: Iterable[ReferenceAttribute]) -> None:
         """Add attributes, each to its locale.
