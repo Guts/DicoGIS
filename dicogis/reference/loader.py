@@ -48,7 +48,7 @@ DEFAULT_CACHE_HOURS: float = 24.0
 HTTP_TIMEOUT: float = 30.0
 # latest version of the reference's format DicoGIS reads (major, minor): a more recent
 # one may hold what DicoGIS would misread, such as contexts before 0.2
-SUPPORTED_FORMAT: tuple[int, int] = (0, 2)
+SUPPORTED_FORMAT: tuple[int, int] = (0, 3)
 
 # language of the inventory (AvailableLocales value) -> its default locales
 DEFAULT_LOCALES: dict[str, tuple[str, ...]] = {
@@ -279,11 +279,14 @@ def load_reference(
         raise ReferenceSourceError(
             f"{settings.source}: the index lists no locale ('locales')."
         )
-    check_version(str(index.get("version", "")), settings.source)
+    # up to 0.2.0, a single version stood for the format and the data
+    format_version = str(index.get("format_version") or index.get("version") or "")
+    check_version(format_version, settings.source)
 
     catalog = ReferenceCatalog(
         name=str(index.get("name", "")),
         version=str(index.get("version", "")),
+        format_version=format_version,
         source=settings.source,
         locales=tuple(locale for locale in settings.locales if locale in locales_files),
     )
@@ -318,10 +321,12 @@ def load_reference(
 def check_version(version: str, source: str) -> None:
     """Refuse a reference more recent than what DicoGIS knows how to read.
 
-    Only the major and minor numbers count: a patch changes data, never the format.
+    Only the major and minor numbers count: a patch of the format changes its
+    documentation only.
 
     Args:
-        version: version of the reference, from its index, e.g. 0.2.0
+        version: version of the format of the reference, from its index: its
+            format_version, e.g. 0.3.0, or its version up to 0.2.0
         source: where the reference is read from, for the messages
 
     Raises:
@@ -330,13 +335,13 @@ def check_version(version: str, source: str) -> None:
     found = re.match(r"^\s*v?(\d+)\.(\d+)", version)
     if not found:
         logger.warning(
-            f"Reference {source}: version '{version}' unknown, read as "
+            f"Reference {source}: format version '{version}' unknown, read as "
             f"{'.'.join(map(str, SUPPORTED_FORMAT))}."
         )
         return
     if (int(found[1]), int(found[2])) > SUPPORTED_FORMAT:
         message = (
-            f"Reference {source}: version {version} is more recent than the ones "
+            f"Reference {source}: format {version} is more recent than the ones "
             f"this DicoGIS reads (up to {'.'.join(map(str, SUPPORTED_FORMAT))}.x), "
             "it's ignored. Update DicoGIS to use it."
         )

@@ -234,15 +234,18 @@ class ReferenceCatalog:
 
     Attributes:
         name: name of the reference, from its index
-        version: version of the reference, from its index
+        version: version of the data of the reference, from its index, e.g.
+            2026.12.0
         source: where it was read from: folder, file or URL
         locales: locales read, in the order they're looked up in
+        format_version: version of the format of the reference, e.g. 0.3.0
     """
 
     name: str
     version: str
     source: str
     locales: tuple[str, ...]
+    format_version: str = ""
     # locale -> normalized name or alias -> attributes it describes
     _by_locale: dict[str, dict[str, list[ReferenceAttribute]]] = field(
         default_factory=dict, repr=False, compare=False

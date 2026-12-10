@@ -148,12 +148,15 @@ def _catalog(locales: tuple[str, ...] = ("fr-FR",)) -> ReferenceCatalog:
     return catalog
 
 
-def _write_reference(root: Path, version: str = "0.2.0") -> Path:
+def _write_reference(
+    root: Path, version: str = "2026.12.0", format_version: str | None = "0.3.0"
+) -> Path:
     """Write a reference holding the fields above in a folder.
 
     Args:
         root: folder to write in
-        version: version of the reference
+        version: version of the data of the reference
+        format_version: version of its format, None for none (up to 0.2.0)
 
     Returns:
         the folder
@@ -162,6 +165,7 @@ def _write_reference(root: Path, version: str = "0.2.0") -> Path:
         "index.json": {
             "name": "test-reference",
             "version": version,
+            **({"format_version": format_version} if format_version else {}),
             "locales": {"fr-FR": ["schemas/fr-FR/test.json"]},
         },
         "schemas/fr-FR/test.json": {"name": "test", "fields": FR_FR_FIELDS},
@@ -311,12 +315,14 @@ def test_mode_by_attribute_wins():
     )
 
 
-@pytest.mark.parametrize("version", ["0.1.0", "0.2.0", "0.2.9", "v0.2.1"])
+@pytest.mark.parametrize(
+    "version", ["0.1.0", "0.2.0", "0.2.9", "v0.2.1", "0.3.0", "0.3.4"]
+)
 def test_supported_versions(version: str):
     check_version(version, "test")
 
 
-@pytest.mark.parametrize("version", ["0.3.0", "1.0.0"])
+@pytest.mark.parametrize("version", ["0.4.0", "1.0.0"])
 def test_more_recent_version_is_refused(version: str, caplog: pytest.LogCaptureFixture):
     with pytest.raises(ReferenceVersionError, match="more recent"):
         check_version(version, "test")
@@ -330,9 +336,33 @@ def test_unknown_version_is_read(caplog: pytest.LogCaptureFixture):
 
 
 def test_load_refuses_a_more_recent_reference(tmp_path: Path):
-    _write_reference(tmp_path, version="0.3.0")
+    _write_reference(tmp_path, format_version="0.4.0")
 
     with pytest.raises(ReferenceSourceError):
+        load_reference(ReferenceSettings(str(tmp_path), ("fr-FR",)))
+
+
+def test_load_reads_new_data_in_a_known_format(tmp_path: Path):
+    _write_reference(tmp_path, version="2027.01.0")
+
+    catalog = load_reference(ReferenceSettings(str(tmp_path), ("fr-FR",)))
+
+    assert (catalog.version, catalog.format_version) == ("2027.01.0", "0.3.0")
+
+
+def test_load_reads_a_reference_without_format_version(tmp_path: Path):
+    _write_reference(tmp_path, version="0.2.0", format_version=None)
+
+    catalog = load_reference(ReferenceSettings(str(tmp_path), ("fr-FR",)))
+
+    assert (catalog.version, catalog.format_version) == ("0.2.0", "0.2.0")
+
+
+def test_load_refuses_an_old_reference_of_a_more_recent_format(tmp_path: Path):
+    # a single version standing for the format, as up to 0.2.0
+    _write_reference(tmp_path, version="0.4.0", format_version=None)
+
+    with pytest.raises(ReferenceVersionError):
         load_reference(ReferenceSettings(str(tmp_path), ("fr-FR",)))
 
 
@@ -437,5 +467,6 @@ def test_cli_show_ids_and_contexts(tmp_path: Path):
     )
 
     assert result.exit_code == 0, result.output
+    assert "test-reference 2026.12.0 (format 0.3.0)" in result.output
     assert "fr-FR/cadastre/numero-parcelle" in result.output
     assert "tables: parcelle; fields_all: prefixe, section" in result.output
