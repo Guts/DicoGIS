@@ -13,6 +13,10 @@ most precise winning:
 3. by attribute: rules "attribute:<id>=mode" of the same variable, <id> being the
    identifier of the attribute in the reference, e.g. fr-FR/bati/hauteur.
 
+The same modes apply to the dataset models: strict requires the share of the fields of
+the schema, lenient only the criteria of the model; rules "model:<id>=mode" set the
+mode of one model, e.g. model:fr-FR/cnig/friches=lenient.
+
 Rules are separated by ";", e.g.
 ``*/bdtopo/*=lenient;attribute:fr-FR/bati/hauteur=strict``.
 """
@@ -40,6 +44,7 @@ from dicogis.reference.catalog import ContextMode
 logger = logging.getLogger(__name__)
 
 ATTRIBUTE_RULE_PREFIX = "attribute:"
+MODEL_RULE_PREFIX = "model:"
 
 
 # ##############################################################################
@@ -56,11 +61,13 @@ class ContextPolicy:
         dataset_rules: (pattern, mode) applying to the location of a dataset, in
             order
         attribute_modes: mode by attribute identifier, winning over the others
+        model_modes: mode by dataset model identifier, winning over the others
     """
 
     mode: ContextMode = ContextMode.STRICT
     dataset_rules: tuple[tuple[str, ContextMode], ...] = ()
     attribute_modes: dict[str, ContextMode] = field(default_factory=dict)
+    model_modes: dict[str, ContextMode] = field(default_factory=dict)
 
     @classmethod
     def from_environment(
@@ -84,6 +91,7 @@ class ContextPolicy:
         )
         dataset_rules: list[tuple[str, ContextMode]] = []
         attribute_modes: dict[str, ContextMode] = {}
+        model_modes: dict[str, ContextMode] = {}
         for rule in (rules or getenv("DICOGIS_REFERENCE_CONTEXT_RULES") or "").split(
             ";"
         ):
@@ -96,18 +104,22 @@ class ContextPolicy:
                 logger.warning(
                     f"Invalid rule of DICOGIS_REFERENCE_CONTEXT_RULES ignored: "
                     f"'{rule.strip()}'. Expected 'pattern=mode' or "
-                    f"'{ATTRIBUTE_RULE_PREFIX}<id>=mode', mode being "
+                    f"'{ATTRIBUTE_RULE_PREFIX}<id>=mode' or "
+                    f"'{MODEL_RULE_PREFIX}<id>=mode', mode being "
                     f"{' or '.join(ContextMode)}."
                 )
                 continue
             if target.startswith(ATTRIBUTE_RULE_PREFIX):
                 attribute_modes[target.removeprefix(ATTRIBUTE_RULE_PREFIX)] = rule_mode
+            elif target.startswith(MODEL_RULE_PREFIX):
+                model_modes[target.removeprefix(MODEL_RULE_PREFIX)] = rule_mode
             else:
                 dataset_rules.append((target, rule_mode))
         return cls(
             mode=general,
             dataset_rules=tuple(dataset_rules),
             attribute_modes=attribute_modes,
+            model_modes=model_modes,
         )
 
     def mode_for(self, location: str | None) -> ContextMode:

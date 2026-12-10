@@ -2,9 +2,10 @@
 
 """Read the reference from a folder, its index file or a URL.
 
-The index (index.json) lists the schema files of each locale, relative to it. A URL is
-read through dicogis.utils.http, so through the network of QGIS inside QGIS, and its
-files are kept in a cache to work offline.
+The index (index.json) lists the schema files and the files of dataset models of each
+locale, relative to it. A URL is read through dicogis.utils.http, so through the network
+of QGIS inside QGIS, and its files are kept in a cache to work offline, like the schemas
+the dataset models point to.
 """
 
 # ##############################################################################
@@ -27,6 +28,8 @@ from urllib.parse import urljoin
 
 # project
 from dicogis.reference.catalog import ReferenceAttribute, ReferenceCatalog
+from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
+from dicogis.reference.models import DatasetModel, ModelMatcher
 from dicogis.utils.app_dir import get_cache_dir
 from dicogis.utils.http import HttpClient, HttpError, get_http_client
 from dicogis.utils.str2bool import str2bool
@@ -34,7 +37,15 @@ from dicogis.utils.texts import normalize_language_code
 
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
+
+
+__all__ = [
+    "ReferenceSettings",
+    "ReferenceSourceError",
+    "ReferenceVersionError",
+    "load_reference",
+]
 
 
 # ##############################################################################
@@ -48,7 +59,7 @@ DEFAULT_CACHE_HOURS: float = 24.0
 HTTP_TIMEOUT: float = 30.0
 # latest version of the reference's format DicoGIS reads (major, minor): a more recent
 # one may hold what DicoGIS would misread, such as contexts before 0.2
-SUPPORTED_FORMAT: tuple[int, int] = (0, 3)
+SUPPORTED_FORMAT: tuple[int, int] = (0, 4)
 
 # language of the inventory (AvailableLocales value) -> its default locales
 DEFAULT_LOCALES: dict[str, tuple[str, ...]] = {
@@ -61,14 +72,6 @@ DEFAULT_LOCALES: dict[str, tuple[str, ...]] = {
 # ##############################################################################
 # ########## Classes ###############
 # ##################################
-
-
-class ReferenceSourceError(Exception):
-    """The reference can't be read from its source."""
-
-
-class ReferenceVersionError(ReferenceSourceError):
-    """The reference is more recent than what DicoGIS knows how to read."""
 
 
 @dataclass(frozen=True)
@@ -138,7 +141,7 @@ class _FileReader:
         """Read a JSON file of the reference.
 
         Args:
-            relative_path: path relative to the index
+            relative_path: path relative to the index, or absolute
 
         Raises:
             ReferenceSourceError: if the file can't be read
@@ -167,16 +170,14 @@ class _UrlReader:
         """Prepare the reading.
 
         Args:
-            index_url: URL of index.json
+            index_url: URL of index.json, which relative paths are resolved against
             http_client: client reading the URLs, the one of the environment if None
             cache_folder: where the files are kept
             cache_hours: hours a kept file is used without being read again
         """
         self.index_url = index_url
         self.http_client = http_client
-        self.cache_folder = (
-            cache_folder / sha256(index_url.encode("utf-8")).hexdigest()[:16]
-        )
+        self.cache_folder = cache_folder
         self.cache_hours = cache_hours
 
     def read_json(self, relative_path: str) -> dict:
@@ -185,7 +186,7 @@ class _UrlReader:
         A file that can't be downloaded is taken from the cache, however old.
 
         Args:
-            relative_path: path relative to the index
+            relative_path: path relative to the index, or absolute URL
 
         Raises:
             ReferenceSourceError: if the file can't be downloaded nor found in cache
@@ -263,11 +264,21 @@ def load_reference(
     Returns:
         the attributes of the reference
     """
+    cache_root = cache_folder or get_cache_dir() / "reference"
+    # schemas the dataset models point to, from any site
+    schemas_reader = _UrlReader(
+        index_url="",
+        http_client=http_client,
+        cache_folder=cache_root / "schemas",
+        cache_hours=settings.cache_hours,
+    )
+    reader: _FileReader | _UrlReader
     if settings.source.startswith(("http://", "https://")):
         reader = _UrlReader(
             index_url=settings.source,
             http_client=http_client,
-            cache_folder=cache_folder or get_cache_dir() / "reference",
+            cache_folder=cache_root
+            / sha256(settings.source.encode("utf-8")).hexdigest()[:16],
             cache_hours=settings.cache_hours,
         )
     else:
@@ -279,6 +290,9 @@ def load_reference(
         raise ReferenceSourceError(
             f"{settings.source}: the index lists no locale ('locales')."
         )
+    models_files = index.get("models")
+    if not isinstance(models_files, dict):
+        models_files = {}
     # up to 0.2.0, a single version stood for the format and the data
     format_version = str(index.get("format_version") or index.get("version") or "")
     check_version(format_version, settings.source)
@@ -288,10 +302,26 @@ def load_reference(
         version=str(index.get("version", "")),
         format_version=format_version,
         source=settings.source,
-        locales=tuple(locale for locale in settings.locales if locale in locales_files),
+        locales=tuple(
+            locale
+            for locale in settings.locales
+            if locale in locales_files or locale in models_files
+        ),
+    )
+    models: dict[str, list[DatasetModel]] = {}
+    for locale in catalog.locales:
+        for models_path in models_files.get(locale, []):
+            models.setdefault(locale, []).extend(
+                model
+                for descriptor in reader.read_json(models_path).get("models", [])
+                if isinstance(descriptor, dict)
+                and (model := DatasetModel.from_descriptor(descriptor, locale))
+            )
+    catalog.model_matcher = ModelMatcher(
+        models, catalog.locales, _schema_reader(reader, schemas_reader)
     )
     for locale in catalog.locales:
-        for schema_path in locales_files[locale]:
+        for schema_path in locales_files.get(locale, []):
             schema = reader.read_json(schema_path)
             schema_name = str(schema.get("name") or Path(schema_path).stem)
             catalog.add(
@@ -313,9 +343,31 @@ def load_reference(
         )
     logger.info(
         f"Reference {catalog.name} {catalog.version} read from {settings.source}: "
-        f"{len(catalog.attributes)} attributes for {', '.join(catalog.locales)}."
+        f"{len(catalog.attributes)} attributes and {len(catalog.models)} dataset "
+        f"models for {', '.join(catalog.locales)}."
     )
     return catalog
+
+
+def _schema_reader(
+    reader: _FileReader | _UrlReader, schemas_reader: _UrlReader
+) -> Callable[[str], dict]:
+    """Build the reading of the schemas the dataset models point to.
+
+    Args:
+        reader: reader of the reference, for a path relative to its index
+        schemas_reader: reader of a URL
+
+    Returns:
+        function reading a schema from its URL, or its path relative to the index
+    """
+
+    def read_schema(location: str) -> dict:
+        if location.startswith(("http://", "https://")):
+            return schemas_reader.read_json(location)
+        return reader.read_json(location)
+
+    return read_schema
 
 
 def check_version(version: str, source: str) -> None:
