@@ -18,8 +18,10 @@ from pathlib import Path
 
 # 3rd party
 import pytest
+from typer.testing import CliRunner
 
 # project
+from dicogis.cli.main import dicogis_cli
 from dicogis.reference.catalog import ContextMode
 from dicogis.reference.loader import ReferenceSettings, load_reference
 from dicogis.reference.models import DEFAULT_MIN_SHARE, DatasetModel
@@ -351,3 +353,54 @@ def test_model_rules_of_the_policy():
     assert policy.model_modes == {"fr-FR/cnig/friches": ContextMode.LENIENT}
     assert policy.attribute_modes == {"fr-FR/bati/hauteur": ContextMode.STRICT}
 
+
+def test_cli_match(
+    reference_folder: Path, schemas, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    monkeypatch.setattr("dicogis.reference.loader.get_http_client", lambda: schemas)
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+
+    result = CliRunner().invoke(
+        dicogis_cli,
+        [
+            "reference",
+            "match",
+            ",".join(FIELDS_V2),
+            "--source",
+            str(reference_folder),
+            "--locales",
+            "fr-FR",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "fr-FR/cnig/friches" in result.output
+    assert "cnigfr/schema-friches 2.0.0" in result.output
+    assert "Part of: fr-FR/cnig/sites" in result.output
+
+
+def test_cli_match_nothing(reference_folder: Path):
+    result = CliRunner().invoke(
+        dicogis_cli,
+        [
+            "reference",
+            "match",
+            "nom,prenom",
+            "--source",
+            str(reference_folder),
+            "--locales",
+            "fr-FR",
+        ],
+    )
+
+    assert result.exit_code == 1
+
+
+def test_cli_show_lists_the_models(reference_folder: Path):
+    result = CliRunner().invoke(
+        dicogis_cli,
+        ["reference", "show", "--source", str(reference_folder), "--locales", "fr-FR"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "fr-FR/cnig/friches" in result.output
