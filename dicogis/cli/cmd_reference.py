@@ -123,7 +123,8 @@ def show(
     """
     catalog = _load(source, locales, language)
     console_out.print(
-        f"{catalog.name} {catalog.version}, read from {catalog.source}\n"
+        f"{catalog.name} {catalog.version} (format {catalog.format_version}), "
+        f"read from {catalog.source}\n"
         f"Locales: {', '.join(catalog.locales) or 'none'}"
     )
     table = Table("Id", "Name", "Title", "Aliases", "Context")
