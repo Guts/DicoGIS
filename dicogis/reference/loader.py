@@ -27,7 +27,7 @@ from urllib.parse import urljoin
 
 # project
 from dicogis.reference.catalog import ReferenceAttribute, ReferenceCatalog
-from dicogis.utils.app_dir import get_app_dir
+from dicogis.utils.app_dir import get_cache_dir
 from dicogis.utils.http import HttpClient, HttpError, get_http_client
 from dicogis.utils.str2bool import str2bool
 from dicogis.utils.texts import normalize_language_code
@@ -254,7 +254,7 @@ def load_reference(
         settings: where and how to read the reference
         http_client: client reading a URL. Defaults to the one of the environment.
         cache_folder: where the files read from a URL are kept. Defaults to
-            reference/ in the DicoGIS folder.
+            reference/ in the cache folder (get_cache_dir()).
 
     Raises:
         ReferenceSourceError: if the index or a schema can't be read
@@ -267,7 +267,7 @@ def load_reference(
         reader = _UrlReader(
             index_url=settings.source,
             http_client=http_client,
-            cache_folder=cache_folder or get_app_dir() / "reference",
+            cache_folder=cache_folder or get_cache_dir() / "reference",
             cache_hours=settings.cache_hours,
         )
     else:

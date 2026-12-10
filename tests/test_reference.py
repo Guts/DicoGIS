@@ -269,6 +269,18 @@ def test_url_read_with_the_client_of_the_environment(
     assert catalog.lookup("CODE_INSEE") is not None
 
 
+def test_url_cached_in_the_cache_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+
+    load_reference(
+        ReferenceSettings(INDEX_URL, ("fr-FR",)), http_client=_served_reference()
+    )
+
+    assert list((tmp_path / "cache" / "reference").rglob("*"))
+
+
 def test_load_from_a_url(tmp_path: Path):
     client = _served_reference()
 
