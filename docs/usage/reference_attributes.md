@@ -60,7 +60,7 @@ An invalid rule or mode is ignored, with a warning in the log.
 
 ## Reading from a URL
 
-A reference given by its URL is read through the same network stack as the publication (that of QGIS inside QGIS) and kept in a cache, in the `reference` folder of the settings folder (`%APPDATA%\DicoGIS` on Windows, `~/.dicogis` elsewhere), for `DICOGIS_REFERENCE_CACHE_HOURS` hours. When the network fails, DicoGIS uses the cache, even out of date, and says so in the log.
+A reference given by its URL is read through the same network stack as the publication (that of QGIS inside QGIS) and kept in a cache, in the `reference` folder of the [cache folder](./settings.md) (`%LOCALAPPDATA%\DicoGIS\Cache` on Windows, `~/Library/Caches/DicoGIS` on macOS, `~/.cache/dicogis` on Linux, or `DICOGIS_CACHE_DIR`), for `DICOGIS_REFERENCE_CACHE_HOURS` hours. When the network fails, DicoGIS uses the cache, even out of date, and says so in the log.
 
 ## Command line
 
