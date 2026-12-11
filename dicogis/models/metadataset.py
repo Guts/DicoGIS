@@ -18,6 +18,7 @@ from uuid import uuid5
 # package
 from dicogis.constants import DICOGIS_UUID_NAMESPACE
 from dicogis.models.database_connection import DatabaseConnection
+from dicogis.models.dataset_model import FollowedModel
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.utils.formatters import convert_octets
 from dicogis.utils.paths import absolute_path
@@ -314,6 +315,8 @@ class MetaVectorDataset(MetaDataset):
     # (DICOGIS_TRACKING_HASH_FEATURES): not part of signature() nor content_signature()
     features_signature: str | None = None
     geometry_type: str | None = None
+    # dataset model of the reference the dataset follows, if any: not hashed either
+    dataset_model: FollowedModel | None = None
 
     @property
     def count_feature_attributes(self) -> int | None:
