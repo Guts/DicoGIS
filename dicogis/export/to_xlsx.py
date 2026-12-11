@@ -872,6 +872,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         Returns:
             index of the (last) row written, None for an unknown kind of dataset
         """
+        self.enrich(metadataset)
         sheet_id = self.sheet_id_of(metadataset)
         if sheet_id is None:
             logger.error(

@@ -18,7 +18,10 @@ from pathlib import Path
 import pytest
 
 # project
+from dicogis.constants import OutputFormats
+from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.models.database_connection import DatabaseConnection
+from dicogis.models.dataset_model import FollowedModel
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
@@ -27,7 +30,11 @@ from dicogis.models.metadataset import (
     MetaVectorDataset,
 )
 from dicogis.reference.catalog import ContextMode, ReferenceCatalog
-from dicogis.reference.enrich import ReferenceEnricher, dataset_location
+from dicogis.reference.enrich import (
+    ReferenceEnricher,
+    dataset_location,
+    load_enricher,
+)
 from dicogis.reference.loader import ReferenceSettings, load_reference
 from dicogis.reference.policy import ContextPolicy
 
@@ -111,11 +118,11 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def catalog(tmp_path: Path) -> ReferenceCatalog:
-    """Read a reference with attributes and a dataset model, from a folder.
+def reference_folder(tmp_path: Path) -> Path:
+    """Write a reference with attributes and a dataset model in a folder.
 
     Returns:
-        the reference
+        folder holding index.json
     """
     root = tmp_path / "reference"
     files = {
@@ -134,8 +141,19 @@ def catalog(tmp_path: Path) -> ReferenceCatalog:
         path = root / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(content), encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def catalog(reference_folder: Path, tmp_path: Path) -> ReferenceCatalog:
+    """Read the reference of the tests.
+
+    Returns:
+        the reference
+    """
     return load_reference(
-        ReferenceSettings(str(root), ("fr-FR",)), cache_folder=tmp_path / "cache"
+        ReferenceSettings(str(reference_folder), ("fr-FR",)),
+        cache_folder=tmp_path / "cache",
     )
 
 
@@ -288,3 +306,91 @@ def test_location_of_a_postgis_table():
 
     assert dataset_location(table) == "prod/admin.communes"
     assert dataset_location(MetaVectorDataset(name="x")) is None
+
+
+def test_load_enricher_without_reference():
+    assert load_enricher() is None
+
+
+def test_load_enricher_disabled(reference_folder: Path):
+    assert load_enricher(source=str(reference_folder), enabled=False) is None
+
+
+def test_load_enricher(
+    reference_folder: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("DICOGIS_REFERENCE_SOURCE", str(reference_folder))
+    monkeypatch.setenv("DICOGIS_REFERENCE_LOCALES", "fr-FR")
+    monkeypatch.setenv("DICOGIS_REFERENCE_CONTEXT_MODE", "lenient")
+
+    enricher = load_enricher()
+
+    assert enricher.catalog.version == "2026.12.0"
+    assert enricher.policy.mode == ContextMode.LENIENT
+
+
+def test_load_enricher_unreadable_reference(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    enricher = load_enricher(source=str(tmp_path / "missing"), language="FR")
+
+    assert enricher is None
+    assert "Reference of attributes not used" in caplog.text
+
+
+def test_serializer_enriches_the_datasets(catalog: ReferenceCatalog, tmp_path: Path):
+    serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        format_or_serializer=OutputFormats.json,
+        output_path=tmp_path / "out",
+        enricher=ReferenceEnricher(catalog),
+    )
+    dataset = _vector("communes", "insee_com", path=tmp_path / "communes.shp")
+
+    written = serializer.serialize_metadaset(dataset)
+
+    field = json.loads(written.read_text(encoding="utf-8"))["feature_attributes"][0]
+    assert field["reference_id"] == "fr-FR/commun/code-insee"
+    assert field["reference_keywords"] == ["commune", "COG"]
+
+
+def test_serializer_without_reference(tmp_path: Path):
+    serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        format_or_serializer=OutputFormats.json, output_path=tmp_path / "out"
+    )
+    dataset = _vector("communes", "insee_com")
+
+    assert serializer.enricher is None
+    assert serializer.enrich(dataset) is dataset
+    assert dataset.feature_attributes[0].reference_id is None
+
+
+def test_markdown_description(catalog: ReferenceCatalog):
+    dataset = _vector("terrains", "terr_id", "terr_usage", "code_insee", "notes")
+    dataset.feature_attributes[0].description = "Native."
+    assert "Dataset model" not in dataset.as_markdown_description
+
+    ReferenceEnricher(catalog).enrich(dataset)
+    dataset.dataset_model.schema_url = "https://example.org/terrain/schema.json"
+
+    description = dataset.as_markdown_description
+    assert (
+        "- Dataset model: [Terrain](https://example.org/terrain/schema.json) "
+        "(75% of its fields)"
+    ) in description
+    assert "| terr_id |  | Native. |" in description
+    assert "| terr_usage |  | Usage du terrain. |" in description
+    assert "| notes |  |  |" in description
+
+
+def test_markdown_dataset_model_without_url():
+    dataset = MetaVectorDataset(
+        name="terrains",
+        dataset_model=FollowedModel(
+            id="x/y/z", title="Terrain", schema_url="schemas/t.json", version="1.0.0"
+        ),
+    )
+
+    assert dataset.as_markdown_dataset_model == (
+        "- Dataset model: Terrain 1.0.0 (0% of its fields)"
+    )

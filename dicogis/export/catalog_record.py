@@ -336,6 +336,8 @@ def _abstract(metadataset: MetaDataset) -> str:
             lines.append(
                 f"- Features objects count: {metadataset.features_objects_count}"
             )
+        if metadataset.dataset_model:
+            lines.append(metadataset.as_markdown_dataset_model)
     if metadataset.crs_name and metadataset.crs_name not in UNDEFINED_CRS_VALUES:
         crs_code = _crs_code(metadataset)
         lines.append(

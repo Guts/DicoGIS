@@ -128,6 +128,9 @@ class MetaDataset:
         if isinstance(self, MetaVectorDataset) and self.features_objects_count:
             description += f"- Features objects count: {self.features_objects_count}\n"
 
+        if isinstance(self, MetaVectorDataset) and self.dataset_model:
+            description += f"{self.as_markdown_dataset_model}\n"
+
         if (
             (self.crs_name and self.crs_name != "srs_undefined")
             or self.crs_registry
@@ -350,10 +353,29 @@ class MetaVectorDataset(MetaDataset):
         return hasher.hexdigest()
 
     @property
+    def as_markdown_dataset_model(self) -> str:
+        """Tell the dataset model the dataset follows, as a Markdown list item.
+
+        Returns:
+            the item, with the link to the schema, empty if the dataset follows none
+        """
+        model = self.dataset_model
+        if model is None:
+            return ""
+        title = f"{model.title} {model.version}" if model.version else model.title
+        link = (
+            f"[{title}]({model.schema_url})"
+            if model.schema_url.startswith(("http://", "https://"))
+            else title
+        )
+        return f"- Dataset model: {link} ({model.share:.0%} of its fields)"
+
+    @property
     def as_markdown_feature_attributes(self) -> str:
         """Return feature attributes as a Markdown table.
 
-        The alias and description columns are only added when a field has one.
+        The alias and description columns are only added when a field has one. A field
+        without a description of its own gets the one of the reference, if any.
 
         Returns:
             string containing markdown table
@@ -362,7 +384,9 @@ class MetaVectorDataset(MetaDataset):
             return ""
 
         described = any(
-            feature_attribute.alias or feature_attribute.description
+            feature_attribute.alias
+            or feature_attribute.description
+            or feature_attribute.reference_description
             for feature_attribute in self.feature_attributes
         )
         headers = ["name", "type", "length", "precision"]
@@ -383,7 +407,10 @@ class MetaVectorDataset(MetaDataset):
             if described:
                 cells[1:1] = [
                     _markdown_cell(feature_attribute.alias),
-                    _markdown_cell(feature_attribute.description),
+                    _markdown_cell(
+                        feature_attribute.description
+                        or feature_attribute.reference_description
+                    ),
                 ]
             out_markdown += f"| {' | '.join(str(cell) for cell in cells)} |\n"
 
