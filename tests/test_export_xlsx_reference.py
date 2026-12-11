@@ -32,6 +32,7 @@ from dicogis.models.metadataset import (
 )
 from dicogis.utils.texts import TextsManager
 
+
 # ############################################################################
 # ########## Globals #############
 # ################################
@@ -116,7 +117,9 @@ def _summary(path: Path) -> dict:
     """Label -> value of the first two columns of the summary."""
     sheet = load_workbook(path)[_texts()["sheet_summary"]]
     return {
-        row[0]: row[1] for row in sheet.iter_rows(values_only=True) if row[0] is not None
+        row[0]: row[1]
+        for row in sheet.iter_rows(values_only=True)
+        if row[0] is not None
     }
 
 
