@@ -44,6 +44,10 @@
     <attr_types>Types</attr_types>
     <attr_lengths>Longueurs</attr_lengths>
     <attr_datasets>Jeux de données</attr_datasets>
+    <attr_ref_id>Référentiel : identifiant</attr_ref_id>
+    <attr_ref_title>Référentiel : titre</attr_ref_title>
+    <attr_ref_description>Référentiel : description</attr_ref_description>
+    <attr_ref_source>Référentiel : source</attr_ref_source>
 <!-- Output file: tracking since the last inventory (experimental) -->
     <sheet_changes>Changements</sheet_changes>
     <tracking_status>Depuis le dernier inventaire</tracking_status>
@@ -70,6 +74,8 @@
     <ctx_formats>Formats</ctx_formats>
     <ctx_all>tous</ctx_all>
     <ctx_language>Langue</ctx_language>
+    <ctx_reference>Référentiel d'attributs</ctx_reference>
+    <ctx_reference_fields>Champs décrits par le référentiel</ctx_reference_fields>
     <ctx_options>Options</ctx_options>
     <ctx_size_pretty>tailles en Ko, Mo ou Go</ctx_size_pretty>
     <ctx_size_bytes>tailles en octets</ctx_size_bytes>
@@ -94,6 +100,7 @@
     <by_format>Par format</by_format>
     <by_crs>Par système de coordonnées</by_crs>
     <by_geometry>Par type de géométrie</by_geometry>
+    <by_model>Par modèle de données</by_model>
     <sum_crs>SCR</sum_crs>
     <sum_layer_note>une couche de base fichier compte pour un jeu de données</sum_layer_note>
     <sum_other>Autres</sum_other>
@@ -125,6 +132,7 @@
     <compression>Taux de compression</compression>
     <coloref>Référentiel couleur</coloref>
     <gdal_warn>Avertissements GDAL</gdal_warn>
+    <dataset_model>Modèle de données suivi</dataset_model>
 <!-- Output file: PostGIS -->
     <schema>Schéma</schema>
     <conn_chain>Chaîne de connexion</conn_chain>
