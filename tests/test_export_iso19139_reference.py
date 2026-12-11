@@ -21,6 +21,9 @@ from lxml import etree
 from dicogis.export.catalog_record import CatalogRecord, SchemaConformity
 from dicogis.export.to_iso19139 import (
     ISO19139_NAMESPACES,
+    ISO19139_SEQUENCES,
+    complete_record,
+    record_to_iso19139,
 )
 from dicogis.models.dataset_model import FollowedModel
 from dicogis.models.feature_attributes import AttributeField
@@ -95,6 +98,8 @@ def test_record_without_reference():
 
     assert record.conformities == ()
     assert record.keywords == ("ESRI Shapefile",)
+    root = record_to_iso19139(record)
+    assert root.find("gmd:dataQualityInfo", ISO19139_NAMESPACES) is None
 
 
 def test_layers_of_a_flat_database():
@@ -114,3 +119,62 @@ def test_layers_of_a_flat_database():
     (conformity,) = record.conformities
     assert conformity.share == 0.95
     assert record.keywords.count("commune") == 1
+
+
+def test_conformance_result():
+    root = record_to_iso19139(CatalogRecord.from_metadataset(_vector(model=_model())))
+
+    citation = f"{RESULT}/gmd:specification/gmd:CI_Citation"
+    assert _texts(root, f"{citation}/gmd:title/gco:CharacterString") == ["Friches"]
+    assert _texts(root, f"{citation}/gmd:edition/gco:CharacterString") == ["2.0.0"]
+    assert _texts(root, f"{citation}/gmd:otherCitationDetails/gco:CharacterString") == [
+        "https://example.org/friches/2.0.0/schema.json"
+    ]
+    (explanation,) = _texts(root, f"{RESULT}/gmd:explanation/gco:CharacterString")
+    assert "92%" in explanation
+    assert "not checked" in explanation
+    # recognized from the names of the fields only: not evaluated
+    gco_nil = "{http://www.isotc211.org/2005/gco}nilReason"
+    (passed,) = root.findall(f"{RESULT}/gmd:pass", ISO19139_NAMESPACES)
+    assert passed.get(gco_nil) == "unknown"
+    assert len(passed) == 0
+    (date,) = root.findall(f"{citation}/gmd:date", ISO19139_NAMESPACES)
+    assert date.get(gco_nil) == "unknown"
+    assert _texts(
+        root,
+        f"{QUALITY}/gmd:scope/gmd:DQ_Scope/gmd:level/gmd:MD_ScopeCode",
+    ) == ["dataset"]
+    assert "Friches" in _texts(root, KEYWORDS)
+
+
+def test_quality_section_in_the_order_of_the_xsd():
+    root = record_to_iso19139(CatalogRecord.from_metadataset(_vector(model=_model())))
+
+    names = [etree.QName(child).localname for child in root]
+    sequence = ISO19139_SEQUENCES["MD_Metadata"]
+    assert names == sorted(names, key=sequence.index)
+    assert names[-1] == "dataQualityInfo"
+
+
+def test_model_without_version():
+    root = record_to_iso19139(
+        CatalogRecord.from_metadataset(_vector(model=_model(version=None)))
+    )
+
+    assert (
+        root.find(
+            f"{RESULT}/gmd:specification/gmd:CI_Citation/gmd:edition",
+            ISO19139_NAMESPACES,
+        )
+        is None
+    )
+
+
+def test_completes_a_record_without_quality_section():
+    remote = record_to_iso19139(CatalogRecord.from_metadataset(_vector()))
+    local = record_to_iso19139(CatalogRecord.from_metadataset(_vector(model=_model())))
+
+    completed, added = complete_record(remote, local)
+
+    assert "conformities" in added
+    assert completed.find(RESULT, ISO19139_NAMESPACES) is not None
