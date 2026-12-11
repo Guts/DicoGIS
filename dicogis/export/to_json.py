@@ -133,6 +133,7 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
         Returns:
             path to the generated JSON file
         """
+        self.enrich(metadataset)
         if not metadataset.name:
             raise ValueError(
                 "metadataset.name must be set to serialize it as JSON "
