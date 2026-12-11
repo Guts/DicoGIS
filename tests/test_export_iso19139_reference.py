@@ -86,6 +86,7 @@ def test_record_of_a_dataset_following_a_model():
         url="https://example.org/friches/2.0.0/schema.json",
         version="2.0.0",
         share=0.92,
+        identifier="fr-FR/cnig/friches",
     )
     assert record.keywords == ("ESRI Shapefile", "Friches", "commune", "COG")
 
