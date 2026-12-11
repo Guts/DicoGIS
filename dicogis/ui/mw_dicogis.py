@@ -45,6 +45,7 @@ from dicogis.listing.geodata_listing import parse_schemas
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
+from dicogis.reference.enrich import load_enricher
 from dicogis.tracking.scan import folder_scope, pg_service_scope
 from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.ui.dialogs.dlg_about import AboutDialog
@@ -948,6 +949,8 @@ class DicoGIS(QMainWindow):
             opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
             catalog_record_settings=self._catalog_record_settings(),
             inventory_context=context,
+            # reference of recurring attributes: DICOGIS_REFERENCE_* for now
+            enricher=load_enricher(language=self.get_selected_language()),
         )
         self.set_status_message(
             self.tr("Output: {path}").format(path=self.serializer.output_path)
