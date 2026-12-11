@@ -128,6 +128,36 @@ class CatalogRecordSettings:
 
 
 @dataclass(frozen=True)
+class SchemaConformity:
+    """A published schema the dataset was recognized as following, from the names
+    of its fields only: its values aren't checked.
+
+    Attributes:
+        title: title of the schema
+        url: URL or path of the schema file
+        version: version of the schema followed, if any
+        share: share of the fields of the schema found in the dataset, 0 to 1
+    """
+
+    title: str
+    url: str
+    version: str | None = None
+    share: float = 0.0
+
+    @property
+    def explanation(self) -> str:
+        """Tell how the conformity was established.
+
+        Returns:
+            sentence, for the explanation of a conformance result
+        """
+        return (
+            f"Recognized by DicoGIS from the names of its fields: {self.share:.0%} of "
+            "the fields of the schema are in the dataset. The values are not checked."
+        )
+
+
+@dataclass(frozen=True)
 class CatalogRecord:
     """A metadata record, independent of the format it ends up in.
 
@@ -149,6 +179,8 @@ class CatalogRecord:
         contact_email: email address to contact about the metadata and the dataset
         topic_category: ISO topic category of the dataset, if known
         original_path: location of the dataset, only if asked for
+        conformities: schemas the dataset follows, recognized with the reference of
+            attributes
     """
 
     identifier: str
@@ -167,6 +199,7 @@ class CatalogRecord:
     contact_email: str | None = None
     topic_category: str | None = None
     original_path: str | None = None
+    conformities: tuple[SchemaConformity, ...] = ()
 
     @classmethod
     def from_metadataset(
@@ -195,6 +228,8 @@ class CatalogRecord:
             )
 
         crs_sources = _crs_sources(metadataset)
+        vectors = _vector_sources(metadataset)
+        conformities = _conformities(vectors)
         return cls(
             identifier=metadataset.uuid,
             title=metadataset.name,
@@ -212,6 +247,8 @@ class CatalogRecord:
                     for source in crs_sources
                     if source.crs_name not in UNDEFINED_CRS_VALUES
                 ),
+                *(conformity.title for conformity in conformities),
+                *_reference_keywords(vectors),
             ),
             date_created=_as_date(metadataset.storage_date_created),
             date_revised=_as_date(metadataset.storage_date_updated),
@@ -224,6 +261,7 @@ class CatalogRecord:
             original_path=(
                 metadataset.path_as_str if settings.include_original_path else None
             ),
+            conformities=conformities,
         )
 
 
@@ -268,6 +306,65 @@ def _crs_sources(metadataset: MetaDataset) -> list[MetaDataset]:
     if isinstance(metadataset, MetaDatabaseFlat):
         return list(metadataset.layers or [])
     return [metadataset]
+
+
+def _vector_sources(metadataset: MetaDataset) -> list[MetaVectorDataset]:
+    """List what holds the fields of a dataset: itself, or the layers of a flat
+    database.
+
+    Args:
+        metadataset: dataset to describe
+
+    Returns:
+        vector datasets or layers, none for a raster
+    """
+    return [
+        source
+        for source in _crs_sources(metadataset)
+        if isinstance(source, MetaVectorDataset)
+    ]
+
+
+def _conformities(vectors: list[MetaVectorDataset]) -> tuple[SchemaConformity, ...]:
+    """List the schemas followed by a dataset or its layers, each once.
+
+    Args:
+        vectors: the dataset, or its layers
+
+    Returns:
+        schemas followed, the best share kept for a schema followed by several layers
+    """
+    found: dict[tuple[str, str | None], SchemaConformity] = {}
+    for vector in vectors:
+        model = vector.dataset_model
+        if model is None:
+            continue
+        key = (model.id, model.version)
+        if key not in found or found[key].share < model.share:
+            found[key] = SchemaConformity(
+                title=model.title,
+                url=model.schema_url,
+                version=model.version,
+                share=model.share,
+            )
+    return tuple(found.values())
+
+
+def _reference_keywords(vectors: list[MetaVectorDataset]) -> tuple[str, ...]:
+    """Keywords the reference of attributes brings with the fields of a dataset.
+
+    Args:
+        vectors: the dataset, or its layers
+
+    Returns:
+        keywords of the attributes describing its fields, in their order
+    """
+    return tuple(
+        keyword
+        for vector in vectors
+        for feature_attribute in vector.feature_attributes or ()
+        for keyword in feature_attribute.reference_keywords
+    )
 
 
 def _crs_code(metadataset: MetaDataset) -> str | None:
