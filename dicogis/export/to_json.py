@@ -20,6 +20,7 @@ from typing import Literal
 from dicogis.__about__ import __version__
 from dicogis.constants import JsonFlavors
 from dicogis.export.base_serializer import MetadatasetSerializerBase
+from dicogis.export.catalog_record import reference_keywords, schema_conformities
 from dicogis.models.metadataset import MetaDataset
 from dicogis.tracking.tracker import DatasetChange
 from dicogis.utils.slugger import sluggy
@@ -118,11 +119,52 @@ class MetadatasetSerializerJson(MetadatasetSerializerBase):
             ],
         }
 
+        out_dict["extras"].update(self.udata_schema_extras(metadataset))
+        out_dict["tags"] = list(
+            dict.fromkeys(
+                [
+                    *out_dict["tags"],
+                    *(
+                        conformity.title
+                        for conformity in schema_conformities(metadataset)
+                    ),
+                    *reference_keywords(metadataset),
+                ]
+            )
+        )
+
         # add udata organization if set as environment variable
         if udata_organization_id := getenv("DICOGIS_UDATA_ORGANIZATION_ID"):
             out_dict["organization"] = f"{udata_organization_id}"
 
         return out_dict
+
+    @staticmethod
+    def udata_schema_extras(metadataset: MetaDataset) -> dict[str, str | float]:
+        """Extras telling the schema a dataset was recognized as following.
+
+        A flat database whose layers follow several schemas gets the one whose fields
+        are the most present.
+
+        Args:
+            metadataset: dataset to describe
+
+        Returns:
+            dicogis_schema_* extras, empty if no schema was recognized
+        """
+        conformities = schema_conformities(metadataset)
+        if not conformities:
+            return {}
+        best = max(conformities, key=lambda conformity: conformity.share)
+        extras: dict[str, str | float] = {
+            "dicogis_schema_url": best.url,
+            "dicogis_schema_share": round(best.share, 2),
+        }
+        if best.identifier:
+            extras["dicogis_schema_id"] = best.identifier
+        if best.version:
+            extras["dicogis_schema_version"] = best.version
+        return extras
 
     def serialize_metadaset(self, metadataset: MetaDataset) -> Path:
         """Serialize input metadataset as JSON file stored in output_path.
