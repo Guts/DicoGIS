@@ -600,6 +600,7 @@ class MetadatasetSerializerIso19139(MetadatasetSerializerBase):
         Returns:
             path to the generated file, or None if the dataset couldn't be read
         """
+        self.enrich(metadataset)
         if metadataset.format_gdal_short_name is None:
             logger.warning(
                 f"Dataset {metadataset.name} couldn't be read: no ISO 19139 record for "

@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
     from dicogis.export.catalog_record import CatalogRecordSettings
     from dicogis.models.inventory_context import InventoryContext
+    from dicogis.models.metadataset import MetaDataset
+    from dicogis.reference.enrich import ReferenceEnricher
     from dicogis.tracking.tracker import DatasetChange
 
 
@@ -62,6 +64,9 @@ class MetadatasetSerializerBase:
         # file names written during this run, to tell homonym datasets apart
         self.written_filenames: set[str] = set()
 
+        # describes the datasets with the reference before they're written, if any
+        self.enricher: ReferenceEnricher | None = None
+
     def unique_output_filename(self, dataset_name: str, extension: str) -> str:
         """Pick the name of a per-dataset output file, unique within this run.
 
@@ -85,6 +90,22 @@ class MetadatasetSerializerBase:
             filename = f"{file_stem}-{counter}{extension}"
         self.written_filenames.add(filename)
         return filename
+
+    def enrich(self, metadataset: MetaDataset) -> MetaDataset:
+        """Describe a dataset with the reference, if the serializer has one.
+
+        Called first by `serialize_metadaset()` of each serializer, so that every
+        entry point (CLI, GUI, QGIS plugin) gets the same descriptions.
+
+        Args:
+            metadataset: dataset read, changed in place
+
+        Returns:
+            the same dataset
+        """
+        if self.enricher is not None:
+            self.enricher.enrich(metadataset)
+        return metadataset
 
     def pre_serializing(self, **kwargs: object) -> None:
         """Operations to run before serialization."""
@@ -123,6 +144,7 @@ class MetadatasetSerializerBase:
         opt_include_original_path: bool | None = None,
         catalog_record_settings: CatalogRecordSettings | None = None,
         inventory_context: InventoryContext | None = None,
+        enricher: ReferenceEnricher | None = None,
     ) -> MetadatasetSerializerBase:
         """Initiate the adequat serializer depending on parameters.
 
@@ -143,6 +165,8 @@ class MetadatasetSerializerBase:
                 and the environment variables.
             inventory_context: context of the inventory, written in the summary of
                 the Excel workbook. Defaults to None: no context.
+            enricher: describes the datasets with the reference before they're
+                written (`load_enricher()`). Defaults to None: no reference.
 
         Returns:
             serializer already initialized
@@ -197,4 +221,5 @@ class MetadatasetSerializerBase:
                 f"Specified output format '{format_or_serializer}' is not available."
             )
 
+        output_serializer.enricher = enricher
         return output_serializer

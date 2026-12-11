@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 
 # project
+from dicogis.constants import OutputFormats
+from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.models.database_connection import DatabaseConnection
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import (
@@ -334,3 +336,29 @@ def test_load_enricher_unreadable_reference(
 
     assert enricher is None
     assert "Reference of attributes not used" in caplog.text
+
+
+def test_serializer_enriches_the_datasets(catalog: ReferenceCatalog, tmp_path: Path):
+    serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        format_or_serializer=OutputFormats.json,
+        output_path=tmp_path / "out",
+        enricher=ReferenceEnricher(catalog),
+    )
+    dataset = _vector("communes", "insee_com", path=tmp_path / "communes.shp")
+
+    written = serializer.serialize_metadaset(dataset)
+
+    field = json.loads(written.read_text(encoding="utf-8"))["feature_attributes"][0]
+    assert field["reference_id"] == "fr-FR/commun/code-insee"
+    assert field["reference_keywords"] == ["commune", "COG"]
+
+
+def test_serializer_without_reference(tmp_path: Path):
+    serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        format_or_serializer=OutputFormats.json, output_path=tmp_path / "out"
+    )
+    dataset = _vector("communes", "insee_com")
+
+    assert serializer.enricher is None
+    assert serializer.enrich(dataset) is dataset
+    assert dataset.feature_attributes[0].reference_id is None
