@@ -91,6 +91,8 @@ A description read in the dataset (alias, comment of a column) is never replaced
 
 In the ISO 19139 records, the dataset models followed and the keywords of the attributes describing the fields (`commune`, `COG` for an INSEE code) are added to the keywords, and each model followed makes a conformity report (`DQ_DomainConsistency`): the schema, its version and URL as specification, the share of its fields found as explanation, and a result declared unknown (`pass` with `gco:nilReason="unknown"`) since the values aren't checked. When completing a record already in GeoNetwork, it's only added if the record has no quality section.
 
+In the uData flavor of the JSON export, the same keywords are added to the tags, and the dataset model followed goes into the extras: `dicogis_schema_id` (identifier in the reference), `dicogis_schema_version`, `dicogis_schema_url` and `dicogis_schema_share` (share of its fields found, 0 to 1). A file database whose layers follow several models gets the one whose fields are the most present.
+
 A reference that can't be read (unreachable URL with no cache, format more recent than DicoGIS) is left aside with a warning: the inventory goes on without it. `--no-reference` (`DICOGIS_REFERENCE_ENABLED=false`) disables it.
 
 ## Reading from a URL

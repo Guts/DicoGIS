@@ -25,7 +25,7 @@ The columns of each sheet, with examples: see [Metadata read](./metadata.md). Ex
 
 `json`: one JSON file per dataset, named after it, holding every attribute DicoGIS read: see {py:class}`~dicogis.models.metadataset.MetaDataset` and its subclasses in the code documentation.
 
-`udata`: one JSON file per dataset, shaped as a uData dataset: title, slug, description, tags and DicoGIS extras. See [Publishing to uData](./publish_udata.md).
+`udata`: one JSON file per dataset, shaped as a uData dataset: title, slug, description, tags and DicoGIS extras. With the [reference of attributes](./reference_attributes.md#enriching-the-inventories), the tags get the keywords of the attributes and the extras the dataset model followed (`dicogis_schema_*`). See [Publishing to uData](./publish_udata.md).
 
 With the [tracking of the datasets](./settings.md#tracking-of-the-datasets-experimental) enabled (experimental), the file of each dataset gets its status since the last inventory once the scan has ended: `dicogis_tracking_status` (`new`, `unchanged`, `touched`, `modified`, `moved` or `error`) and `dicogis_tracking_moved_from`, the former location of a dataset moved, in the extras for `udata`, next to `dicogis_original_path`. A layer of a file database has no file of its own: the status is the one of the database. A dataset gone has no file either: it's only listed in the `Changes` sheet of the Excel workbook. With the signature of the objects asked for (`--hash-features`), the `dicogis` flavor also holds it, `features_signature`, for a vector dataset.
 
