@@ -20,6 +20,7 @@ from pathlib import Path
 # project
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.reference.loader import REFERENCE_SOURCE_ENV_VAR
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
 from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
 from dicogis.tracking.scan import TRACKING_ENV_VAR
@@ -80,6 +81,8 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
         "True",
     ),
     "export_raw_path": ("cbx_export_raw_path", "DICOGIS_EXPORT_RAW_PATH", "False"),
+    # empty: no reference, the inventory isn't enriched
+    "reference_source": ("lne_reference_source", REFERENCE_SOURCE_ENV_VAR, ""),
     "iso_contact_email": ("lne_iso_contact_email", "DICOGIS_ISO_CONTACT_EMAIL", ""),
     "iso_contact_organisation": (
         "lne_iso_contact_organisation",
@@ -343,6 +346,14 @@ class SettingsWidget(QWidget):
             and self.cbx_tracking_hash_features.isChecked()
         )
 
+    def get_reference_source(self) -> str | None:
+        """Return the reference of attributes to enrich the inventories with.
+
+        Returns:
+            folder or URL of the reference, None when left empty: not used
+        """
+        return self.lne_reference_source.text().strip() or None
+
     def get_publish_timeout(self) -> float:
         """Return how long to wait for a catalog.
 
@@ -435,6 +446,19 @@ class SettingsWidget(QWidget):
         )
         self.cbx_export_raw_path.setText(
             self.tr("Paths as plain text rather than links (Excel)")
+        )
+
+        self.grp_reference.setTitle(self.tr("Reference of attributes"))
+        self.lbl_reference_hint.setText(
+            self.tr(
+                "Describes the fields from a reference of recurring attributes and "
+                "recognizes the datasets following a published schema: folder or URL "
+                "of its index.json. Left empty, the inventories aren't enriched."
+            )
+        )
+        self.lbl_reference_source.setText(self.tr("Reference:"))
+        self.lne_reference_source.setPlaceholderText(
+            self.tr("Folder or URL, e.g. https://example.org/reference/")
         )
 
         self.grp_iso19139.setTitle(self.tr("ISO 19139 records"))
