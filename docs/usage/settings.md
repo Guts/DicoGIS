@@ -85,7 +85,7 @@ At the end of a run, DicoGIS sends a system notification through [notify-py](htt
 | `DICOGIS_REFERENCE_CONTEXT_RULES` |                          | `None` (rules `pattern=mode`, `attribute:<id>=mode` and `model:<id>=mode`, separated by `;`) |
 | `DICOGIS_REFERENCE_MIN_SHARE` |                              | `0.8` (share of the fields of the schema a dataset must hold to follow a dataset model that gives none) |
 
-See [Reference of recurring attributes](./reference_attributes.md).
+In the GUI, the reference is the `Reference of attributes` setting, which `DICOGIS_REFERENCE_SOURCE` imposes; left empty, the inventories aren't enriched. The other variables apply as they are. See [Reference of recurring attributes](./reference_attributes.md).
 
 ### Tracking of the datasets (experimental)
 
