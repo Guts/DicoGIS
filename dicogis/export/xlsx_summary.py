@@ -37,6 +37,8 @@ from dicogis.utils.environment import get_gdal_version
 
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from openpyxl import Workbook
     from openpyxl.worksheet.worksheet import Worksheet
 
@@ -98,12 +100,14 @@ class SummaryCounts:
         formats: rows by format, None for a dataset not read
         crs: rows by CRS, as (code, name), None when unknown
         geometries: rows by geometry type
+        models: rows by dataset model followed, with its version
     """
 
     kinds: dict[str, KindCounts] = field(default_factory=dict)
     formats: Counter = field(default_factory=Counter)
     crs: Counter = field(default_factory=Counter)
     geometries: Counter = field(default_factory=Counter)
+    models: Counter = field(default_factory=Counter)
 
     def add_dataset(self, sheet_id: str, size: int | None) -> None:
         """Count a dataset.
@@ -134,6 +138,8 @@ class SummaryCounts:
         self.crs[(code, name) if code or name else None] += 1
         if values.get("geometrie"):
             self.geometries[values["geometrie"]] += 1
+        if values.get("dataset_model_title"):
+            self.models[values["dataset_model_title"]] += 1
 
 
 # ##############################################################################
@@ -215,6 +221,7 @@ class SummaryWriter:
         summary: SummaryCounts,
         context: InventoryContext | None,
         options: list[str],
+        reference: Sequence[tuple[str, object]] = (),
     ) -> None:
         """Write the summary sheet, first of the workbook, replacing the one written
         at a previous save (the CLI saves after the files, then after the tables).
@@ -223,6 +230,8 @@ class SummaryWriter:
             summary: counts of the datasets written
             context: context of the inventory, None when unknown
             options: options of the workbook, as text (sizes, paths)
+            reference: rows telling the reference of attributes used, (key of the
+                label, value). Defaults to none: no reference.
         """
         title = self.text("sheet_summary")
         if title in self.workbook.sheetnames:
@@ -243,7 +252,7 @@ class SummaryWriter:
         self.layer_note = (
             self.text("sum_layer_note") if "filedb" in summary.kinds else None
         )
-        self.write_context(context, options)
+        self.write_context(context, options, reference)
         self.write_counts(summary)
         other = self.text("sum_other")
         self.write_distribution(
@@ -274,6 +283,12 @@ class SummaryWriter:
             self.text("geometrie"),
             _top(summary.geometries, other),
             "geometries",
+        )
+        self.write_distribution(
+            "by_model",
+            self.text("dataset_model"),
+            _top(summary.models, other),
+            "models",
         )
 
         # printing: the width of a portrait A4 page
@@ -309,13 +324,17 @@ class SummaryWriter:
         self.sheet.add_table(table)
 
     def write_context(
-        self, context: InventoryContext | None, options: list[str]
+        self,
+        context: InventoryContext | None,
+        options: list[str],
+        reference: Sequence[tuple[str, object]] = (),
     ) -> None:
         """Write how and when the inventory was made.
 
         Args:
             context: context of the inventory, None when unknown
             options: options of the workbook, as text (sizes, paths)
+            reference: rows telling the reference of attributes used
         """
         # the duration from the exact time: without its microseconds, the end of a
         # run under a second came before its start
@@ -348,6 +367,7 @@ class SummaryWriter:
                 ),
                 ("ctx_language", context.language or ""),
             ]
+        rows += list(reference)
         rows.append(("ctx_options", "; ".join(options)))
 
         self.heading("summary_context")

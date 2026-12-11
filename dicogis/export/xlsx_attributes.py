@@ -20,6 +20,14 @@ from dicogis.models.feature_attributes import AttributeField
 
 
 # ##############################################################################
+# ########## Globals ###############
+# ##################################
+
+# between the descriptions of a field name meaning different things depending on the
+# datasets (LIBELLE of a zone, of a prescription...)
+REFERENCE_SEPARATOR = " | "
+
+# ##############################################################################
 # ########## Classes ###############
 # ##################################
 
@@ -63,6 +71,10 @@ class DictionaryEntry:
         types: its types, the most common first, with their counts when several
         lengths: its length, or the range of its lengths
         datasets: the datasets holding it
+        reference_ids: identifiers of the attributes of the reference describing
+            it, several when it means different things depending on the datasets
+        reference_titles: their titles
+        reference_descriptions: their descriptions
     """
 
     name: str
@@ -70,6 +82,9 @@ class DictionaryEntry:
     types: str
     lengths: str
     datasets: str
+    reference_ids: str = ""
+    reference_titles: str = ""
+    reference_descriptions: str = ""
 
 
 @dataclass
@@ -133,6 +148,17 @@ class AttributesCollector:
                     for record in records
                 }
             )
+            references = list(
+                dict.fromkeys(
+                    (
+                        record.field.reference_id or "",
+                        record.field.reference_title or "",
+                        record.field.reference_description or "",
+                    )
+                    for record in records
+                    if record.field.reference_description
+                )
+            )
             entries.append(
                 DictionaryEntry(
                     name=spellings.most_common(1)[0][0],
@@ -149,6 +175,15 @@ class AttributesCollector:
                         else f"{lengths[0]}-{lengths[-1]}"
                     ),
                     datasets="; ".join(datasets),
+                    reference_ids=REFERENCE_SEPARATOR.join(
+                        reference[0] for reference in references
+                    ),
+                    reference_titles=REFERENCE_SEPARATOR.join(
+                        reference[1] for reference in references
+                    ),
+                    reference_descriptions=REFERENCE_SEPARATOR.join(
+                        reference[2] for reference in references
+                    ),
                 )
             )
         return sorted(entries, key=lambda entry: (-entry.datasets_count, entry.name))
