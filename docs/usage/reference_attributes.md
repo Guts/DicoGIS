@@ -82,7 +82,7 @@ Recognizing a dataset is a presumption on the names of its fields: DicoGIS doesn
 
 ## Enriching the inventories
 
-With a reference set (`DICOGIS_REFERENCE_SOURCE`, or `--reference-source` of `dicogis-cli inventory`), each vector dataset read, file, layer of a file database or PostGIS table, is described before it's written, whatever the output format and the interface (command line, GUI, QGIS plugin):
+With a reference set (`DICOGIS_REFERENCE_SOURCE`, `--reference-source` of `dicogis-cli inventory`, or the `Reference of attributes` setting of the GUI), each vector dataset read, file, layer of a file database or PostGIS table, is described before it's written, whatever the output format and the interface (command line, GUI, QGIS plugin):
 
 - a dataset following a dataset model gets the descriptions of its fields from the schema of the model, and the model itself (title, version, link to the schema, share of its fields);
 - its other fields get the attribute of the reference describing them, if any, with the contexts and modes above, the location of the dataset being its path (or `service/schema.table` for PostGIS).
