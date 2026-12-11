@@ -949,8 +949,10 @@ class DicoGIS(QMainWindow):
             opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
             catalog_record_settings=self._catalog_record_settings(),
             inventory_context=context,
-            # reference of recurring attributes: DICOGIS_REFERENCE_* for now
-            enricher=load_enricher(language=self.get_selected_language()),
+            enricher=load_enricher(
+                language=self.get_selected_language(),
+                source=self.wdg_settings.get_reference_source(),
+            ),
         )
         self.set_status_message(
             self.tr("Output: {path}").format(path=self.serializer.output_path)
