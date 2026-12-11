@@ -137,12 +137,14 @@ class SchemaConformity:
         url: URL or path of the schema file
         version: version of the schema followed, if any
         share: share of the fields of the schema found in the dataset, 0 to 1
+        identifier: identifier of the dataset model in the reference, if any
     """
 
     title: str
     url: str
     version: str | None = None
     share: float = 0.0
+    identifier: str | None = None
 
     @property
     def explanation(self) -> str:
@@ -308,6 +310,30 @@ def _crs_sources(metadataset: MetaDataset) -> list[MetaDataset]:
     return [metadataset]
 
 
+def schema_conformities(metadataset: MetaDataset) -> tuple[SchemaConformity, ...]:
+    """List the schemas a dataset, or the layers of a flat database, follow.
+
+    Args:
+        metadataset: dataset to describe
+
+    Returns:
+        schemas followed, each once, none if the reference wasn't used
+    """
+    return _conformities(_vector_sources(metadataset))
+
+
+def reference_keywords(metadataset: MetaDataset) -> tuple[str, ...]:
+    """Keywords the reference of attributes brings with the fields of a dataset.
+
+    Args:
+        metadataset: dataset to describe
+
+    Returns:
+        keywords, each once, in their order
+    """
+    return _unique(*_reference_keywords(_vector_sources(metadataset)))
+
+
 def _vector_sources(metadataset: MetaDataset) -> list[MetaVectorDataset]:
     """List what holds the fields of a dataset: itself, or the layers of a flat
     database.
@@ -346,6 +372,7 @@ def _conformities(vectors: list[MetaVectorDataset]) -> tuple[SchemaConformity, .
                 url=model.schema_url,
                 version=model.version,
                 share=model.share,
+                identifier=model.id,
             )
     return tuple(found.values())
 
