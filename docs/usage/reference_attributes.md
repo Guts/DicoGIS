@@ -4,7 +4,7 @@ Many datasets share the same attributes: an INSEE code of a commune, a SIREN num
 
 The reference also holds dataset models: schemas published elsewhere, such as the CNIG standards on schema.data.gouv.fr, with how to recognize a dataset following one.
 
-For now, the command line shows the reference, tells which attribute describes a field and which model a dataset follows. Using it to complete the records of an inventory comes next.
+When a reference is set, each inventory uses it to describe the fields of the vector datasets and tell the dataset model they follow (see [Enriching the inventories](#enriching-the-inventories)). The command line also shows the reference, tells which attribute describes a field and which model a dataset follows.
 
 ## Format of the reference
 
@@ -79,6 +79,17 @@ DICOGIS_REFERENCE_CONTEXT_RULES="model:fr-FR/cnig/friches=lenient"
 ```
 
 Recognizing a dataset is a presumption on the names of its fields: DicoGIS doesn't check the values. [Validata](https://validata.fr) validates a file against its schema.
+
+## Enriching the inventories
+
+With a reference set (`DICOGIS_REFERENCE_SOURCE`, or `--reference-source` of `dicogis-cli inventory`), each vector dataset read, file, layer of a file database or PostGIS table, is described before it's written, whatever the output format and the interface (command line, GUI, QGIS plugin):
+
+- a dataset following a dataset model gets the descriptions of its fields from the schema of the model, and the model itself (title, version, link to the schema, share of its fields);
+- its other fields get the attribute of the reference describing them, if any, with the contexts and modes above, the location of the dataset being its path (or `service/schema.table` for PostGIS).
+
+A description read in the dataset (alias, comment of a column) is never replaced: the one of the reference is kept apart, and only shown in the table of the fields of the Markdown description (uData, ISO 19139) for a field that has none. The signature and the identifier of a dataset don't depend on the reference: enriching an inventory doesn't make a published dataset look changed.
+
+A reference that can't be read (unreachable URL with no cache, format more recent than DicoGIS) is left aside with a warning: the inventory goes on without it. `--no-reference` (`DICOGIS_REFERENCE_ENABLED=false`) disables it.
 
 ## Reading from a URL
 
