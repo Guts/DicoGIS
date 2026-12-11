@@ -63,6 +63,7 @@ ISO19139_FIELDS: dict[str, str] = {
     "bbox_wgs84": f"{_DATA_IDENTIFICATION}/gmd:extent",
     "original_path": f"{_DATA_IDENTIFICATION}/gmd:supplementalInformation",
     "formats": "gmd:distributionInfo/gmd:MD_Distribution/gmd:distributionFormat",
+    "conformities": "gmd:dataQualityInfo",
 }
 
 # what never gets created to complete a record: see _find_or_create_parent()
@@ -398,7 +399,37 @@ def record_to_iso19139(record: CatalogRecord) -> etree._Element:
             _add_text(md_format, "name", format_name)
             # mandatory, and GDAL doesn't tell the version of a format
             _add(md_format, "version").set(_gco("nilReason"), "unknown")
+    if record.conformities:
+        _add_conformities(root, record)
     return root
+
+
+def _add_conformities(root: etree._Element, record: CatalogRecord) -> None:
+    """Add a report of conformity to each schema the dataset follows.
+
+    The dataset is recognized from the names of its fields, its values unchecked:
+    the result is declared unknown rather than passed, the share of the fields found
+    given in the explanation.
+
+    Args:
+        root: root of the record
+        record: catalog record
+    """
+    quality = _add(root, "dataQualityInfo", "DQ_DataQuality")
+    _add_code(_add(quality, "scope", "DQ_Scope"), "level", "MD_ScopeCode", "dataset")
+    for conformity in record.conformities:
+        result = _add(
+            quality, "report", "DQ_DomainConsistency", "result", "DQ_ConformanceResult"
+        )
+        citation = _add(result, "specification", "CI_Citation")
+        _add_text(citation, "title", conformity.title)
+        # mandatory, and the reference doesn't tell the date of a schema
+        _add(citation, "date").set(_gco("nilReason"), "unknown")
+        if conformity.version:
+            _add_text(citation, "edition", conformity.version)
+        _add_text(citation, "otherCitationDetails", conformity.url)
+        _add_text(result, "explanation", conformity.explanation)
+        _add(result, "pass").set(_gco("nilReason"), "unknown")
 
 
 def _local_name(element: etree._Element) -> str:

@@ -28,7 +28,11 @@ from typer.testing import CliRunner
 # project
 from dicogis.cli.main import dicogis_cli
 from dicogis.export.base_serializer import MetadatasetSerializerBase
-from dicogis.export.catalog_record import CatalogRecord, CatalogRecordSettings
+from dicogis.export.catalog_record import (
+    CatalogRecord,
+    CatalogRecordSettings,
+    SchemaConformity,
+)
 from dicogis.export.to_iso19139 import (
     GCO_NS,
     ISO19139_FIELDS,
@@ -388,7 +392,12 @@ def test_mandatory_elements_are_always_there():
 
 
 def test_fields_table_points_at_what_is_generated():
-    root = record_to_iso19139(_record(original_path="/data/parcels.shp"))
+    root = record_to_iso19139(
+        _record(
+            original_path="/data/parcels.shp",
+            conformities=(SchemaConformity(title="Friches", url="schema.json"),),
+        )
+    )
 
     for field, xpath in ISO19139_FIELDS.items():
         assert root.find(xpath, ISO19139_NAMESPACES) is not None, field
