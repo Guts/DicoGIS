@@ -99,7 +99,11 @@ ISO19139_FIELDS_DESCRIPTIONS: dict[str, str] = {
     "crs_codes": "CRS, as `EPSG:2154`",
     "dates": "creation and last modification dates, from the file system",
     "formats": "format, as named by GDAL",
-    "keywords": "format and CRS names",
+    "conformities": "conformity to the schemas recognized with the reference of "
+    "attributes: title, version and URL of the schema, share of its fields found, "
+    'result declared unknown (`pass` with `gco:nilReason="unknown"`)',
+    "keywords": "format and CRS names, with a reference of attributes the dataset "
+    "models followed and the keywords of the attributes describing the fields",
     "language": "language picked for the export (`--language`)",
     "original_path": "location of the dataset, with `--opt-include-original-path` only",
     "resource_contact": "contact of the dataset, the same as the metadata one",
