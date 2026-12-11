@@ -304,6 +304,33 @@ def test_tracking_imposed_by_the_environment(qtbot, monkeypatch, tmp_path):
     assert widget.get_tracking_kwargs() == {"enabled": True, "database_path": database}
 
 
+def test_no_reference_by_default(qtbot, monkeypatch):
+    monkeypatch.delenv("DICOGIS_REFERENCE_SOURCE", raising=False)
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_reference_source() is None
+    assert widget.lbl_reference_source.buddy() is widget.lne_reference_source
+
+    widget.lne_reference_source.setText(" https://example.org/reference/ ")
+
+    assert widget.get_reference_source() == "https://example.org/reference/"
+    assert widget.get_settings()["reference_source"] == (
+        "https://example.org/reference/"
+    )
+
+
+def test_reference_imposed_by_the_environment(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("DICOGIS_REFERENCE_SOURCE", str(tmp_path))
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert "reference_source" in widget.imposed_settings()
+    assert widget.lne_reference_source.isReadOnly() is True
+    assert "DICOGIS_REFERENCE_SOURCE=" in widget.lbl_reference_imposed.text()
+    assert widget.get_reference_source() == str(tmp_path)
+
+
 def test_objects_signed_only_along_the_tracking(qtbot, monkeypatch):
     monkeypatch.delenv("DICOGIS_EXPERIMENTAL_TRACKING", raising=False)
     monkeypatch.delenv("DICOGIS_TRACKING_HASH_FEATURES", raising=False)
