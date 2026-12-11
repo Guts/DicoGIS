@@ -27,7 +27,11 @@ from dicogis.models.metadataset import (
     MetaVectorDataset,
 )
 from dicogis.reference.catalog import ContextMode, ReferenceCatalog
-from dicogis.reference.enrich import ReferenceEnricher, dataset_location
+from dicogis.reference.enrich import (
+    ReferenceEnricher,
+    dataset_location,
+    load_enricher,
+)
 from dicogis.reference.loader import ReferenceSettings, load_reference
 from dicogis.reference.policy import ContextPolicy
 
@@ -111,11 +115,11 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def catalog(tmp_path: Path) -> ReferenceCatalog:
-    """Read a reference with attributes and a dataset model, from a folder.
+def reference_folder(tmp_path: Path) -> Path:
+    """Write a reference with attributes and a dataset model in a folder.
 
     Returns:
-        the reference
+        folder holding index.json
     """
     root = tmp_path / "reference"
     files = {
@@ -134,8 +138,19 @@ def catalog(tmp_path: Path) -> ReferenceCatalog:
         path = root / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(content), encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def catalog(reference_folder: Path, tmp_path: Path) -> ReferenceCatalog:
+    """Read the reference of the tests.
+
+    Returns:
+        the reference
+    """
     return load_reference(
-        ReferenceSettings(str(root), ("fr-FR",)), cache_folder=tmp_path / "cache"
+        ReferenceSettings(str(reference_folder), ("fr-FR",)),
+        cache_folder=tmp_path / "cache",
     )
 
 
@@ -288,3 +303,34 @@ def test_location_of_a_postgis_table():
 
     assert dataset_location(table) == "prod/admin.communes"
     assert dataset_location(MetaVectorDataset(name="x")) is None
+
+
+def test_load_enricher_without_reference():
+    assert load_enricher() is None
+
+
+def test_load_enricher_disabled(reference_folder: Path):
+    assert load_enricher(source=str(reference_folder), enabled=False) is None
+
+
+def test_load_enricher(
+    reference_folder: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("DICOGIS_REFERENCE_SOURCE", str(reference_folder))
+    monkeypatch.setenv("DICOGIS_REFERENCE_LOCALES", "fr-FR")
+    monkeypatch.setenv("DICOGIS_REFERENCE_CONTEXT_MODE", "lenient")
+
+    enricher = load_enricher()
+
+    assert enricher.catalog.version == "2026.12.0"
+    assert enricher.policy.mode == ContextMode.LENIENT
+
+
+def test_load_enricher_unreadable_reference(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    enricher = load_enricher(source=str(tmp_path / "missing"), language="FR")
+
+    assert enricher is None
+    assert "Reference of attributes not used" in caplog.text
