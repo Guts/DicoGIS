@@ -21,6 +21,7 @@ import pytest
 from dicogis.constants import OutputFormats
 from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.models.database_connection import DatabaseConnection
+from dicogis.models.dataset_model import FollowedModel
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
@@ -362,3 +363,34 @@ def test_serializer_without_reference(tmp_path: Path):
     assert serializer.enricher is None
     assert serializer.enrich(dataset) is dataset
     assert dataset.feature_attributes[0].reference_id is None
+
+
+def test_markdown_description(catalog: ReferenceCatalog):
+    dataset = _vector("terrains", "terr_id", "terr_usage", "code_insee", "notes")
+    dataset.feature_attributes[0].description = "Native."
+    assert "Dataset model" not in dataset.as_markdown_description
+
+    ReferenceEnricher(catalog).enrich(dataset)
+    dataset.dataset_model.schema_url = "https://example.org/terrain/schema.json"
+
+    description = dataset.as_markdown_description
+    assert (
+        "- Dataset model: [Terrain](https://example.org/terrain/schema.json) "
+        "(75% of its fields)"
+    ) in description
+    assert "| terr_id |  | Native. |" in description
+    assert "| terr_usage |  | Usage du terrain. |" in description
+    assert "| notes |  |  |" in description
+
+
+def test_markdown_dataset_model_without_url():
+    dataset = MetaVectorDataset(
+        name="terrains",
+        dataset_model=FollowedModel(
+            id="x/y/z", title="Terrain", schema_url="schemas/t.json", version="1.0.0"
+        ),
+    )
+
+    assert dataset.as_markdown_dataset_model == (
+        "- Dataset model: Terrain 1.0.0 (0% of its fields)"
+    )
