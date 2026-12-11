@@ -111,6 +111,15 @@ FIELDS = XlsxColumn("li_chps", max_width=60)
 GDAL_WARNINGS = XlsxColumn("gdal_warn", max_width=60)
 # status since the previous inventory, second column of each sheet when tracked
 TRACKING_STATUS = XlsxColumn("tracking_status", max_width=16)
+# with a reference: dataset model followed, before the errors in the sheets of vector
+# datasets, and the description of the fields in the sheets of the attributes
+DATASET_MODEL = XlsxColumn("dataset_model", max_width=40)
+REFERENCE_COLUMNS = (
+    XlsxColumn("attr_ref_id", max_width=30),
+    XlsxColumn("attr_ref_title", max_width=30),
+    XlsxColumn("attr_ref_description", max_width=60),
+    XlsxColumn("attr_ref_source", max_width=40),
+)
 
 VECTOR_COLUMNS: tuple[XlsxColumn, ...] = (
     NAME,
@@ -318,7 +327,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
 
     def columns_of(self, sheet_id: str) -> tuple[XlsxColumn, ...]:
         """Columns of a sheet of datasets, the status since the previous inventory
-        second when tracked.
+        second when tracked, the dataset model followed before the errors with a
+        reference.
 
         Args:
             sheet_id: id of the sheet, a key of SHEETS
@@ -327,6 +337,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             columns of the sheet
         """
         _, columns = SHEETS[sheet_id]
+        if self.enricher is not None and sheet_id != "raster":
+            columns = (*columns[:-1], DATASET_MODEL, columns[-1])
         if self.opt_tracking:
             return (columns[0], TRACKING_STATUS, *columns[1:])
         return columns
@@ -368,6 +380,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         ).write(
             summary=self.summary,
             context=self.context,
+            reference=self.reference_summary(),
             options=[
                 self.localized_strings.get(key, key)
                 for key in (
@@ -379,6 +392,23 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self.workbook.save(filename=self.output_path)
         logger.info(f"Workbook saved under {self.output_path}")
+
+    def reference_summary(self) -> list[tuple[str, object]]:
+        """Rows of the summary telling the reference used, if any.
+
+        Returns:
+            (key of the label, value): the reference and its version, the fields it
+            describes out of those written
+        """
+        if self.enricher is None:
+            return []
+        catalog = self.enricher.catalog
+        fields = [record.field for record in self.attributes.records]
+        described = sum(bool(field.reference_description) for field in fields)
+        return [
+            ("ctx_reference", f"{catalog.name} {catalog.version}".strip()),
+            ("ctx_reference_fields", f"{described} / {len(fields)}"),
+        ]
 
     def tune_workbook(self) -> None:
         """Make each sheet an Excel table, size its columns, freeze its first row and
@@ -441,6 +471,25 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         # not the long texts overflowing the last columns
         sheet.print_area = table_range
 
+    def with_reference(
+        self,
+        sheet_definition: tuple[str, tuple[XlsxColumn, ...]],
+        reference_columns: tuple[XlsxColumn, ...] = REFERENCE_COLUMNS,
+    ) -> tuple[str, tuple[XlsxColumn, ...]]:
+        """Add the columns of the reference to a sheet of the fields, with a reference.
+
+        Args:
+            sheet_definition: key of its title, columns
+            reference_columns: columns of the reference to add
+
+        Returns:
+            the same, the columns of the reference last
+        """
+        if self.enricher is None:
+            return sheet_definition
+        title_key, columns = sheet_definition
+        return title_key, (*columns, *reference_columns)
+
     def write_attributes_sheets(self) -> None:
         """Write the sheet of the attributes, a row per field of each dataset, and the
         attribute dictionary, a row per field name, after the sheets of the datasets.
@@ -463,6 +512,10 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                     else None
                 ),
                 "path": record.path,
+                "attr_ref_id": record.field.reference_id,
+                "attr_ref_title": record.field.reference_title,
+                "attr_ref_description": record.field.reference_description,
+                "attr_ref_source": record.field.reference_source,
             }
             for record in self.attributes.records
         ]
@@ -473,11 +526,21 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 "attr_types": entry.types,
                 "attr_lengths": entry.lengths,
                 "attr_datasets": entry.datasets,
+                "attr_ref_id": entry.reference_ids,
+                "attr_ref_title": entry.reference_titles,
+                "attr_ref_description": entry.reference_descriptions,
             }
             for entry in self.attributes.dictionary()
         ]
-        self.write_derived_sheet("attributes", ATTRIBUTES_SHEET, attributes_rows)
-        self.write_derived_sheet("dictionary", DICTIONARY_SHEET, dictionary_rows)
+        self.write_derived_sheet(
+            "attributes", self.with_reference(ATTRIBUTES_SHEET), attributes_rows
+        )
+        self.write_derived_sheet(
+            "dictionary",
+            # a field name has no single source
+            self.with_reference(DICTIONARY_SHEET, REFERENCE_COLUMNS[:3]),
+            dictionary_rows,
+        )
 
     def write_changes_sheet(self) -> None:
         """Write the sheet of the changes since the previous inventory, a row per
@@ -743,6 +806,27 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             **self.crs_values(metadataset),
             **self.extent_values(metadataset),
             "li_chps": self.format_feature_attributes(metadataset),
+            **self.dataset_model_values(metadataset),
+        }
+
+    @staticmethod
+    def dataset_model_values(metadataset: MetaVectorDataset) -> dict:
+        """Values telling the dataset model a vector dataset follows.
+
+        Args:
+            metadataset: metadataset of a vector file, a layer or a table
+
+        Returns:
+            the dataset_model column, and the model and its version for the summary,
+            empty if it follows none
+        """
+        model = metadataset.dataset_model
+        if model is None:
+            return {}
+        title = f"{model.title} {model.version}" if model.version else model.title
+        return {
+            DATASET_MODEL.key: f"{title} ({model.share:.0%})",
+            "dataset_model_title": title,
         }
 
     def raster_values(self, metadataset: MetaRasterDataset) -> dict:
