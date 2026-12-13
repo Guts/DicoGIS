@@ -34,7 +34,9 @@ from dicogis.reference.enrich import (
     ReferenceEnricher,
     dataset_location,
     load_enricher,
+    open_enricher,
 )
+from dicogis.reference.errors import ReferenceSourceError
 from dicogis.reference.loader import ReferenceSettings, load_reference
 from dicogis.reference.policy import ContextPolicy
 
@@ -337,6 +339,24 @@ def test_load_enricher_unreadable_reference(
 
     assert enricher is None
     assert "Reference of attributes not used" in caplog.text
+
+
+def test_open_enricher_tells_why_the_reference_is_unreadable(tmp_path: Path):
+    with pytest.raises(ReferenceSourceError):
+        open_enricher(source=str(tmp_path / "missing"), language="FR")
+
+
+def test_context_mode_given_over_the_environment(
+    reference_folder: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("DICOGIS_REFERENCE_CONTEXT_MODE", "strict")
+
+    enricher = open_enricher(
+        source=str(reference_folder), language="FR", context_mode="lenient"
+    )
+
+    assert enricher.policy.mode == ContextMode.LENIENT
 
 
 def test_serializer_enriches_the_datasets(catalog: ReferenceCatalog, tmp_path: Path):

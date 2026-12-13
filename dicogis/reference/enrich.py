@@ -135,16 +135,14 @@ class ReferenceEnricher:
 # ##################################
 
 
-def load_enricher(
+def open_enricher(
     language: str | tuple | None = None,
     source: str | None = None,
     enabled: bool | None = None,
+    context_mode: str | None = None,
     http_client: HttpClient | None = None,
 ) -> ReferenceEnricher | None:
     """Read the reference for an inventory, and the policy of its contexts.
-
-    An inventory never fails because of the reference: one that can't be read is
-    logged and left aside.
 
     Args:
         language: language of the inventory, giving the default locales
@@ -152,22 +150,63 @@ def load_enricher(
             environment variable.
         enabled: use the reference. Defaults to the DICOGIS_REFERENCE_ENABLED
             environment variable, true when unset.
+        context_mode: use of an attribute whose context isn't met, strict or
+            lenient. Defaults to the DICOGIS_REFERENCE_CONTEXT_MODE environment
+            variable, then to strict.
         http_client: client reading a URL. Defaults to the one of the environment.
 
     Returns:
-        the enricher, None if no reference is set, it's disabled or it can't be read
+        the enricher, None if no reference is set or it's disabled
+
+    Raises:
+        ReferenceSourceError: if the reference can't be read
+        ReferenceVersionError: if its format is more recent than supported
     """
     settings = ReferenceSettings.from_environment(
         language=language, source=source, enabled=enabled
     )
     if settings is None:
         return None
+    catalog = load_reference(settings, http_client=http_client)
+    return ReferenceEnricher(catalog, ContextPolicy.from_environment(mode=context_mode))
+
+
+def load_enricher(
+    language: str | tuple | None = None,
+    source: str | None = None,
+    enabled: bool | None = None,
+    context_mode: str | None = None,
+    http_client: HttpClient | None = None,
+) -> ReferenceEnricher | None:
+    """Read the reference for an inventory, like open_enricher(), but an inventory
+    never fails because of the reference: one that can't be read is logged and left
+    aside.
+
+    Args:
+        language: language of the inventory, giving the default locales
+        source: where the reference is. Defaults to the DICOGIS_REFERENCE_SOURCE
+            environment variable.
+        enabled: use the reference. Defaults to the DICOGIS_REFERENCE_ENABLED
+            environment variable, true when unset.
+        context_mode: use of an attribute whose context isn't met, strict or
+            lenient. Defaults to the DICOGIS_REFERENCE_CONTEXT_MODE environment
+            variable, then to strict.
+        http_client: client reading a URL. Defaults to the one of the environment.
+
+    Returns:
+        the enricher, None if no reference is set, it's disabled or it can't be read
+    """
     try:
-        catalog = load_reference(settings, http_client=http_client)
+        return open_enricher(
+            language=language,
+            source=source,
+            enabled=enabled,
+            context_mode=context_mode,
+            http_client=http_client,
+        )
     except (ReferenceSourceError, ReferenceVersionError) as err:
         logger.warning(f"Reference of attributes not used: {err}")
         return None
-    return ReferenceEnricher(catalog, ContextPolicy.from_environment())
 
 
 def dataset_location(metadataset: MetaDataset) -> str | None:
