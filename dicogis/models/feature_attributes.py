@@ -41,6 +41,14 @@ class AttributeField:
     length: int | None = None
     precision: float | None = None
     text_language: str | None = None
+    # description given by the reference of recurring attributes (dicogis.reference),
+    # kept apart from the native alias and description above and never hashed: the
+    # signature of a dataset doesn't depend on the reference
+    reference_id: str | None = None
+    reference_title: str | None = None
+    reference_description: str | None = None
+    reference_source: str | None = None
+    reference_keywords: tuple[str, ...] = ()
 
     @property
     def signature(self) -> str:
