@@ -56,6 +56,8 @@ logger = logging.getLogger(__name__)
 
 # environment variable giving the reference: a folder or the URL of its index.json
 REFERENCE_SOURCE_ENV_VAR = "DICOGIS_REFERENCE_SOURCE"
+# environment variable turning the reference off, without unsetting its source
+REFERENCE_ENABLED_ENV_VAR = "DICOGIS_REFERENCE_ENABLED"
 
 INDEX_FILENAME = "index.json"
 DEFAULT_CACHE_HOURS: float = 24.0
@@ -115,7 +117,7 @@ class ReferenceSettings:
             settings, or None if the reference is disabled or no source is set
         """
         if enabled is None:
-            enabled = bool(str2bool(getenv("DICOGIS_REFERENCE_ENABLED", "true")))
+            enabled = bool(str2bool(getenv(REFERENCE_ENABLED_ENV_VAR, "true")))
         source = (source or getenv(REFERENCE_SOURCE_ENV_VAR) or "").strip()
         if not enabled or not source:
             return None
