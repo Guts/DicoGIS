@@ -87,6 +87,8 @@ With a reference set (`DICOGIS_REFERENCE_SOURCE`, `--reference-source` of `dicog
 - a dataset following a dataset model gets the descriptions of its fields from the schema of the model, and the model itself (title, version, link to the schema, share of its fields);
 - its other fields get the attribute of the reference describing them, if any, with the contexts and modes above, the location of the dataset being its path (or `service/schema.table` for PostGIS).
 
+In the GUI, under the output settings of the main window, an indicator tells whether the recurring attributes are used: enabled, disabled (no reference set), or reference unreadable at the last run, its tooltip telling why. A reference that can't be read never stops an inventory: it's run without it. Clicking the indicator opens the settings.
+
 A description read in the dataset (alias, comment of a column) is never replaced: the one of the reference is kept apart, and only shown in the table of the fields of the Markdown description (uData, ISO 19139) for a field that has none. The signature and the identifier of a dataset don't depend on the reference: enriching an inventory doesn't make a published dataset look changed.
 
 In the ISO 19139 records, the dataset models followed and the keywords of the attributes describing the fields (`commune`, `COG` for an INSEE code) are added to the keywords, and each model followed makes a conformity report (`DQ_DomainConsistency`): the schema, its version and URL as specification, the share of its fields found as explanation, and a result declared unknown (`pass` with `gco:nilReason="unknown"`) since the values aren't checked. When completing a record already in GeoNetwork, it's only added if the record has no quality section.
