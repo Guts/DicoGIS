@@ -813,352 +813,372 @@ Dossiers parcourus : {folders}</translation>
 </context><context>
     <name>SettingsWidget</name>
     <message>
-        <location filename="../wdg_settings.py" line="409" />
+        <location filename="../wdg_settings.py" line="414" />
+        <source>Pick the folder of the reference, holding its {index}</source>
+        <translation>Choisir le dossier du référentiel, qui contient son {index}</translation>
+    </message>
+    <message>
+        <location filename="../wdg_settings.py" line="424" />
+        <source>No {index} in {folder}: not a reference.</source>
+        <translation>Aucun {index} dans {folder} : ce n'est pas un référentiel.</translation>
+    </message>
+    <message>
+        <location filename="../wdg_settings.py" line="450" />
         <source>No reference set: the inventories aren't enriched.</source>
         <translation>Aucun référentiel indiqué : les inventaires ne sont pas enrichis.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="421" />
+        <location filename="../wdg_settings.py" line="462" />
         <source>The reference can't be used: {error}</source>
         <translation>Le référentiel ne peut pas être utilisé : {error}</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="427" />
+        <location filename="../wdg_settings.py" line="468" />
         <source>{name} {version}: {attributes} attributes and {models} dataset models, for {locales}.</source>
         <translation>{name} {version} : {attributes} attributs et {models} modèles de jeux de données, pour {locales}.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="442" />
+        <location filename="../wdg_settings.py" line="483" />
         <source>{name} {version} describes nothing for {locales}: change the language, or set DICOGIS_REFERENCE_LOCALES.</source>
         <translation>{name} {version} ne décrit rien pour {locales} : changer de langue, ou définir DICOGIS_REFERENCE_LOCALES.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="491" />
+        <location filename="../wdg_settings.py" line="530" />
         <source>Farming</source>
         <translation>Agriculture</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="492" />
+        <location filename="../wdg_settings.py" line="531" />
         <source>Biota</source>
         <translation>Biote</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="493" />
+        <location filename="../wdg_settings.py" line="532" />
         <source>Boundaries</source>
         <translation>Limites</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="494" />
+        <location filename="../wdg_settings.py" line="533" />
         <source>Climatology, meteorology, atmosphere</source>
         <translation>Climatologie, météorologie, atmosphère</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="497" />
+        <location filename="../wdg_settings.py" line="536" />
         <source>Economy</source>
         <translation>Économie</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="498" />
+        <location filename="../wdg_settings.py" line="537" />
         <source>Elevation</source>
         <translation>Altitude</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="499" />
+        <location filename="../wdg_settings.py" line="538" />
         <source>Environment</source>
         <translation>Environnement</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="500" />
+        <location filename="../wdg_settings.py" line="539" />
         <source>Geoscientific information</source>
         <translation>Informations géoscientifiques</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="501" />
+        <location filename="../wdg_settings.py" line="540" />
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="502" />
+        <location filename="../wdg_settings.py" line="541" />
         <source>Imagery, base maps, earth cover</source>
         <translation>Imagerie, cartes de base, occupation des terres</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="503" />
+        <location filename="../wdg_settings.py" line="542" />
         <source>Intelligence, military</source>
         <translation>Renseignement, secteur militaire</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="504" />
+        <location filename="../wdg_settings.py" line="543" />
         <source>Inland waters</source>
         <translation>Eaux intérieures</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="505" />
+        <location filename="../wdg_settings.py" line="544" />
         <source>Location</source>
         <translation>Localisation</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="506" />
+        <location filename="../wdg_settings.py" line="545" />
         <source>Oceans</source>
         <translation>Océans</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="507" />
+        <location filename="../wdg_settings.py" line="546" />
         <source>Planning, cadastre</source>
         <translation>Planification, cadastre</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="508" />
+        <location filename="../wdg_settings.py" line="547" />
         <source>Society</source>
         <translation>Société</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="509" />
+        <location filename="../wdg_settings.py" line="548" />
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="510" />
+        <location filename="../wdg_settings.py" line="549" />
         <source>Transportation</source>
         <translation>Transport</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="511" />
+        <location filename="../wdg_settings.py" line="550" />
         <source>Utilities, communication</source>
         <translation>Services d'utilité publique, communication</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="517" />
+        <location filename="../wdg_settings.py" line="556" />
         <source>Application</source>
         <translation>Application</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="518" />
+        <location filename="../wdg_settings.py" line="557" />
         <source>Interface &amp;style:</source>
         <translation>&amp;Style de l'interface :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="519" />
+        <location filename="../wdg_settings.py" line="558" />
         <source>&amp;Appearance:</source>
         <translation>&amp;Apparence :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="521" />
+        <location filename="../wdg_settings.py" line="560" />
         <source>System</source>
         <translation>Système</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="521" />
+        <location filename="../wdg_settings.py" line="560" />
         <source>Light</source>
         <translation>Clair</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="521" />
+        <location filename="../wdg_settings.py" line="560" />
         <source>Dark</source>
         <translation>Sombre</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="525" />
+        <location filename="../wdg_settings.py" line="564" />
         <source>Notification sound at the end of a run</source>
         <translation>Son de notification à la fin d'un traitement</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="527" />
+        <location filename="../wdg_settings.py" line="566" />
         <source>Verbose (debug) logging</source>
         <translation>Journal détaillé (débogage)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="529" />
+        <location filename="../wdg_settings.py" line="568" />
         <source>Analysis</source>
         <translation>Analyse</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="530" />
+        <location filename="../wdg_settings.py" line="569" />
         <source>Stop at the first error</source>
         <translation>Arrêter à la première erreur</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="531" />
+        <location filename="../wdg_settings.py" line="570" />
         <source>Parallelize folder scan</source>
         <translation>Paralléliser l'analyse des dossiers</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="533" />
+        <location filename="../wdg_settings.py" line="572" />
         <source>Recommended only for network-mounted / high-latency storage; can be slower on local/fast storage.</source>
         <translation>Recommandé uniquement pour un stockage réseau ou à latence élevée ; peut être plus lent sur un stockage local rapide.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="538" />
+        <location filename="../wdg_settings.py" line="577" />
         <source>Parallel workers:</source>
         <translation>Processus parallèles :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="539" />
+        <location filename="../wdg_settings.py" line="578" />
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="541" />
+        <location filename="../wdg_settings.py" line="580" />
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="542" />
+        <location filename="../wdg_settings.py" line="581" />
         <source>Open the output when processing ends</source>
         <translation>Ouvrir le résultat à la fin du traitement</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="544" />
+        <location filename="../wdg_settings.py" line="583" />
         <source>Readable file sizes (KB, MB, GB)</source>
         <translation>Tailles lisibles (Ko, Mo, Go)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="547" />
+        <location filename="../wdg_settings.py" line="586" />
         <source>Paths as plain text rather than links (Excel)</source>
         <translation>Chemins en texte plutôt qu'en liens (Excel)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="550" />
+        <location filename="../wdg_settings.py" line="589" />
         <source>Recurring attributes</source>
         <translation>Attributs récurrents</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="552" />
+        <location filename="../wdg_settings.py" line="591" />
         <source>Describes the fields from a reference of recurring attributes and recognizes the datasets following a published schema: folder or URL of its index.json. Left empty or unchecked, the inventories aren't enriched.</source>
         <translation>Décrit les champs à partir d'un référentiel d'attributs récurrents et reconnaît les jeux de données qui suivent un schéma publié : dossier ou URL de son index.json. Laissé vide ou décoché, les inventaires ne sont pas enrichis.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="559" />
+        <location filename="../wdg_settings.py" line="598" />
         <source>Reference:</source>
         <translation>Référentiel :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="561" />
+        <location filename="../wdg_settings.py" line="600" />
         <source>Folder or URL, e.g. https://example.org/reference/</source>
         <translation>Dossier ou URL, par ex. https://example.org/reference/</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="563" />
+        <location filename="../wdg_settings.py" line="602" />
+        <source>Browse</source>
+        <translation>Parcourir</translation>
+    </message>
+    <message>
+        <location filename="../wdg_settings.py" line="604" />
+        <source>Pick the folder of a reference, holding its index.json</source>
+        <translation>Choisir le dossier d'un référentiel, qui contient son index.json</translation>
+    </message>
+    <message>
+        <location filename="../wdg_settings.py" line="606" />
         <source>Test</source>
         <translation>Tester</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="565" />
+        <location filename="../wdg_settings.py" line="608" />
         <source>Read the reference and tell what it holds</source>
         <translation>Lire le référentiel et indiquer ce qu'il contient</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="567" />
+        <location filename="../wdg_settings.py" line="610" />
         <source>Context of the attributes:</source>
         <translation>Contexte des attributs :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="570" />
+        <location filename="../wdg_settings.py" line="613" />
         <source>Required: an attribute applies only in its context</source>
         <translation>Exigé : un attribut ne s'applique que dans son contexte</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="571" />
+        <location filename="../wdg_settings.py" line="614" />
         <source>Optional: an attribute applies everywhere</source>
         <translation>Facultatif : un attribut s'applique partout</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="576" />
+        <location filename="../wdg_settings.py" line="619" />
         <source>ISO 19139 records</source>
         <translation>Fiches ISO 19139</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="577" />
+        <location filename="../wdg_settings.py" line="620" />
         <source>Contact email:</source>
         <translation>Email de contact :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="578" />
+        <location filename="../wdg_settings.py" line="621" />
         <source>Contact organisation:</source>
         <translation>Organisation de contact :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="579" />
+        <location filename="../wdg_settings.py" line="622" />
         <source>Topic category:</source>
         <translation>Catégorie ISO :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="580" />
+        <location filename="../wdg_settings.py" line="623" />
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="584" />
+        <location filename="../wdg_settings.py" line="627" />
         <source>Include the original location of the datasets</source>
         <translation>Inclure l'emplacement d'origine des données</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="587" />
+        <location filename="../wdg_settings.py" line="630" />
         <source>Publication</source>
         <translation>Publication</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="588" />
+        <location filename="../wdg_settings.py" line="631" />
         <source>Network timeout:</source>
         <translation>Délai d'attente réseau :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="590" />
+        <location filename="../wdg_settings.py" line="633" />
         <source>Tracking (experimental)</source>
         <translation>Suivi (expérimental)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="592" />
+        <location filename="../wdg_settings.py" line="635" />
         <source>Track the changes between inventories</source>
         <translation>Suivre les changements entre inventaires</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="595" />
+        <location filename="../wdg_settings.py" line="638" />
         <source>Compares each inventory with the previous one of the same folder or PostgreSQL service: new, modified, moved or gone datasets. Kept in a local database. Signing the objects reads all of them, to see a changed value that fields, extent and count of objects don't show.</source>
         <translation>Compare chaque inventaire au précédent du même dossier ou service PostgreSQL : jeux de données nouveaux, modifiés, déplacés ou disparus. Conservé dans une base de données locale. Signer les objets les relit tous, pour voir une valeur modifiée que les champs, l'emprise et le nombre d'objets ne montrent pas.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="603" />
+        <location filename="../wdg_settings.py" line="646" />
         <source>Sign the objects of the vector datasets (slower)</source>
         <translation>Signer les objets des jeux de données vecteur (plus lent)</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="605" />
+        <location filename="../wdg_settings.py" line="648" />
         <source>Database:</source>
         <translation>Base de données :</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="607" />
+        <location filename="../wdg_settings.py" line="650" />
         <source>Default: {path}</source>
         <translation>Par défaut : {path}</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="610" />
+        <location filename="../wdg_settings.py" line="653" />
         <source>Environment variables</source>
         <translation>Variables d'environnement</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="612" />
+        <location filename="../wdg_settings.py" line="655" />
         <source>A setting given by an environment variable can't be changed here. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND and DICOGIS_UUID_NAMESPACE only exist as variables.</source>
         <translation>Un réglage donné par une variable d'environnement ne se modifie pas ici. DICOGIS_QT_API, DICOGIS_HTTP_BACKEND et DICOGIS_UUID_NAMESPACE n'existent que comme variables.</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="619" />
+        <location filename="../wdg_settings.py" line="662" />
         <source>Environment variables of DicoGIS</source>
         <translation>Variables d'environnement de DicoGIS</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="622" />
+        <location filename="../wdg_settings.py" line="665" />
         <source>Variable</source>
         <translation>Variable</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="622" />
+        <location filename="../wdg_settings.py" line="665" />
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../wdg_settings.py" line="624" />
+        <location filename="../wdg_settings.py" line="667" />
         <source>See supported variables</source>
         <translation>Voir les variables prises en charge</translation>
     </message>
@@ -1954,6 +1974,11 @@ Dossiers parcourus : {folders}</translation>
         <location filename="../wdg_settings.ui" line="0" />
         <source>Reference:</source>
         <translation>Référentiel :</translation>
+    </message>
+    <message>
+        <location filename="../wdg_settings.ui" line="0" />
+        <source>Browse</source>
+        <translation>Parcourir</translation>
     </message>
     <message>
         <location filename="../wdg_settings.ui" line="0" />
