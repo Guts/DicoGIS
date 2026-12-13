@@ -170,6 +170,16 @@ def test_fields_described_by_the_reference(tmp_path: Path):
     assert rows["pop"][texts["attr_ref_id"]] is None
 
 
+def test_native_description_explained_in_its_header(tmp_path: Path):
+    output = _write(tmp_path, None, _vector("communes", "code_insee"))
+
+    texts = _texts()
+    sheet = load_workbook(output)[texts["sheet_attributes"]]
+    headers = [cell for cell in sheet[1] if cell.comment is not None]
+    assert [cell.value for cell in headers] == [texts["attr_description"]]
+    assert texts["attr_ref_description"] in headers[0].comment.text
+
+
 def test_dictionary_sheet(tmp_path: Path):
     output = _write(
         tmp_path,
@@ -238,6 +248,7 @@ def test_reference_strings_translated(language: str):
         "attr_ref_title",
         "attr_ref_description",
         "attr_ref_source",
+        "attr_description_note",
         "dataset_model",
         "ctx_reference",
         "ctx_reference_fields",

@@ -168,11 +168,11 @@ def test_alias_and_description_of_the_fields(tmp_path):
         "Attributes",
     )
 
-    assert (rows[0]["Alias"], rows[0]["Description"]) == (
+    assert (rows[0]["Alias"], rows[0]["Description (data)"]) == (
         "Code INSEE",
         "Code officiel géographique",
     )
-    assert (rows[1]["Alias"], rows[1]["Description"]) == (None, None)
+    assert (rows[1]["Alias"], rows[1]["Description (data)"]) == (None, None)
 
 
 def test_dictionary_sheet(tmp_path):

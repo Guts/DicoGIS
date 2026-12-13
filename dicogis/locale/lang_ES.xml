@@ -36,7 +36,8 @@
     <attr_layer>Capa</attr_layer>
     <attr_field>Campo</attr_field>
     <attr_alias>Alias</attr_alias>
-    <attr_description>Descripción</attr_description>
+    <attr_description>Descripción (dato)</attr_description>
+    <attr_description_note>Descripción escrita en el propio conjunto de datos: comentario del campo (PostGIS, GeoPackage, FileGDB…). Vacía para los formatos que no la almacenan (Shapefile, MapInfo, GeoJSON…). La descripción del referencial de atributos está en « Referencial: descripción ».</attr_description_note>
     <attr_type>Tipo</attr_type>
     <attr_length>Longitud</attr_length>
     <attr_precision>Precisión</attr_precision>

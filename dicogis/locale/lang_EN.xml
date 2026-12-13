@@ -36,7 +36,8 @@
     <attr_layer>Layer</attr_layer>
     <attr_field>Field</attr_field>
     <attr_alias>Alias</attr_alias>
-    <attr_description>Description</attr_description>
+    <attr_description>Description (data)</attr_description>
+    <attr_description_note>Description written in the dataset itself: comment of the field (PostGIS, GeoPackage, FileGDB…). Empty for the formats storing none (Shapefile, MapInfo, GeoJSON…). The description from the reference of attributes is in "Reference: description".</attr_description_note>
     <attr_type>Type</attr_type>
     <attr_length>Length</attr_length>
     <attr_precision>Precision</attr_precision>
