@@ -44,6 +44,10 @@
     <attr_types>Types</attr_types>
     <attr_lengths>Lengths</attr_lengths>
     <attr_datasets>Datasets</attr_datasets>
+    <attr_ref_id>Reference: identifier</attr_ref_id>
+    <attr_ref_title>Reference: title</attr_ref_title>
+    <attr_ref_description>Reference: description</attr_ref_description>
+    <attr_ref_source>Reference: source</attr_ref_source>
 <!-- Output file: tracking since the last inventory (experimental) -->
     <sheet_changes>Changes</sheet_changes>
     <tracking_status>Since last inventory</tracking_status>
@@ -70,6 +74,8 @@
     <ctx_formats>Formats</ctx_formats>
     <ctx_all>all</ctx_all>
     <ctx_language>Language</ctx_language>
+    <ctx_reference>Reference of attributes</ctx_reference>
+    <ctx_reference_fields>Fields described by the reference</ctx_reference_fields>
     <ctx_options>Options</ctx_options>
     <ctx_size_pretty>sizes in KB, MB or GB</ctx_size_pretty>
     <ctx_size_bytes>sizes in bytes</ctx_size_bytes>
@@ -94,6 +100,7 @@
     <by_format>By format</by_format>
     <by_crs>By coordinate reference system</by_crs>
     <by_geometry>By geometry type</by_geometry>
+    <by_model>By dataset model</by_model>
     <sum_crs>CRS</sum_crs>
     <sum_layer_note>a layer of a file database counts as a dataset</sum_layer_note>
     <sum_other>Other</sum_other>
@@ -125,6 +132,7 @@
     <compression>Compression rate</compression>
     <coloref>Color system</coloref>
     <gdal_warn>GDAL warnings</gdal_warn>
+    <dataset_model>Dataset model</dataset_model>
 <!-- Output file: PostGIS -->
     <schema>Schema</schema>
     <conn_chain>DB connection</conn_chain>

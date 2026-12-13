@@ -44,6 +44,10 @@
     <attr_types>Tipos</attr_types>
     <attr_lengths>Longitudes</attr_lengths>
     <attr_datasets>Conjuntos de datos</attr_datasets>
+    <attr_ref_id>Referencial: identificador</attr_ref_id>
+    <attr_ref_title>Referencial: título</attr_ref_title>
+    <attr_ref_description>Referencial: descripción</attr_ref_description>
+    <attr_ref_source>Referencial: fuente</attr_ref_source>
 <!-- Output file: tracking since the last inventory (experimental) -->
     <sheet_changes>Cambios</sheet_changes>
     <tracking_status>Desde el último inventario</tracking_status>
@@ -70,6 +74,8 @@
     <ctx_formats>Formatos</ctx_formats>
     <ctx_all>todos</ctx_all>
     <ctx_language>Idioma</ctx_language>
+    <ctx_reference>Referencial de atributos</ctx_reference>
+    <ctx_reference_fields>Campos descritos por el referencial</ctx_reference_fields>
     <ctx_options>Opciones</ctx_options>
     <ctx_size_pretty>tamaños en KB, MB o GB</ctx_size_pretty>
     <ctx_size_bytes>tamaños en bytes</ctx_size_bytes>
@@ -94,6 +100,7 @@
     <by_format>Por formato</by_format>
     <by_crs>Por sistema de referencia de coordenadas</by_crs>
     <by_geometry>Por tipo de geometría</by_geometry>
+    <by_model>Por modelo de datos</by_model>
     <sum_crs>SRC</sum_crs>
     <sum_layer_note>una capa de base de datos de archivos cuenta como un conjunto de datos</sum_layer_note>
     <sum_other>Otros</sum_other>
@@ -125,6 +132,7 @@
     <compression>Rato de compresión</compression>
     <coloref>Sistema de colores</coloref>
     <gdal_warn>Advertencias GDAL</gdal_warn>
+    <dataset_model>Modelo de datos seguido</dataset_model>
 <!-- Output file: PostGIS -->
     <schema>Esquema</schema>
     <conn_chain>Cadena de conexión</conn_chain>

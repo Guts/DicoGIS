@@ -30,6 +30,8 @@ from dicogis.models.metadataset import (
     MetaDataset,
     MetaVectorDataset,
 )
+from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
+from dicogis.reference.loader import ReferenceSettings, load_reference
 from dicogis.reference.policy import ContextPolicy
 
 
@@ -37,6 +39,7 @@ if TYPE_CHECKING:
     from dicogis.models.feature_attributes import AttributeField
     from dicogis.reference.catalog import ReferenceAttribute, ReferenceCatalog
     from dicogis.reference.models import ModelMatch
+    from dicogis.utils.http import HttpClient
 
 
 # ##############################################################################
@@ -130,6 +133,41 @@ class ReferenceEnricher:
 # ##############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def load_enricher(
+    language: str | tuple | None = None,
+    source: str | None = None,
+    enabled: bool | None = None,
+    http_client: HttpClient | None = None,
+) -> ReferenceEnricher | None:
+    """Read the reference for an inventory, and the policy of its contexts.
+
+    An inventory never fails because of the reference: one that can't be read is
+    logged and left aside.
+
+    Args:
+        language: language of the inventory, giving the default locales
+        source: where the reference is. Defaults to the DICOGIS_REFERENCE_SOURCE
+            environment variable.
+        enabled: use the reference. Defaults to the DICOGIS_REFERENCE_ENABLED
+            environment variable, true when unset.
+        http_client: client reading a URL. Defaults to the one of the environment.
+
+    Returns:
+        the enricher, None if no reference is set, it's disabled or it can't be read
+    """
+    settings = ReferenceSettings.from_environment(
+        language=language, source=source, enabled=enabled
+    )
+    if settings is None:
+        return None
+    try:
+        catalog = load_reference(settings, http_client=http_client)
+    except (ReferenceSourceError, ReferenceVersionError) as err:
+        logger.warning(f"Reference of attributes not used: {err}")
+        return None
+    return ReferenceEnricher(catalog, ContextPolicy.from_environment())
 
 
 def dataset_location(metadataset: MetaDataset) -> str | None:

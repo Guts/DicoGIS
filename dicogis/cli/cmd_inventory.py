@@ -32,6 +32,7 @@ from dicogis.listing.geodata_listing import (
     parse_schemas,
 )
 from dicogis.models.inventory_context import InventoryContext
+from dicogis.reference.enrich import load_enricher
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR
 from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
 from dicogis.tracking.scan import (
@@ -332,6 +333,25 @@ def inventory(
             "show. Reads every object: slower. Disabled by default.",
         ),
     ] = False,
+    opt_reference: Annotated[
+        bool,
+        typer.Option(
+            "--reference/--no-reference",
+            envvar="DICOGIS_REFERENCE_ENABLED",
+            help="Describe the fields of the datasets with the reference of recurring "
+            "attributes, and recognize the dataset models they follow. Only with a "
+            "reference (--reference-source). Enabled by default.",
+        ),
+    ] = True,
+    reference_source: Annotated[
+        str | None,
+        typer.Option(
+            "--reference-source",
+            envvar="DICOGIS_REFERENCE_SOURCE",
+            help="Reference of recurring attributes: folder holding index.json, path "
+            "of index.json or its URL. None by default: no description added.",
+        ),
+    ] = None,
     opt_raw_path: Annotated[
         bool,
         typer.Option(
@@ -391,6 +411,8 @@ def inventory(
             or separated by commas. Defaults to None.
         language: language code to use. If not set, the current default locale is used.
             Defaults to None.
+        opt_reference: describe the datasets with the reference. Defaults to True.
+        reference_source: where the reference is. Defaults to None: none.
         verbose: enable verbose mode. Defaults to False.
     """
     # start logging
@@ -481,6 +503,9 @@ def inventory(
         pg_services=pg_services,
     )
     output_serializer = MetadatasetSerializerBase.get_serializer_from_parameters(
+        enricher=load_enricher(
+            language=language, source=reference_source, enabled=opt_reference
+        ),
         format_or_serializer=output_format,
         localized_strings=localized_strings,
         output_path=output_path,
