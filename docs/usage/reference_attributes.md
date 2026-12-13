@@ -82,12 +82,12 @@ Recognizing a dataset is a presumption on the names of its fields: DicoGIS doesn
 
 ## Enriching the inventories
 
-With a reference set (`DICOGIS_REFERENCE_SOURCE`, `--reference-source` of `dicogis-cli inventory`, or the `Reference of attributes` setting of the GUI), each vector dataset read, file, layer of a file database or PostGIS table, is described before it's written, whatever the output format and the interface (command line, GUI, QGIS plugin):
+With a reference set (`DICOGIS_REFERENCE_SOURCE`, `--reference-source` of `dicogis-cli inventory`, or the `Recurring attributes` setting of the GUI), each vector dataset read, file, layer of a file database or PostGIS table, is described before it's written, whatever the output format and the interface (command line, GUI, QGIS plugin):
 
 - a dataset following a dataset model gets the descriptions of its fields from the schema of the model, and the model itself (title, version, link to the schema, share of its fields);
 - its other fields get the attribute of the reference describing them, if any, with the contexts and modes above, the location of the dataset being its path (or `service/schema.table` for PostGIS).
 
-In the GUI, under the output settings of the main window, an indicator tells whether the recurring attributes are used: enabled, disabled (no reference set), or reference unreadable at the last run, its tooltip telling why. A reference that can't be read never stops an inventory: it's run without it. Clicking the indicator opens the settings.
+In the GUI, under the output settings of the main window, an indicator tells whether the recurring attributes are used: enabled, disabled (no reference set, or turned off in the settings), or reference unreadable at the last run, its tooltip telling why. A reference that can't be read never stops an inventory: it's run without it. Clicking the indicator opens the settings.
 
 A description read in the dataset (alias, comment of a column) is never replaced: the one of the reference is kept apart, and only shown in the table of the fields of the Markdown description (uData, ISO 19139) for a field that has none. The signature and the identifier of a dataset don't depend on the reference: enriching an inventory doesn't make a published dataset look changed.
 
@@ -95,7 +95,7 @@ In the ISO 19139 records, the dataset models followed and the keywords of the at
 
 In the uData flavor of the JSON export, the same keywords are added to the tags, and the dataset model followed goes into the extras: `dicogis_schema_id` (identifier in the reference), `dicogis_schema_version`, `dicogis_schema_url` and `dicogis_schema_share` (share of its fields found, 0 to 1). A file database whose layers follow several models gets the one whose fields are the most present.
 
-A reference that can't be read (unreachable URL with no cache, format more recent than DicoGIS) is left aside with a warning: the inventory goes on without it. `--no-reference` (`DICOGIS_REFERENCE_ENABLED=false`) disables it.
+A reference that can't be read (unreachable URL with no cache, format more recent than DicoGIS) is left aside with a warning: the inventory goes on without it. `--no-reference` (`DICOGIS_REFERENCE_ENABLED=false`), or the `Recurring attributes` group unchecked in the settings of the GUI, disables it while keeping its source.
 
 ## Reading from a URL
 
