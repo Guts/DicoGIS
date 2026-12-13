@@ -331,6 +331,63 @@ def test_reference_imposed_by_the_environment(qtbot, monkeypatch, tmp_path):
     assert widget.get_reference_source() == str(tmp_path)
 
 
+def test_context_mode_strict_by_default(qtbot, monkeypatch):
+    monkeypatch.delenv("DICOGIS_REFERENCE_CONTEXT_MODE", raising=False)
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.get_reference_context_mode() == "strict"
+    assert widget.cbb_reference_context_mode.count() == 2
+    assert widget.get_settings()["reference_context_mode"] == "strict"
+
+    widget.set_settings({"reference_context_mode": "lenient"})
+
+    assert widget.get_reference_context_mode() == "lenient"
+
+
+def test_context_mode_imposed_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_REFERENCE_CONTEXT_MODE", "lenient")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert "reference_context_mode" in widget.imposed_settings()
+    assert widget.get_reference_context_mode() == "lenient"
+    assert "DICOGIS_REFERENCE_CONTEXT_MODE=" in widget.lbl_reference_imposed.text()
+
+
+def test_reference_tested_from_the_settings(qtbot, reference_folder):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+    widget.language = "FR"
+    widget.show()
+
+    widget.lne_reference_source.setText(str(reference_folder))
+    widget.btn_reference_test.click()
+
+    assert widget.lbl_reference_test_result.isVisible()
+    assert "test-reference 2026.12.0" in widget.lbl_reference_test_result.text()
+    assert "1 attributes" in widget.lbl_reference_test_result.text()
+
+    # another reference typed: the result of the previous one is hidden
+    widget.lne_reference_source.setText(
+        str(reference_folder / "missing" / "index.json")
+    )
+    assert not widget.lbl_reference_test_result.isVisible()
+
+    widget.btn_reference_test.click()
+
+    assert "can't be used" in widget.lbl_reference_test_result.text()
+
+
+def test_reference_tested_without_one(qtbot, reference_folder):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    widget.btn_reference_test.click()
+
+    assert "No reference set" in widget.lbl_reference_test_result.text()
+
+
 def test_objects_signed_only_along_the_tracking(qtbot, monkeypatch):
     monkeypatch.delenv("DICOGIS_EXPERIMENTAL_TRACKING", raising=False)
     monkeypatch.delenv("DICOGIS_TRACKING_HASH_FEATURES", raising=False)

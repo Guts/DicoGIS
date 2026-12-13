@@ -20,7 +20,11 @@ from pathlib import Path
 # project
 from dicogis.__about__ import __uri_homepage__
 from dicogis.constants import ISO_TOPIC_CATEGORIES
+from dicogis.reference.catalog import ContextMode
+from dicogis.reference.enrich import open_enricher
+from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
 from dicogis.reference.loader import REFERENCE_SOURCE_ENV_VAR
+from dicogis.reference.policy import CONTEXT_MODE_ENV_VAR
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
 from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
 from dicogis.tracking.scan import TRACKING_ENV_VAR
@@ -29,6 +33,7 @@ from dicogis.ui.color_scheme import (
     UI_COLOR_SCHEME_ENV_VAR,
     apply_color_scheme,
 )
+from dicogis.ui.error_color import set_error_color
 from dicogis.ui.imposed_settings import (
     SECRET_MASK,
     get_env_value,
@@ -38,7 +43,7 @@ from dicogis.ui.imposed_settings import (
     set_widget_value,
 )
 from dicogis.ui.qt_compat import QT_API, uic
-from dicogis.ui.qt_compat.QtCore import QUrl
+from dicogis.ui.qt_compat.QtCore import Qt, QUrl
 from dicogis.ui.qt_compat.QtGui import QDesktopServices
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
@@ -83,6 +88,11 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
     "export_raw_path": ("cbx_export_raw_path", "DICOGIS_EXPORT_RAW_PATH", "False"),
     # empty: no reference, the inventory isn't enriched
     "reference_source": ("lne_reference_source", REFERENCE_SOURCE_ENV_VAR, ""),
+    "reference_context_mode": (
+        "cbb_reference_context_mode",
+        CONTEXT_MODE_ENV_VAR,
+        ContextMode.STRICT.value,
+    ),
     "iso_contact_email": ("lne_iso_contact_email", "DICOGIS_ISO_CONTACT_EMAIL", ""),
     "iso_contact_organisation": (
         "lne_iso_contact_organisation",
@@ -140,6 +150,12 @@ class SettingsWidget(QWidget):
         # setting -> environment variable imposing it
         self._imposed: dict[str, str] = {}
 
+        # language of the inventories, giving the default locales of the reference
+        self.language: str | None = None
+
+        for mode in ContextMode:
+            self.cbb_reference_context_mode.addItem("", mode.value)  # retranslate_ui()
+
         self.cbb_iso_topic_category.addItem("", "")
         for topic_category in ISO_TOPIC_CATEGORIES:
             self.cbb_iso_topic_category.addItem(topic_category, topic_category)
@@ -149,6 +165,10 @@ class SettingsWidget(QWidget):
         self._init_env_vars()
 
         self.cbx_debug.toggled.connect(self.apply_debug_logging)
+        self.btn_reference_test.clicked.connect(self.test_reference)
+        self.lne_reference_source.textChanged.connect(
+            lambda: self.lbl_reference_test_result.setVisible(False)
+        )
         self.cbx_parallel_scan.toggled.connect(self._update_dependent_widgets)
         self.cbx_experimental_tracking.toggled.connect(self._update_dependent_widgets)
         self._update_dependent_widgets()
@@ -354,6 +374,54 @@ class SettingsWidget(QWidget):
         """
         return self.lne_reference_source.text().strip() or None
 
+    def get_reference_context_mode(self) -> str:
+        """Return how an attribute whose context isn't met is used.
+
+        Returns:
+            strict or lenient
+        """
+        return self.cbb_reference_context_mode.currentData()
+
+    def test_reference(self) -> None:
+        """Read the reference of the field and tell what it holds, or why it can't
+        be used."""
+        source = self.get_reference_source()
+        error = True
+        if source is None:
+            message = self.tr("No reference set: the inventories aren't enriched.")
+            error = False
+        else:
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                enricher = open_enricher(
+                    language=self.language,
+                    source=source,
+                    enabled=True,
+                    context_mode=self.get_reference_context_mode(),
+                )
+            except (ReferenceSourceError, ReferenceVersionError) as err:
+                message = self.tr("The reference can't be used: {error}").format(
+                    error=err
+                )
+            else:
+                catalog = enricher.catalog
+                message = self.tr(
+                    "{name} {version}: {attributes} attributes and {models} dataset "
+                    "models, for {locales}."
+                ).format(
+                    name=catalog.name,
+                    version=catalog.version,
+                    attributes=len(catalog.attributes),
+                    models=len(catalog.models),
+                    locales=", ".join(catalog.locales),
+                )
+                error = False
+            finally:
+                QApplication.restoreOverrideCursor()
+        set_error_color(self.lbl_reference_test_result, error)
+        self.lbl_reference_test_result.setText(message)
+        self.lbl_reference_test_result.setVisible(True)
+
     def get_publish_timeout(self) -> float:
         """Return how long to wait for a catalog.
 
@@ -460,6 +528,18 @@ class SettingsWidget(QWidget):
         self.lne_reference_source.setPlaceholderText(
             self.tr("Folder or URL, e.g. https://example.org/reference/")
         )
+        self.btn_reference_test.setText(self.tr("Test"))
+        self.btn_reference_test.setToolTip(
+            self.tr("Read the reference and tell what it holds")
+        )
+        self.lbl_reference_context_mode.setText(self.tr("Context of the attributes:"))
+        for index, label in enumerate(
+            (
+                self.tr("Required: an attribute applies only in its context"),
+                self.tr("Optional: an attribute applies everywhere"),
+            )
+        ):
+            self.cbb_reference_context_mode.setItemText(index, label)
 
         self.grp_iso19139.setTitle(self.tr("ISO 19139 records"))
         self.lbl_iso_contact_email.setText(self.tr("Contact email:"))

@@ -12,6 +12,7 @@ Usage from the repo root folder:
 # ##################################
 
 # standard library
+import json
 import os
 import sys
 import types
@@ -87,3 +88,43 @@ def fake_qgis_auth_select(
     fake_module.create_auth_config_select = _create
     monkeypatch.setitem(sys.modules, "dicogis.publishing.qgis_auth_select", fake_module)
     return selectors
+
+
+@pytest.fixture
+def reference_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Write a reference of one attribute in a folder, its cache kept in tmp_path.
+
+    Returns:
+        folder holding index.json
+    """
+    monkeypatch.setenv("DICOGIS_CACHE_DIR", str(tmp_path / "cache"))
+    for variable in ("DICOGIS_REFERENCE_SOURCE", "DICOGIS_REFERENCE_ENABLED"):
+        monkeypatch.delenv(variable, raising=False)
+    root = tmp_path / "reference"
+    files = {
+        "index.json": {
+            "name": "test-reference",
+            "version": "2026.12.0",
+            "format_version": "0.4.0",
+            "locales": {"fr-FR": ["schemas/fr-FR/commun.json"]},
+        },
+        "schemas/fr-FR/commun.json": {
+            "locale": "fr-FR",
+            "name": "commun",
+            "title": "Commun",
+            "fields": [
+                {
+                    "id": "fr-FR/commun/code-insee",
+                    "name": "CODE_INSEE",
+                    "title": "Code INSEE",
+                    "description": "Code officiel géographique de la commune.",
+                    "type": "string",
+                }
+            ],
+        },
+    }
+    for relative_path, content in files.items():
+        path = root / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(content), encoding="utf-8")
+    return root
