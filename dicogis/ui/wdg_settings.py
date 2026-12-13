@@ -23,7 +23,7 @@ from dicogis.constants import ISO_TOPIC_CATEGORIES
 from dicogis.reference.catalog import ContextMode
 from dicogis.reference.enrich import open_enricher
 from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
-from dicogis.reference.loader import REFERENCE_SOURCE_ENV_VAR
+from dicogis.reference.loader import REFERENCE_SOURCE_ENV_VAR, ReferenceSettings
 from dicogis.reference.policy import CONTEXT_MODE_ENV_VAR
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
 from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
@@ -405,17 +405,30 @@ class SettingsWidget(QWidget):
                 )
             else:
                 catalog = enricher.catalog
-                message = self.tr(
-                    "{name} {version}: {attributes} attributes and {models} dataset "
-                    "models, for {locales}."
-                ).format(
-                    name=catalog.name,
-                    version=catalog.version,
-                    attributes=len(catalog.attributes),
-                    models=len(catalog.models),
-                    locales=", ".join(catalog.locales),
-                )
-                error = False
+                if catalog.locales:
+                    message = self.tr(
+                        "{name} {version}: {attributes} attributes and {models} "
+                        "dataset models, for {locales}."
+                    ).format(
+                        name=catalog.name,
+                        version=catalog.version,
+                        attributes=len(catalog.attributes),
+                        models=len(catalog.models),
+                        locales=", ".join(catalog.locales),
+                    )
+                    error = False
+                else:
+                    asked = ReferenceSettings.from_environment(
+                        language=self.language, source=source, enabled=True
+                    )
+                    message = self.tr(
+                        "{name} {version} describes nothing for {locales}: change the "
+                        "language, or set DICOGIS_REFERENCE_LOCALES."
+                    ).format(
+                        name=catalog.name,
+                        version=catalog.version,
+                        locales=", ".join(asked.locales),
+                    )
             finally:
                 QApplication.restoreOverrideCursor()
         set_error_color(self.lbl_reference_test_result, error)

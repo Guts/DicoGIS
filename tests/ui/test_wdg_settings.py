@@ -379,6 +379,19 @@ def test_reference_tested_from_the_settings(qtbot, reference_folder):
     assert "can't be used" in widget.lbl_reference_test_result.text()
 
 
+def test_reference_tested_for_another_language(qtbot, reference_folder):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+    widget.language = "EN"
+
+    widget.lne_reference_source.setText(str(reference_folder))
+    widget.btn_reference_test.click()
+
+    assert "describes nothing for en-GB, en" in (
+        widget.lbl_reference_test_result.text()
+    )
+
+
 def test_reference_tested_without_one(qtbot, reference_folder):
     widget = SettingsWidget()
     qtbot.addWidget(widget)
