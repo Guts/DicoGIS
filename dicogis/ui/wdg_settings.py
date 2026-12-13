@@ -24,6 +24,7 @@ from dicogis.reference.catalog import ContextMode
 from dicogis.reference.enrich import open_enricher
 from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
 from dicogis.reference.loader import (
+    INDEX_FILENAME,
     REFERENCE_ENABLED_ENV_VAR,
     REFERENCE_SOURCE_ENV_VAR,
     ReferenceSettings,
@@ -52,6 +53,7 @@ from dicogis.ui.qt_compat.QtGui import QDesktopServices
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QCheckBox,
+    QFileDialog,
     QGroupBox,
     QStyleFactory,
     QWidget,
@@ -172,6 +174,7 @@ class SettingsWidget(QWidget):
         self._init_env_vars()
 
         self.cbx_debug.toggled.connect(self.apply_debug_logging)
+        self.btn_reference_browse.clicked.connect(self.browse_reference)
         self.btn_reference_test.clicked.connect(self.test_reference)
         self.lne_reference_source.textChanged.connect(
             lambda: self.lbl_reference_test_result.setVisible(False)
@@ -258,6 +261,8 @@ class SettingsWidget(QWidget):
             self.cbx_experimental_tracking.isChecked()
             and "tracking_hash_features" not in self._imposed
         )
+        # the field is read-only when imposed: nothing to pick
+        self.btn_reference_browse.setEnabled("reference_source" not in self._imposed)
 
     def _mark_imposed_settings(self) -> None:
         """Lock the settings imposed by an environment variable and tell it in their
@@ -400,6 +405,42 @@ class SettingsWidget(QWidget):
         """
         return self.cbb_reference_context_mode.currentData()
 
+    def browse_reference(self) -> None:
+        """Pick the folder of a reference, holding its index.json, then test it. A
+        folder without one is refused, the field left as it was."""
+        current = Path(self.get_reference_source() or Path.home())
+        folder = QFileDialog.getExistingDirectory(
+            self,
+            self.tr("Pick the folder of the reference, holding its {index}").format(
+                index=INDEX_FILENAME
+            ),
+            str(current if current.is_dir() else Path.home()),
+        )
+        # canceled by the user: nothing to tell
+        if not folder:
+            return
+        if not (Path(folder) / INDEX_FILENAME).is_file():
+            self._show_reference_result(
+                self.tr("No {index} in {folder}: not a reference.").format(
+                    index=INDEX_FILENAME, folder=folder
+                ),
+                error=True,
+            )
+            return
+        self.lne_reference_source.setText(folder)
+        self.test_reference()
+
+    def _show_reference_result(self, message: str, error: bool) -> None:
+        """Show what the reference holds, or why it can't be used.
+
+        Args:
+            message: text to show
+            error: whether it tells an error, shown in the error color
+        """
+        set_error_color(self.lbl_reference_test_result, error)
+        self.lbl_reference_test_result.setText(message)
+        self.lbl_reference_test_result.setVisible(True)
+
     def test_reference(self) -> None:
         """Read the reference of the field and tell what it holds, or why it can't
         be used."""
@@ -449,9 +490,7 @@ class SettingsWidget(QWidget):
                     )
             finally:
                 QApplication.restoreOverrideCursor()
-        set_error_color(self.lbl_reference_test_result, error)
-        self.lbl_reference_test_result.setText(message)
-        self.lbl_reference_test_result.setVisible(True)
+        self._show_reference_result(message, error)
 
     def get_publish_timeout(self) -> float:
         """Return how long to wait for a catalog.
@@ -559,6 +598,10 @@ class SettingsWidget(QWidget):
         self.lbl_reference_source.setText(self.tr("Reference:"))
         self.lne_reference_source.setPlaceholderText(
             self.tr("Folder or URL, e.g. https://example.org/reference/")
+        )
+        self.btn_reference_browse.setText(self.tr("Browse"))
+        self.btn_reference_browse.setToolTip(
+            self.tr("Pick the folder of a reference, holding its index.json")
         )
         self.btn_reference_test.setText(self.tr("Test"))
         self.btn_reference_test.setToolTip(

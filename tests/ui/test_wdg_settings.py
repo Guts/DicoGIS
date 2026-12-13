@@ -444,6 +444,41 @@ def test_reference_tested_for_another_language(qtbot, reference_folder):
     )
 
 
+def test_reference_picked_in_a_folder(qtbot, monkeypatch, reference_folder):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+    widget.language = "FR"
+    widget.show()
+    module = "dicogis.ui.wdg_settings.QFileDialog.getExistingDirectory"
+
+    # canceled: nothing changes
+    monkeypatch.setattr(module, lambda *args: "")
+    widget.btn_reference_browse.click()
+    assert widget.get_reference_source() is None
+    assert not widget.lbl_reference_test_result.isVisible()
+
+    # a folder without index.json is refused
+    monkeypatch.setattr(module, lambda *args: str(reference_folder / "schemas"))
+    widget.btn_reference_browse.click()
+    assert widget.get_reference_source() is None
+    assert "No index.json" in widget.lbl_reference_test_result.text()
+
+    # the folder of a reference: set, then tested
+    monkeypatch.setattr(module, lambda *args: str(reference_folder))
+    widget.btn_reference_browse.click()
+    assert widget.get_reference_source() == str(reference_folder)
+    assert widget.lbl_reference_test_result.isVisible()
+    assert "test-reference 2026.12.0" in widget.lbl_reference_test_result.text()
+
+
+def test_reference_not_picked_when_imposed(qtbot, monkeypatch, reference_folder):
+    monkeypatch.setenv("DICOGIS_REFERENCE_SOURCE", str(reference_folder))
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert not widget.btn_reference_browse.isEnabled()
+
+
 def test_reference_tested_without_one(qtbot, reference_folder):
     widget = SettingsWidget()
     qtbot.addWidget(widget)
