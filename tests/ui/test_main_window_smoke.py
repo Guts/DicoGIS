@@ -859,6 +859,14 @@ def test_main_window_tells_whether_the_reference_is_used(
     assert str(reference_folder) in window.btn_reference_state.toolTip()
     assert window._open_enricher().catalog.name == "test-reference"
 
+    # turned off in the settings: the reference is kept but not used
+    window.wdg_settings.grp_reference.setChecked(False)
+    window._update_reference_state()
+    assert "disabled" in window.btn_reference_state.text()
+    assert "Turned off" in window.btn_reference_state.toolTip()
+    assert window._open_enricher() is None
+    window.wdg_settings.grp_reference.setChecked(True)
+
     # a reference that can't be read is left aside, and the indicator tells why
     window.wdg_settings.lne_reference_source.setText(
         str(reference_folder / "missing" / "index.json")

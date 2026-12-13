@@ -977,6 +977,7 @@ class DicoGIS(QMainWindow):
             enricher = open_enricher(
                 language=self.get_selected_language(),
                 source=self.wdg_settings.get_reference_source(),
+                enabled=self.wdg_settings.get_reference_enabled(),
                 context_mode=self.wdg_settings.get_reference_context_mode(),
             )
         except (ReferenceSourceError, ReferenceVersionError) as err:
@@ -988,22 +989,30 @@ class DicoGIS(QMainWindow):
 
     def _update_reference_state(self) -> None:
         """Tell whether the recurring attributes describe the fields of the
-        inventories: no reference set, reference set, or reference that couldn't be
-        read at the last run."""
+        inventories: no reference set or turned off, reference set, or reference that
+        couldn't be read at the last run."""
         source = self.wdg_settings.get_reference_source()
+        enabled = self.wdg_settings.get_reference_enabled()
         if self._reference_error:
             icon, text = "book-x", self.tr("Recurring attributes: reference unreadable")
             tooltip = self.tr("The last inventory wasn't enriched: {error}").format(
                 error=self._reference_error
             )
-        elif ReferenceSettings.from_environment(source=source) is not None:
+        elif (
+            ReferenceSettings.from_environment(source=source, enabled=enabled)
+            is not None
+        ):
             icon, text = "book-check", self.tr("Recurring attributes: enabled")
             tooltip = self.tr("Fields described from the reference {source}").format(
                 source=source
             )
         else:
             icon, text = "book-x", self.tr("Recurring attributes: disabled")
-            tooltip = self.tr("Set a reference of attributes in the settings")
+            tooltip = (
+                self.tr("Turned off in the settings")
+                if source and not enabled
+                else self.tr("Set a reference of attributes in the settings")
+            )
         self.btn_reference_state.setIcon(themed_icon(icon))
         self.btn_reference_state.setText(text)
         self.btn_reference_state.setToolTip(tooltip)
