@@ -355,6 +355,58 @@ def test_context_mode_imposed_by_the_environment(qtbot, monkeypatch):
     assert "DICOGIS_REFERENCE_CONTEXT_MODE=" in widget.lbl_reference_imposed.text()
 
 
+def test_reference_turned_off_with_its_group(qtbot, reference_folder):
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert widget.grp_reference.isCheckable()
+    assert widget.get_reference_enabled() is True
+    assert widget.get_settings()["reference_enabled"] is True
+
+    widget.grp_reference.setChecked(False)
+
+    assert widget.get_reference_enabled() is False
+    assert widget.get_settings()["reference_enabled"] is False
+    # the source is kept, its fields disabled along
+    widget.lne_reference_source.setText(str(reference_folder))
+    assert widget.get_reference_source() == str(reference_folder)
+    assert not widget.btn_reference_test.isEnabled()
+
+    widget.set_settings({"reference_enabled": True})
+    assert widget.get_reference_enabled() is True
+
+
+def test_reference_turned_off_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_REFERENCE_ENABLED", "false")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+
+    assert "reference_enabled" in widget.imposed_settings()
+    assert not widget.grp_reference.isCheckable()
+    assert widget.get_reference_enabled() is False
+    assert "DICOGIS_REFERENCE_ENABLED" in widget.grp_reference.title()
+    assert not widget.lne_reference_source.isEnabled()
+    # the hint telling why stays readable
+    assert widget.lbl_reference_imposed.isEnabled()
+    assert "DICOGIS_REFERENCE_ENABLED=false" in widget.lbl_reference_imposed.text()
+
+    # translated again: still off, the variable named once
+    widget.retranslate_ui()
+    assert widget.get_reference_enabled() is False
+    assert widget.grp_reference.title().count("DICOGIS_REFERENCE_ENABLED") == 1
+
+
+def test_reference_turned_on_by_the_environment(qtbot, monkeypatch):
+    monkeypatch.setenv("DICOGIS_REFERENCE_ENABLED", "true")
+    widget = SettingsWidget()
+    qtbot.addWidget(widget)
+    widget.retranslate_ui()
+
+    assert not widget.grp_reference.isCheckable()
+    assert widget.get_reference_enabled() is True
+    assert widget.lne_reference_source.isEnabled()
+
+
 def test_reference_tested_from_the_settings(qtbot, reference_folder):
     widget = SettingsWidget()
     qtbot.addWidget(widget)

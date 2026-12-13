@@ -23,7 +23,11 @@ from dicogis.constants import ISO_TOPIC_CATEGORIES
 from dicogis.reference.catalog import ContextMode
 from dicogis.reference.enrich import open_enricher
 from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
-from dicogis.reference.loader import REFERENCE_SOURCE_ENV_VAR, ReferenceSettings
+from dicogis.reference.loader import (
+    REFERENCE_ENABLED_ENV_VAR,
+    REFERENCE_SOURCE_ENV_VAR,
+    ReferenceSettings,
+)
 from dicogis.reference.policy import CONTEXT_MODE_ENV_VAR
 from dicogis.storage.database import DATABASE_PATH_ENV_VAR, get_database_path
 from dicogis.tracking.features import HASH_FEATURES_ENV_VAR
@@ -48,6 +52,7 @@ from dicogis.ui.qt_compat.QtGui import QDesktopServices
 from dicogis.ui.qt_compat.QtWidgets import (
     QApplication,
     QCheckBox,
+    QGroupBox,
     QStyleFactory,
     QWidget,
 )
@@ -86,6 +91,8 @@ SETTINGS: dict[str, tuple[str, str, str]] = {
         "True",
     ),
     "export_raw_path": ("cbx_export_raw_path", "DICOGIS_EXPORT_RAW_PATH", "False"),
+    # unchecked: the reference is kept but not used
+    "reference_enabled": ("grp_reference", REFERENCE_ENABLED_ENV_VAR, "True"),
     # empty: no reference, the inventory isn't enriched
     "reference_source": ("lne_reference_source", REFERENCE_SOURCE_ENV_VAR, ""),
     "reference_context_mode": (
@@ -268,7 +275,7 @@ class SettingsWidget(QWidget):
             # field labels are named after their field (lbl_<x> for lne_<x>...)
             label = (
                 None
-                if isinstance(widget, QCheckBox)
+                if isinstance(widget, QCheckBox | QGroupBox)
                 else getattr(self, f"lbl_{widget.objectName().split('_', 1)[1]}")
             )
             mark_imposed(widget, label, env_var)
@@ -365,6 +372,17 @@ class SettingsWidget(QWidget):
             self.cbx_experimental_tracking.isChecked()
             and self.cbx_tracking_hash_features.isChecked()
         )
+
+    def get_reference_enabled(self) -> bool:
+        """Tell whether the recurring attributes enrich the inventories.
+
+        Returns:
+            True if the group of the reference is checked, or imposed checked
+        """
+        if self.grp_reference.isCheckable():
+            return self.grp_reference.isChecked()
+        # imposed by the environment: no longer checkable, see mark_imposed()
+        return bool(self.grp_reference.property("dicogis_imposed_checked"))
 
     def get_reference_source(self) -> str | None:
         """Return the reference of attributes to enrich the inventories with.
@@ -529,12 +547,13 @@ class SettingsWidget(QWidget):
             self.tr("Paths as plain text rather than links (Excel)")
         )
 
-        self.grp_reference.setTitle(self.tr("Reference of attributes"))
+        self.grp_reference.setTitle(self.tr("Recurring attributes"))
         self.lbl_reference_hint.setText(
             self.tr(
                 "Describes the fields from a reference of recurring attributes and "
                 "recognizes the datasets following a published schema: folder or URL "
-                "of its index.json. Left empty, the inventories aren't enriched."
+                "of its index.json. Left empty or unchecked, the inventories aren't "
+                "enriched."
             )
         )
         self.lbl_reference_source.setText(self.tr("Reference:"))

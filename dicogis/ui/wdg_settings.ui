@@ -182,7 +182,10 @@
    <item>
     <widget class="QGroupBox" name="grp_reference">
      <property name="title">
-      <string>Reference of attributes</string>
+      <string>Recurring attributes</string>
+     </property>
+     <property name="checkable">
+      <bool>true</bool>
      </property>
      <layout class="QGridLayout" name="reference_layout">
       <item row="0" column="0" colspan="3">
