@@ -842,3 +842,39 @@ def test_main_window_keeps_publish_folder_after_other_exports(
         window._on_files_processing_finished(total_files=1)
 
         assert window.wdg_tab_publish.get_input_folder() == "previous"
+
+
+def test_main_window_tells_whether_the_reference_is_used(
+    qtbot, monkeypatch, reference_folder
+):
+    window = DicoGIS()
+    qtbot.addWidget(window)
+
+    assert "disabled" in window.btn_reference_state.text()
+
+    window.wdg_settings.lne_reference_source.setText(str(reference_folder))
+    window._update_reference_state()
+
+    assert "enabled" in window.btn_reference_state.text()
+    assert str(reference_folder) in window.btn_reference_state.toolTip()
+    assert window._open_enricher().catalog.name == "test-reference"
+
+    # a reference that can't be read is left aside, and the indicator tells why
+    window.wdg_settings.lne_reference_source.setText(
+        str(reference_folder / "missing" / "index.json")
+    )
+
+    assert window._open_enricher() is None
+    assert "unreadable" in window.btn_reference_state.text()
+    assert "index.json" in window.btn_reference_state.toolTip()
+
+    # the settings canceled: nothing changed, the error stays
+    monkeypatch.setattr(window.dlg_settings, "edit", lambda: False)
+    window.edit_settings()
+    assert "unreadable" in window.btn_reference_state.text()
+
+    # the settings validated: the error is forgotten until the next run
+    monkeypatch.setattr(window.dlg_settings, "edit", lambda: True)
+    monkeypatch.setattr(window.settings, "save_settings", lambda parent: None)
+    window.edit_settings()
+    assert "enabled" in window.btn_reference_state.text()
