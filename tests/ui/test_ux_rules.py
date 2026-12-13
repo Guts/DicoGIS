@@ -38,7 +38,8 @@ def _group_hint(widget: QWidget) -> QLabel | None:
     Returns:
         the hint label, None if there's none
     """
-    group = widget.parentWidget()
+    # a checkable group holds its own setting
+    group = widget if isinstance(widget, QGroupBox) else widget.parentWidget()
     while group is not None and not isinstance(group, QGroupBox):
         group = group.parentWidget()
     if group is None:

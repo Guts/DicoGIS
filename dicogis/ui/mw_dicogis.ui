@@ -136,6 +136,16 @@
          </property>
         </widget>
        </item>
+       <item row="3" column="0" colspan="3">
+        <widget class="QToolButton" name="btn_reference_state">
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextBesideIcon</enum>
+         </property>
+        </widget>
+       </item>
       </layout>
      </widget>
     </item>

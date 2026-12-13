@@ -41,6 +41,9 @@ from dicogis.reference.catalog import ContextMode
 # ########## Globals ###############
 # ##################################
 
+# environment variable giving the general mode: strict or lenient
+CONTEXT_MODE_ENV_VAR = "DICOGIS_REFERENCE_CONTEXT_MODE"
+
 logger = logging.getLogger(__name__)
 
 ATTRIBUTE_RULE_PREFIX = "attribute:"
@@ -86,9 +89,7 @@ class ContextPolicy:
         Returns:
             the policy
         """
-        general = _parse_mode(
-            mode or getenv("DICOGIS_REFERENCE_CONTEXT_MODE"), ContextMode.STRICT
-        )
+        general = _parse_mode(mode or getenv(CONTEXT_MODE_ENV_VAR), ContextMode.STRICT)
         dataset_rules: list[tuple[str, ContextMode]] = []
         attribute_modes: dict[str, ContextMode] = {}
         model_modes: dict[str, ContextMode] = {}

@@ -82,7 +82,7 @@ def set_widget_value(widget: QWidget, value: str | bool | int | float) -> None:
         widget: widget holding a setting
         value: value, as read from the environment or options.ini, or typed
     """
-    if isinstance(widget, QCheckBox):
+    if isinstance(widget, QCheckBox | QGroupBox):
         widget.setChecked(bool(str2bool(value)))
     elif isinstance(widget, QSpinBox):
         try:
@@ -110,7 +110,7 @@ def get_widget_value(widget: QWidget) -> bool | int | str:
     Returns:
         value of the setting
     """
-    if isinstance(widget, QCheckBox):
+    if isinstance(widget, QCheckBox | QGroupBox):
         return widget.isChecked()
     if isinstance(widget, QSpinBox):
         return widget.value()
@@ -126,14 +126,19 @@ def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
     A text or number field becomes read-only: its value stays readable, in the
     contrast of the enabled text, and reachable with the keyboard. A checkbox or a
     combo box, which Qt can't make read-only, is disabled: the hint of its group,
-    enabled text, lists the variables of the group and their values.
+    enabled text, lists the variables of the group and their values. A checkable
+    group loses its checkbox, which would disable its fields along: once imposed
+    unchecked, its fields are disabled one by one, its hint apart.
 
     Args:
         widget: widget holding the setting
-        label: its label; None for a checkbox, which is its own label
+        label: its label; None for a checkbox or a group, which hold their own
         env_var: name of the variable imposing it
     """
     value = SECRET_MASK if is_secret(env_var) else getenv(env_var, "")
+    if isinstance(widget, QGroupBox):
+        _impose_group(widget, env_var, value)
+        return
     if isinstance(widget, QLineEdit):
         widget.setReadOnly(True)
     elif isinstance(widget, QAbstractSpinBox):
@@ -155,6 +160,37 @@ def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
     _show_in_group_hint(widget, f"{env_var}={value}")
 
 
+def _impose_group(group: QGroupBox, env_var: str, value: str) -> None:
+    """Lock a checkable group imposed by an environment variable.
+
+    Args:
+        group: checkable group holding the setting
+        env_var: name of the variable imposing it
+        value: its value, as shown
+    """
+    # once per group: called again at each translation, when it's no longer checkable
+    if group.isCheckable():
+        checked = group.isChecked()
+        group.setCheckable(False)
+        group.setProperty("dicogis_imposed_checked", checked)
+    hint_name = f"lbl_{group.objectName().removeprefix('grp_')}_imposed"
+    if not group.property("dicogis_imposed_checked"):
+        for child in group.findChildren(QWidget):
+            if child.objectName() != hint_name:
+                child.setEnabled(False)
+    group.setToolTip(
+        QCoreApplication.translate(
+            "ImposedSettings", "Set by the environment variable {variable}={value}"
+        ).format(variable=env_var, value=value)
+    )
+    group.setTitle(
+        QCoreApplication.translate(
+            "ImposedSettings", "{label} (set by {variable})"
+        ).format(label=group.title(), variable=env_var)
+    )
+    _show_in_group_hint(group, f"{env_var}={value}")
+
+
 def _show_in_group_hint(widget: QWidget, assignment: str) -> None:
     """Add a variable to the hint of the group holding a widget: the QLabel named
     after the group (lbl_<x>_imposed in grp_<x>), hidden until then.
@@ -163,7 +199,7 @@ def _show_in_group_hint(widget: QWidget, assignment: str) -> None:
         widget: widget holding an imposed setting
         assignment: variable and its value, as `NAME=value`
     """
-    group = widget.parentWidget()
+    group = widget if isinstance(widget, QGroupBox) else widget.parentWidget()
     while group is not None and not isinstance(group, QGroupBox):
         group = group.parentWidget()
     if group is None:

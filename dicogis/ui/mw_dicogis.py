@@ -45,7 +45,9 @@ from dicogis.listing.geodata_listing import parse_schemas
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.publishing import geonetwork, udata
 from dicogis.publishing.report import PublishReport
-from dicogis.reference.enrich import load_enricher
+from dicogis.reference.enrich import ReferenceEnricher, open_enricher
+from dicogis.reference.errors import ReferenceSourceError, ReferenceVersionError
+from dicogis.reference.loader import ReferenceSettings
 from dicogis.tracking.scan import folder_scope, pg_service_scope
 from dicogis.tracking.tracker import DatasetChange, TrackingStatus
 from dicogis.ui.dialogs.dlg_about import AboutDialog
@@ -159,6 +161,8 @@ class DicoGIS(QMainWindow):
 
         # settings: a dialog created once, whose form is read when running
         self.dlg_settings = SettingsDialog(self)
+        # why the reference couldn't be read at the last run, if so
+        self._reference_error: str | None = None
         self.wdg_settings = self.dlg_settings.wdg_settings
 
         # store vars as attr
@@ -297,6 +301,7 @@ class DicoGIS(QMainWindow):
             QShortcut(QKeySequence(keys), self, self._on_run_shortcut)
         self.btn_open_output.clicked.connect(self._open_output)
         self.btn_browse_output.clicked.connect(self._browse_output)
+        self.btn_reference_state.clicked.connect(self.edit_settings)
         self.tab_main.currentChanged.connect(self._on_tab_changed)
         self._init_menus()
 
@@ -375,6 +380,8 @@ class DicoGIS(QMainWindow):
         """Open the settings dialog and save the settings once validated."""
         if self.dlg_settings.edit():
             self.settings.save_settings(self)
+            self._reference_error = None
+        self._update_reference_state()
 
     # =================================================================================
 
@@ -429,6 +436,9 @@ class DicoGIS(QMainWindow):
                     OutputFormats(self.cbb_output_format.itemData(index))
                 ],
             )
+
+        self.wdg_settings.language = new_lang
+        self._update_reference_state()
 
         self.tab_main.setTabText(TAB_FILES, self.tr("Files"))
         self.tab_main.setTabText(TAB_DATABASE, self.tr("Database"))
@@ -949,14 +959,63 @@ class DicoGIS(QMainWindow):
             opt_raw_path=self.wdg_settings.cbx_export_raw_path.isChecked(),
             catalog_record_settings=self._catalog_record_settings(),
             inventory_context=context,
-            enricher=load_enricher(
-                language=self.get_selected_language(),
-                source=self.wdg_settings.get_reference_source(),
-            ),
+            enricher=self._open_enricher(),
         )
         self.set_status_message(
             self.tr("Output: {path}").format(path=self.serializer.output_path)
         )
+
+    def _open_enricher(self) -> ReferenceEnricher | None:
+        """Read the reference of attributes of the settings. One that can't be read
+        is left aside: the inventory goes on, and the reference indicator tells why.
+
+        Returns:
+            the enricher, None if no reference is set or it can't be read
+        """
+        self._reference_error = None
+        try:
+            enricher = open_enricher(
+                language=self.get_selected_language(),
+                source=self.wdg_settings.get_reference_source(),
+                enabled=self.wdg_settings.get_reference_enabled(),
+                context_mode=self.wdg_settings.get_reference_context_mode(),
+            )
+        except (ReferenceSourceError, ReferenceVersionError) as err:
+            logger.warning(f"Reference of attributes not used: {err}")
+            self._reference_error = str(err)
+            enricher = None
+        self._update_reference_state()
+        return enricher
+
+    def _update_reference_state(self) -> None:
+        """Tell whether the recurring attributes describe the fields of the
+        inventories: no reference set or turned off, reference set, or reference that
+        couldn't be read at the last run."""
+        source = self.wdg_settings.get_reference_source()
+        enabled = self.wdg_settings.get_reference_enabled()
+        if self._reference_error:
+            icon, text = "book-x", self.tr("Recurring attributes: reference unreadable")
+            tooltip = self.tr("The last inventory wasn't enriched: {error}").format(
+                error=self._reference_error
+            )
+        elif (
+            ReferenceSettings.from_environment(source=source, enabled=enabled)
+            is not None
+        ):
+            icon, text = "book-check", self.tr("Recurring attributes: enabled")
+            tooltip = self.tr("Fields described from the reference {source}").format(
+                source=source
+            )
+        else:
+            icon, text = "book-x", self.tr("Recurring attributes: disabled")
+            tooltip = (
+                self.tr("Turned off in the settings")
+                if source and not enabled
+                else self.tr("Set a reference of attributes in the settings")
+            )
+        self.btn_reference_state.setIcon(themed_icon(icon))
+        self.btn_reference_state.setText(text)
+        self.btn_reference_state.setToolTip(tooltip)
 
     def _catalog_record_settings(self) -> CatalogRecordSettings:
         """Settings of the ISO 19139 records, from the settings dialog: a field left
