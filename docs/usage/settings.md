@@ -41,6 +41,7 @@ In the GUI, a variable imposes its setting over `options.ini`, in `File > Settin
 | `DICOGIS_OUTPUT_FORMAT`             | `--output-format` (`excel`, `json`, `udata` or `iso19139`) | `excel` |
 | `DICOGIS_POSTGRES_EXCLUDED_SCHEMAS` | `--pg-excluded-schemas` (separated by spaces or commas) | none, see [Inventory of PostGIS](./inventory_postgis.md) |
 | `DICOGIS_QUICK_FAIL`                | `--opt-quick-fail`                               | `false`       |
+| `DICOGIS_XLSX_SUMMARY_MAX_ERRORS`   | none: datasets in error listed on the summary of the Excel workbook, the others counted | `50` |
 
 #### About the parallel folder scan
 
