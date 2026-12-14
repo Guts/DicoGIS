@@ -29,7 +29,6 @@ from typing import Literal
 # 3rd party library
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE, Cell
-from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
@@ -39,7 +38,7 @@ from dicogis.__about__ import __title__, __version__
 from dicogis.constants import UNDEFINED_CRS_VALUES
 from dicogis.export.base_serializer import MetadatasetSerializerBase
 from dicogis.export.xlsx_attributes import AttributesCollector
-from dicogis.export.xlsx_summary import KINDS, SummaryCounts, SummaryWriter
+from dicogis.export.xlsx_summary import KINDS, SummaryCounts, SummaryWriter, note
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
@@ -100,24 +99,28 @@ GEOMETRY = XlsxColumn("geometrie", max_width=20)
 CRS = (
     XlsxColumn("srs", max_width=40),
     XlsxColumn("srs_type", max_width=14),
-    XlsxColumn("codepsg", max_width=14),
+    XlsxColumn("codepsg", max_width=14, note="codepsg_note"),
 )
 EXTENT_KEYS = ("bbox_west", "bbox_south", "bbox_east", "bbox_north")
-EXTENT = tuple(XlsxColumn(key, kind="coord", max_width=14) for key in EXTENT_KEYS)
+EXTENT = tuple(
+    XlsxColumn(key, kind="coord", max_width=14, note="bbox_note") for key in EXTENT_KEYS
+)
 DATES = (
-    XlsxColumn("date_crea", kind="date", max_width=14),
-    XlsxColumn("date_actu", kind="date", max_width=14),
+    XlsxColumn("date_crea", kind="date", max_width=14, note="date_crea_note"),
+    XlsxColumn("date_actu", kind="date", max_width=14, note="date_actu_note"),
 )
 FORMAT = XlsxColumn("format", max_width=24)
-DEPENDENCIES = XlsxColumn("li_depends", max_width=60)
-SIZE = XlsxColumn("tot_size", kind="size", max_width=14)
-FIELDS = XlsxColumn("li_chps", max_width=60)
-GDAL_WARNINGS = XlsxColumn("gdal_warn", max_width=60)
+DEPENDENCIES = XlsxColumn("li_depends", max_width=60, note="li_depends_note")
+SIZE = XlsxColumn("tot_size", kind="size", max_width=14, note="tot_size_note")
+FIELDS = XlsxColumn("li_chps", max_width=60, note="li_chps_note")
+GDAL_WARNINGS = XlsxColumn("gdal_warn", max_width=60, note="gdal_warn_note")
 # status since the previous inventory, second column of each sheet when tracked
-TRACKING_STATUS = XlsxColumn("tracking_status", max_width=16)
+TRACKING_STATUS = XlsxColumn(
+    "tracking_status", max_width=16, note="tracking_status_note"
+)
 # with a reference: dataset model followed, before the errors in the sheets of vector
 # datasets, and the description of the fields in the sheets of the attributes
-DATASET_MODEL = XlsxColumn("dataset_model", max_width=40)
+DATASET_MODEL = XlsxColumn("dataset_model", max_width=40, note="dataset_model_note")
 REFERENCE_COLUMNS = (
     XlsxColumn("attr_ref_id", max_width=30),
     XlsxColumn("attr_ref_title", max_width=30),
@@ -204,7 +207,7 @@ SHEETS: dict[str, tuple[str, tuple[XlsxColumn, ...]]] = {
             *EXTENT,
             FORMAT,
             FIELDS,
-            XlsxColumn("gdal_err", max_width=60),
+            XlsxColumn("gdal_err", max_width=60, note="gdal_warn_note"),
         ),
     ),
 }
@@ -231,7 +234,7 @@ DICTIONARY_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
     (
         XlsxColumn("attr_field", max_width=30),
         XlsxColumn("attr_datasets_count", kind="int", max_width=12),
-        XlsxColumn("attr_types", max_width=30),
+        XlsxColumn("attr_types", max_width=30, note="attr_types_note"),
         XlsxColumn("attr_lengths", max_width=14),
         XlsxColumn("attr_datasets", max_width=80),
     ),
@@ -380,9 +383,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         sheet.append([self.localized_strings.get(col.key, col.key) for col in columns])
         for index, column in enumerate(columns, start=1):
             if column.note and (text := self.localized_strings.get(column.note)):
-                comment = Comment(text, __title__)
-                comment.width, comment.height = 320, 120  # in points
-                sheet.cell(row=1, column=index).comment = comment
+                sheet.cell(row=1, column=index).comment = note(text)
 
     def post_serializing(self) -> None:
         """Lay out the sheets, write the sheets of the attributes and the summary, and

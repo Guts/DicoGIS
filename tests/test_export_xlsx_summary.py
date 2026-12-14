@@ -150,6 +150,20 @@ def test_counts_by_kind_of_dataset(tmp_path):
     assert "Raster files" not in rows
 
 
+def test_warnings_header_explained(tmp_path):
+    output = _write(tmp_path)
+
+    texts = _texts()
+    sheet = load_workbook(output)[texts["sheet_summary"]]
+    comments = {
+        cell.value: cell.comment.text
+        for row in sheet.iter_rows()
+        for cell in row
+        if cell.comment is not None
+    }
+    assert comments == {texts["sum_warnings"]: texts["sum_warnings_note"]}
+
+
 def test_kind_of_dataset_links_to_its_sheet(tmp_path):
     sheet = load_workbook(_write(tmp_path))["Summary"]
     links = {

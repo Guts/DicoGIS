@@ -161,4 +161,17 @@
     <nodata>Any compatible geographic data (.shp / .tab) has been found.</nodata>
     <err_nobjet>No feature in this data.</err_nobjet>
     <err_corrupt> Corrupt file</err_corrupt>
+<!-- Output file: comments explaining the headers -->
+    <date_crea_note>Date of the file on the disk, not of the data: copying the file changes it. On Linux and macOS, lacking a creation date, it's the last change of the file or of its properties.</date_crea_note>
+    <date_actu_note>Date of the last modification of the file on the disk, not of the data it holds.</date_actu_note>
+    <bbox_note>Extent converted to WGS 84 (longitude and latitude, in degrees), whatever the coordinate reference system of the data, to compare datasets with each other. Empty without a known coordinate reference system.</bbox_note>
+    <codepsg_note>Code of the coordinate reference system, after its registry: EPSG, ESRI, IGNF… Empty when GDAL recognizes none.</codepsg_note>
+    <tot_size_note>Size of the file and of the files coming with it ("Dependencies" column), or of the whole folder of a file database (FileGDB).</tot_size_note>
+    <li_depends_note>Files of the same name next to the main file (.dbf, .shx, .prj, .cpg of a Shapefile, .aux.xml, .ovr of a raster…): to copy or move with it.</li_depends_note>
+    <li_chps_note>Fields of the data: name (type, length, precision). The "Attributes" sheet gives one per row.</li_chps_note>
+    <gdal_warn_note>Error or warning met while reading, from GDAL or DicoGIS. The name of the dataset is then in red: it was not read, or partly (empty layer…).</gdal_warn_note>
+    <dataset_model_note>Dataset model of the reference followed by the dataset, with its version and, in brackets, the share of the fields of the model found in the dataset.</dataset_model_note>
+    <tracking_status_note>Compared to the last inventory of the same folder or service. new: never seen. unchanged: same files. touched: files saved again, same content. modified: fields, objects, extent or coordinate reference system changed. moved: same content, elsewhere. error: not read. Datasets gone are in the "Changes" sheet.</tracking_status_note>
+    <attr_types_note>Types met for this field name, with their count when there are several: a field typed differently from a dataset to another is to harmonize.</attr_types_note>
+    <sum_warnings_note>Datasets read with an error or a warning (empty layer, unreadable file…). The message is in the last column of their sheet.</sum_warnings_note>
 </lang>

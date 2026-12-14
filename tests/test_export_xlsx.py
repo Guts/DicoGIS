@@ -22,7 +22,11 @@ from openpyxl import load_workbook
 
 # project
 from dicogis.export.to_xlsx import (
+    ATTRIBUTES_SHEET,
     CELL_MAX_LENGTH,
+    CHANGES_SHEET,
+    DATASET_MODEL,
+    DICTIONARY_SHEET,
     SHEETS,
     TRACKING_STATUS,
     WARNING_STYLE,
@@ -395,6 +399,36 @@ def test_unknown_dataset_writes_nothing():
 
     assert serializer.serialize_metadaset(MetaDataset(name="mystery")) is None
     assert serializer.sheets == {}
+
+
+def _notes() -> set[str]:
+    """Keys of the comments explaining a header, in every sheet."""
+    sheets = [*SHEETS.values(), ATTRIBUTES_SHEET, DICTIONARY_SHEET, CHANGES_SHEET]
+    columns = [column for _, sheet_columns in sheets for column in sheet_columns]
+    return {column.note for column in (*columns, DATASET_MODEL) if column.note}
+
+
+@pytest.mark.parametrize("language", ["EN", "FR", "ES"])
+def test_header_notes_translated(language: str):
+    texts = TextsManager(locale_folder=Path("locale")).load_texts(
+        language_code=language
+    )
+
+    for key in (*_notes(), "sum_warnings_note"):
+        assert texts.get(key), key
+
+
+def test_headers_explained_by_a_comment():
+    sheet = _tracked_serializer().get_sheet("vector")
+
+    comments = {
+        cell.value: cell.comment.text for cell in sheet[1] if cell.comment is not None
+    }
+    texts = _en_texts()
+    assert comments[texts["tracking_status"]] == texts["tracking_status_note"]
+    assert comments[texts["codepsg"]] == texts["codepsg_note"]
+    assert comments[texts["bbox_west"]] == texts["bbox_note"]
+    assert texts["nomfic"] not in comments
 
 
 def test_saved_workbook_layout(tmp_path: Path):
