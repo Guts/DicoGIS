@@ -28,6 +28,8 @@ At the end of an analysis, `Open` opens the output with the default application.
 
 In the `Output` group, below the tabs, `Output format` picks an Excel workbook, JSON files, JSON files for uData or ISO 19139 XML files. The output name is set when the folder is picked, from its name and the date, and follows the format: a `.xlsx` file for a workbook, a folder for the others. A relative name is relative to the analyzed folder. For a database, the default name comes from the service and the date, in the working folder. A name typed in the field, or picked with `Browse…`, is kept. A publication writes no output: the group is hidden in the `Publish` tab.
 
+At the bottom of the group, an indicator tells whether the [recurring attributes](./reference_attributes.md#enriching-the-inventories) describe the fields: enabled, disabled, or reference unreadable at the last run, the tooltip telling why. Clicking it opens the settings.
+
 ## Settings
 
 ```{image} ../static/img/dicogis_gui_options_light.png
@@ -40,7 +42,7 @@ In the `Output` group, below the tabs, `Output format` picks an Excel workbook, 
 :class: only-dark
 ```
 
-`File > Settings…` holds the interface style and its appearance (as the system, light or dark; both hidden inside QGIS, which sets them), the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the contact and the topic category of the ISO 19139 records, the network timeout of the publication, and the tracking of the changes between inventories (experimental) with its database. `OK` saves them, `Cancel` puts back the previous ones.
+`File > Settings…` holds the interface style and its appearance (as the system, light or dark; both hidden inside QGIS, which sets them), the notification sound and the debug logs, the analysis options (stop at the first error, parallel folder scan), the output options (opening at the end of a run, sizes, paths), the reference of recurring attributes and the mode of its contexts, the contact and the topic category of the ISO 19139 records, the network timeout of the publication, and the tracking of the changes between inventories (experimental) with its database. `OK` saves them, `Cancel` puts back the previous ones.
 
 They match the options and environment variables of the command line, see [settings](./settings.md). A setting given by an environment variable is locked and says so; the environment variables of DicoGIS are listed at the bottom, secrets hidden.
 
