@@ -959,7 +959,14 @@ class TestInventoryTracking(unittest.TestCase):
         self.assertEqual(tables.cell(row=2, column=2).value, "new")
         self.assertEqual(
             [cell.value for cell in workbook["Changes"][2]],
-            ["new", "postgresql://service=srv_a/public.roads", None],
+            [
+                "new",
+                "public.roads",
+                None,
+                "first scan",
+                "postgresql://service=srv_a/public.roads",
+                None,
+            ],
         )
 
 
