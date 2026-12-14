@@ -28,6 +28,8 @@ A self-porting utility that lists the geospatial datasets of a folder tree or of
 
 - supports the main GIS file formats ([list](./usage/inventory_files.md#formats)) and PostGIS databases, through `pg_service.conf`
 - serializes results as an Excel workbook (`.xlsx`), JSON files or ISO 19139 XML files
+- describes the fields from a [reference of recurring attributes](./usage/reference_attributes.md) (INSEE code, SIREN...) and recognizes the datasets following a published schema
+- tracks the changes between two inventories (experimental, see [settings](./usage/settings.md#tracking-of-the-datasets-experimental))
 - publishes metadata to a [uData](https://github.com/opendatateam/udata) catalog (the one behind <https://www.data.gouv.fr>) or to a [GeoNetwork](https://geonetwork-opensource.org/) 4.4 catalog
 - usable through a minimalist graphical interface (GUI) or as command-line (CLI)
 - open source (Apache 2)
