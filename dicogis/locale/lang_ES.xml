@@ -161,4 +161,17 @@
     <nodata>Ningún dato compatible encontrado.</nodata>
     <err_nobjet>Ningún objeto en este dato.</err_nobjet>
     <err_corrupt> Archivo corupto </err_corrupt>
+<!-- Output file: comments explaining the headers -->
+    <date_crea_note>Fecha del archivo en el disco, no de los datos: copiar el archivo la cambia. En Linux y macOS, a falta de fecha de creación, es la del último cambio del archivo o de sus propiedades.</date_crea_note>
+    <date_actu_note>Fecha de la última modificación del archivo en el disco, no de los datos que contiene.</date_actu_note>
+    <bbox_note>Extensión convertida a WGS 84 (longitud y latitud, en grados), sea cual sea el sistema de coordenadas de los datos, para comparar los conjuntos entre sí. Vacía sin sistema de coordenadas conocido.</bbox_note>
+    <codepsg_note>Código del sistema de coordenadas, precedido de su registro: EPSG, ESRI, IGNF… Vacío cuando GDAL no reconoce ninguno.</codepsg_note>
+    <tot_size_note>Tamaño del archivo y de los archivos que lo acompañan (columna «Relacionados»), o de toda la carpeta de una base de datos de archivos (FileGDB).</tot_size_note>
+    <li_depends_note>Archivos del mismo nombre junto al archivo principal (.dbf, .shx, .prj, .cpg de un Shapefile, .aux.xml, .ovr de un ráster…): copiar o mover con él.</li_depends_note>
+    <li_chps_note>Campos de los datos: nombre (tipo, longitud, precisión). La hoja «Atributos» da uno por fila.</li_chps_note>
+    <gdal_warn_note>Error o advertencia encontrado en la lectura, de GDAL o de DicoGIS. El nombre del conjunto aparece entonces en rojo: no se leyó, o solo en parte (capa vacía…).</gdal_warn_note>
+    <dataset_model_note>Modelo de datos del referencial seguido por el conjunto, con su versión y, entre paréntesis, la parte de los campos del modelo encontrados en el conjunto.</dataset_model_note>
+    <tracking_status_note>Comparado con el último inventario de la misma carpeta o servicio. nuevo: nunca visto. sin cambios: mismos archivos. tocado: archivos guardados de nuevo, mismo contenido. modificado: campos, objetos, extensión o sistema de coordenadas cambiados. movido: mismo contenido, en otro lugar. con error: no leído. Los conjuntos desaparecidos están en la hoja «Cambios».</tracking_status_note>
+    <attr_types_note>Tipos encontrados para este nombre de campo, con su número cuando hay varios: un mismo campo con tipos distintos de un conjunto a otro debe armonizarse.</attr_types_note>
+    <sum_warnings_note>Conjuntos leídos con un error o una advertencia (capa vacía, archivo ilegible…). El mensaje está en la última columna de su hoja.</sum_warnings_note>
 </lang>

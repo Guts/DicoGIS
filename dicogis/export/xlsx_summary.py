@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from openpyxl.chart import BarChart, Reference
 from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.comments import Comment
 from openpyxl.drawing.line import LineProperties
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
@@ -56,6 +57,9 @@ AXIS_COLOR = "D9D9D9"
 MUTED_COLOR = "666666"
 # values of a distribution shown, the others summed up as "Other"
 MAX_DISTRIBUTION_VALUES = 8
+
+# size of the comment explaining a header, in points
+NOTE_SIZE = (320, 120)
 
 # sheet id -> key of the kind of dataset in the translated strings
 KINDS: dict[str, str] = {
@@ -145,6 +149,20 @@ class SummaryCounts:
 # ##############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def note(text: str) -> Comment:
+    """Comment explaining a header, shown when hovering its cell.
+
+    Args:
+        text: explanation
+
+    Returns:
+        comment to set on the cell
+    """
+    comment = Comment(text, __title__)
+    comment.width, comment.height = NOTE_SIZE
+    return comment
 
 
 def _duration(seconds: float) -> str:
@@ -401,7 +419,9 @@ class SummaryWriter:
         )
         first = self.row
         for column, key in enumerate(headers, start=1):
-            self.sheet.cell(self.row, column, self.text(key))
+            cell = self.sheet.cell(self.row, column, self.text(key))
+            if text := self.strings.get(f"{key}_note"):
+                cell.comment = note(text)
 
         rows_values = []
         for sheet_id, kind_key in KINDS.items():

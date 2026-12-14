@@ -161,4 +161,17 @@
     <nodata>Aucune donnée géographique compatible trouvée.</nodata>
     <err_nobjet>Aucun objet dans cette donnée.</err_nobjet>
     <err_corrupt> Fichier corrompu </err_corrupt>
+<!-- Output file: comments explaining the headers -->
+    <date_crea_note>Date du fichier sur le disque, pas de la donnée : copier le fichier la change. Sous Linux et macOS, faute de date de création, c'est celle du dernier changement du fichier ou de ses propriétés.</date_crea_note>
+    <date_actu_note>Date de la dernière modification du fichier sur le disque, pas de la donnée qu'il contient.</date_actu_note>
+    <bbox_note>Emprise convertie en WGS 84 (longitude et latitude, en degrés), quel que soit le système de coordonnées de la donnée, pour comparer les jeux entre eux. Vide sans système de coordonnées connu.</bbox_note>
+    <codepsg_note>Code du système de coordonnées, précédé de son registre : EPSG, ESRI, IGNF… Vide quand GDAL n'en reconnaît aucun.</codepsg_note>
+    <tot_size_note>Taille du fichier et des fichiers qui l'accompagnent (colonne « Dépendances »), ou de tout le dossier d'une base fichier (FileGDB).</tot_size_note>
+    <li_depends_note>Fichiers du même nom à côté du fichier principal (.dbf, .shx, .prj, .cpg d'un Shapefile, .aux.xml, .ovr d'un raster…) : à copier ou déplacer avec lui.</li_depends_note>
+    <li_chps_note>Champs de la donnée : nom (type, longueur, précision). La feuille « Attributs » en donne un par ligne.</li_chps_note>
+    <gdal_warn_note>Erreur ou avertissement rencontré à la lecture, de GDAL ou de DicoGIS. Le nom du jeu est alors en rouge : il n'a pas été lu, ou incomplètement (couche vide…).</gdal_warn_note>
+    <dataset_model_note>Modèle de données du référentiel suivi par le jeu, avec sa version et, entre parenthèses, la part des champs du modèle trouvés dans le jeu.</dataset_model_note>
+    <tracking_status_note>Comparé au dernier inventaire du même dossier ou service. nouveau : jamais vu. inchangé : mêmes fichiers. touché : fichiers réenregistrés, même contenu. modifié : champs, objets, emprise ou système de coordonnées changés. déplacé : même contenu, ailleurs. en erreur : non lu. Les jeux disparus sont dans la feuille « Changements ».</tracking_status_note>
+    <attr_types_note>Types rencontrés pour ce nom de champ, avec leur nombre quand il y en a plusieurs : un même champ typé différemment d'un jeu à l'autre est à harmoniser.</attr_types_note>
+    <sum_warnings_note>Jeux lus avec une erreur ou un avertissement (couche vide, fichier illisible…). Le message est dans la dernière colonne de leur feuille.</sum_warnings_note>
 </lang>
