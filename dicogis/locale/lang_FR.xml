@@ -36,7 +36,8 @@
     <attr_layer>Couche</attr_layer>
     <attr_field>Champ</attr_field>
     <attr_alias>Alias</attr_alias>
-    <attr_description>Description</attr_description>
+    <attr_description>Description (donnée)</attr_description>
+    <attr_description_note>Description écrite dans le jeu de données lui-même : commentaire du champ (PostGIS, GeoPackage, FileGDB…). Vide pour les formats qui n'en stockent pas (Shapefile, MapInfo, GeoJSON…). La description issue du référentiel d'attributs est dans « Référentiel : description ».</attr_description_note>
     <attr_type>Type</attr_type>
     <attr_length>Longueur</attr_length>
     <attr_precision>Précision</attr_precision>

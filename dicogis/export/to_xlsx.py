@@ -29,6 +29,7 @@ from typing import Literal
 # 3rd party library
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE, Cell
+from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
@@ -80,11 +81,14 @@ class XlsxColumn:
         kind: kind of the values, setting their number format
         max_width: maximal width, in characters: a longer value is cut on screen,
             whole in the cell
+        note: key in the translated strings of a comment on its header, explaining
+            the column
     """
 
     key: str
     kind: Literal["text", "int", "float", "coord", "date", "size", "link"] = "text"
     max_width: int = 30
+    note: str | None = None
 
 
 NAME = XlsxColumn("nomfic", max_width=40)
@@ -214,7 +218,8 @@ ATTRIBUTES_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
         XlsxColumn("attr_layer", max_width=30),
         XlsxColumn("attr_field", max_width=30),
         XlsxColumn("attr_alias", max_width=30),
-        XlsxColumn("attr_description", max_width=60),
+        # read in the dataset, apart from the description of the reference
+        XlsxColumn("attr_description", max_width=60, note="attr_description_note"),
         XlsxColumn("attr_type", max_width=18),
         XlsxColumn("attr_length", kind="int", max_width=10),
         XlsxColumn("attr_precision", kind="int", max_width=10),
@@ -358,11 +363,26 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             sheet = self.workbook.create_sheet(
                 title=self.localized_strings.get(title_key, sheet_id)
             )
-            headers = [self.localized_strings.get(col.key, col.key) for col in columns]
-            sheet.append(headers)
+            self._write_headers(sheet, columns)
             self.sheets[sheet_id] = sheet
-            self._widths[sheet_id] = [0] * len(headers)
+            self._widths[sheet_id] = [0] * len(columns)
         return self.sheets[sheet_id]
+
+    def _write_headers(self, sheet: Worksheet, columns: Iterable[XlsxColumn]) -> None:
+        """Write the headers of a sheet in its first row, with the comment explaining
+        a column when it has one.
+
+        Args:
+            sheet: empty sheet
+            columns: its columns
+        """
+        columns = tuple(columns)
+        sheet.append([self.localized_strings.get(col.key, col.key) for col in columns])
+        for index, column in enumerate(columns, start=1):
+            if column.note and (text := self.localized_strings.get(column.note)):
+                comment = Comment(text, __title__)
+                comment.width, comment.height = 320, 120  # in points
+                sheet.cell(row=1, column=index).comment = comment
 
     def post_serializing(self) -> None:
         """Lay out the sheets, write the sheets of the attributes and the summary, and
@@ -577,7 +597,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         if not rows:
             return
         sheet = self.workbook.create_sheet(title=title)
-        sheet.append([self.localized_strings.get(col.key, col.key) for col in columns])
+        self._write_headers(sheet, columns)
         widths = [0] * len(columns)
         for row_index, values in enumerate(rows, start=2):
             for index, column in enumerate(columns):
