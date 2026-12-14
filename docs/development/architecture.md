@@ -46,6 +46,14 @@ Adding an output format means: a serializer in `dicogis/export`, registered in t
 
 The GUI runs a publication in a `QThread`, or in a `QgsTask` inside QGIS (`dicogis/publishing/qgis_task.py`). Both report and cancel through `ProgressReporter`.
 
+## Local database
+
+`dicogis/storage/` holds the state of DicoGIS from one run to the next, in a SQLite file read through the standard `sqlite3` module, so that it works inside QGIS without a new dependency. Its schema and how it's upgraded: see [local database](./database.md).
+
+## Reference of recurring attributes
+
+`dicogis/reference/` reads a reference of recurring attributes, a separate store DicoGIS only reads (see [the guide](../usage/reference_attributes.md)), from a folder or a URL through `dicogis/utils/http/`, cached in the cache folder. `ReferenceCatalog.lookup()` finds the attribute describing a field, `ReferenceCatalog.match_model()` the dataset model a dataset follows, and `ReferenceEnricher` (`enrich.py`) applies both to a dataset read, before it's serialized. `normalize_name()` follows the same contract as the validator of the reference: change one with the other. Neither Typer nor Qt there: the `reference` commands are in `dicogis/cli/cmd_reference.py`.
+
 ## GUI
 
 The GUI is meant to be reusable inside QGIS (>= 4.4, Qt >= 6.8), where Qt is reached through `qgis.PyQt`:
