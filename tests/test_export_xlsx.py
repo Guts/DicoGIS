@@ -41,7 +41,7 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
-from dicogis.tracking.tracker import DatasetChange, TrackingStatus
+from dicogis.tracking.tracker import ChangedAspect, DatasetChange, TrackingStatus
 from dicogis.utils.texts import TextsManager
 
 
@@ -551,12 +551,64 @@ def test_changes_sheet_lists_every_status_but_unchanged(tmp_path: Path):
     workbook = load_workbook(tmp_path / "inventory.xlsx")
     assert workbook.sheetnames.count("Changes") == 1
     rows = [[cell.value for cell in row] for row in workbook["Changes"].iter_rows()]
-    assert rows == [
-        ["Since last inventory", "Location", "Moved from"],
-        ["moved", "/data/b.shp", "/old/b.shp"],
-        ["gone", "/data/c.shp", None],
-        ["new", "/data/d.shp", None],
+    assert [[row[0], row[1], row[4], row[5]] for row in rows] == [
+        ["Since last inventory", "Dataset", "Location", "Moved from"],
+        ["moved", "b.shp", "/data/b.shp", "/old/b.shp"],
+        ["new", "d.shp", "/data/d.shp", None],
+        ["gone", "c.shp", "/data/c.shp", None],
     ]
+
+
+def test_changes_sheet_tells_what_changed_and_when(tmp_path: Path):
+    serializer = _tracked_serializer(output_path=tmp_path / "inventory.xlsx")
+    dataset = _vector(path=Path("data/parcels.shp").absolute())
+    row_index = serializer.serialize_metadaset(dataset)
+    serializer.write_tracking(
+        [
+            DatasetChange(
+                dataset.stable_location,
+                TrackingStatus.MODIFIED,
+                changed=(ChangedAspect.FIELDS, ChangedAspect.FEATURES_COUNT),
+                features_count=(4, 3),
+                compared_to="2026-12-01T08:30:00+00:00",
+            ),
+            DatasetChange("/data/gpkg.gpkg#roads", TrackingStatus.NEW),
+        ]
+    )
+
+    serializer.post_serializing()
+
+    sheet = load_workbook(tmp_path / "inventory.xlsx")["Changes"]
+    modified, new = sheet[2], sheet[3]
+    assert modified[1].value == "parcels.shp"
+    assert modified[1].hyperlink.location == f"'Vectors'!A{row_index}"
+    assert modified[2].value == "fields, objects: 3 → 4"
+    expected = datetime(2026, 12, 1, 8, 30, tzinfo=timezone.utc).astimezone()
+    assert modified[3].value == expected.replace(tzinfo=None)
+    assert modified[3].number_format == "yyyy-mm-dd hh:mm"
+    assert new[1].value == "gpkg.gpkg / roads"
+    assert new[1].hyperlink is None
+    assert new[3].value == "first scan"
+
+
+def test_summary_counts_the_statuses(tmp_path: Path):
+    serializer = _tracked_serializer(output_path=tmp_path / "inventory.xlsx")
+    serializer.write_tracking(
+        [
+            DatasetChange("/data/a.shp", TrackingStatus.UNCHANGED),
+            DatasetChange("/data/b.shp", TrackingStatus.UNCHANGED),
+            DatasetChange("/data/c.shp", TrackingStatus.MODIFIED),
+        ]
+    )
+
+    assert serializer.tracking_summary() == [("modified", 1), ("unchanged", 2)]
+    serializer.post_serializing()
+    values = [
+        cell.value
+        for row in load_workbook(tmp_path / "inventory.xlsx")["Summary"]
+        for cell in row
+    ]
+    assert "Since last inventory" in values
 
 
 def test_no_changes_sheet_without_changes(tmp_path: Path):
@@ -574,3 +626,20 @@ def test_status_labels_translated(status):
     for language in ("EN", "FR", "ES"):
         texts = TextsManager(locale_folder=Path("locale")).load_texts(language)
         assert texts.get(f"tracking_{status.value}")
+
+
+@pytest.mark.parametrize("language", ["EN", "FR", "ES"])
+def test_changes_strings_translated(language: str):
+    texts = TextsManager(locale_folder=Path("locale")).load_texts(
+        language_code=language
+    )
+
+    for key in (
+        "tracking_details",
+        "tracking_compared_to",
+        "tracking_first_scan",
+        "by_tracking_status",
+        *(f"tracking_{aspect.value}" for aspect in ChangedAspect),
+    ):
+        assert texts.get(key), key
+    assert "{before}" in texts["tracking_features_count"]

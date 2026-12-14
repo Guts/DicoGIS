@@ -189,4 +189,14 @@
     <fix_not_supported>Format ou variante non pris en charge par ce GDAL : convertir la donnée (GeoPackage) ou mettre GDAL à jour.</fix_not_supported>
     <fix_encoding>Vérifier l'encodage des textes (fichier .cpg d'un Shapefile) et le réenregistrer en UTF-8.</fix_encoding>
     <fix_other>Ouvrir la donnée dans QGIS pour reproduire l'erreur ; si QGIS la lit, signaler un bug à DicoGIS.</fix_other>
+<!-- Output file: changes since the last inventory -->
+    <tracking_details>Ce qui a changé</tracking_details>
+    <tracking_compared_to>Comparé à l'analyse du</tracking_compared_to>
+    <tracking_compared_to_note>Début de l'inventaire précédent du même dossier ou service, auquel ce jeu est comparé. « première analyse » : aucun inventaire précédent, tous les jeux sont nouveaux.</tracking_compared_to_note>
+    <tracking_first_scan>première analyse</tracking_first_scan>
+    <by_tracking_status>Depuis le dernier inventaire</by_tracking_status>
+    <tracking_fields>champs</tracking_fields>
+    <tracking_features_count>objets : {before} → {after}</tracking_features_count>
+    <tracking_features>objets modifiés, même nombre</tracking_features>
+    <tracking_other>emprise, SCR, géométrie ou format</tracking_other>
 </lang>

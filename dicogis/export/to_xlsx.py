@@ -20,6 +20,7 @@ Author:       Julien Moura (@geojulien)
 
 # Standard library
 import logging
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -30,6 +31,7 @@ from typing import Literal
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE, Cell
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -47,7 +49,7 @@ from dicogis.models.metadataset import (
     MetaRasterDataset,
     MetaVectorDataset,
 )
-from dicogis.tracking.tracker import DatasetChange, TrackingStatus
+from dicogis.tracking.tracker import ChangedAspect, DatasetChange, TrackingStatus
 from dicogis.utils.formatters import repair_gdal_text
 
 
@@ -68,6 +70,7 @@ NUMBER_FORMATS: dict[str, str] = {
     "float": "General",
     "coord": "0.0000",
     "date": "yyyy-mm-dd",
+    "datetime": "yyyy-mm-dd hh:mm",
 }
 
 
@@ -85,7 +88,9 @@ class XlsxColumn:
     """
 
     key: str
-    kind: Literal["text", "int", "float", "coord", "date", "size", "link"] = "text"
+    kind: Literal[
+        "text", "int", "float", "coord", "date", "datetime", "size", "link"
+    ] = "text"
     max_width: int = 30
     note: str | None = None
 
@@ -241,14 +246,31 @@ DICTIONARY_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
 )
 
 # sheet of the changes since the previous inventory, when tracked: every status but
-# unchanged
+# unchanged, the most telling first
 CHANGES_SHEET: tuple[str, tuple[XlsxColumn, ...]] = (
     "sheet_changes",
     (
         TRACKING_STATUS,
+        XlsxColumn("attr_dataset", max_width=40),
+        XlsxColumn("tracking_details", max_width=50),
+        XlsxColumn(
+            "tracking_compared_to",
+            kind="datetime",
+            max_width=18,
+            note="tracking_compared_to_note",
+        ),
         XlsxColumn("tracking_location", max_width=80),
         XlsxColumn("tracking_moved_from", max_width=80),
     ),
+)
+CHANGES_ORDER: tuple[TrackingStatus, ...] = (
+    TrackingStatus.MODIFIED,
+    TrackingStatus.MOVED,
+    TrackingStatus.NEW,
+    TrackingStatus.GONE,
+    TrackingStatus.ERROR,
+    TrackingStatus.TOUCHED,
+    TrackingStatus.UNCHANGED,
 )
 
 # ##############################################################################
@@ -402,6 +424,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             summary=self.summary,
             context=self.context,
             reference=self.reference_summary(),
+            tracking=self.tracking_summary(),
             options=[
                 self.localized_strings.get(key, key)
                 for key in (
@@ -565,24 +588,106 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
 
     def write_changes_sheet(self) -> None:
         """Write the sheet of the changes since the previous inventory, a row per
-        dataset not unchanged, when tracked. Written again at each save."""
+        dataset not unchanged, the most telling first, its name linked to its row.
+        Written again at each save."""
+        changes = sorted(
+            (
+                change
+                for change in self.changes
+                if change.status != TrackingStatus.UNCHANGED
+            ),
+            key=lambda change: (CHANGES_ORDER.index(change.status), change.location),
+        )
         rows = [
             {
                 TRACKING_STATUS.key: self.status_label(change.status),
+                "attr_dataset": self.dataset_name(change.location),
+                "tracking_details": self.change_details(change),
+                "tracking_compared_to": self.compared_to(change.compared_to),
                 "tracking_location": change.location,
                 "tracking_moved_from": change.moved_from,
             }
-            for change in self.changes
-            if change.status != TrackingStatus.UNCHANGED
+            for change in changes
         ]
-        self.write_derived_sheet("changes", CHANGES_SHEET, rows)
+        sheet = self.write_derived_sheet("changes", CHANGES_SHEET, rows)
+        if sheet is None:
+            return
+        for row_index, change in enumerate(changes, start=2):
+            if change.location in self._rows:
+                sheet_id, row = self._rows[change.location]
+                cell = sheet.cell(row=row_index, column=2)
+                cell.hyperlink = Hyperlink(
+                    ref=cell.coordinate,
+                    location=f"'{self.sheets[sheet_id].title}'!A{row}",
+                )
+                cell.style = "Hyperlink"
+
+    def tracking_summary(self) -> list[tuple[str, int]]:
+        """Datasets by status since the previous inventory, for the summary.
+
+        Returns:
+            (translated status, count), in the order of the statuses, empty when
+            untracked
+        """
+        counts = Counter(change.status for change in self.changes)
+        return [
+            (self.status_label(status), counts[status])
+            for status in CHANGES_ORDER
+            if counts[status]
+        ]
+
+    @staticmethod
+    def dataset_name(location: str) -> str:
+        """Name of a dataset, from its location.
+
+        Args:
+            location: location, as tracked: path, PostgreSQL URI, or a layer of a
+                file database after a `#`
+
+        Returns:
+            name of its file or table, with its layer
+        """
+        base, _, layer = location.partition("#")
+        name = base.rstrip("/").rsplit("/", 1)[-1]
+        return f"{name} / {layer}" if layer else name
+
+    def change_details(self, change: DatasetChange) -> str | None:
+        """What changed in a dataset modified, as text.
+
+        Args:
+            change: change of the dataset
+
+        Returns:
+            the aspects changed, separated by commas, None when not modified
+        """
+        details = []
+        for aspect in change.changed:
+            text = self.localized_strings.get(f"tracking_{aspect.value}", aspect.value)
+            if aspect == ChangedAspect.FEATURES_COUNT and change.features_count:
+                after, before = change.features_count
+                text = text.format(before=before, after=after)
+            details.append(text)
+        return ", ".join(details) or None
+
+    def compared_to(self, started_at: str | None) -> datetime | str:
+        """Start of the scan a change compares to, in local time.
+
+        Args:
+            started_at: ISO 8601 date, in UTC, None for the first scan of a scope
+
+        Returns:
+            the local date and time, or the text telling a first scan
+        """
+        if started_at is None:
+            return self.localized_strings.get("tracking_first_scan", "-")
+        return datetime.fromisoformat(started_at).astimezone()
 
     def write_derived_sheet(
         self,
         name: str,
         sheet_definition: tuple[str, tuple[XlsxColumn, ...]],
         rows: list[dict],
-    ) -> None:
+    ) -> Worksheet | None:
         """Write a sheet computed from the datasets written, replacing its previous
         version, after the sheets of the datasets. No sheet without rows.
 
@@ -590,13 +695,16 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             name: name of the sheet, in the name of its table
             sheet_definition: key of its title, columns
             rows: values keyed like the columns
+
+        Returns:
+            the sheet, None without rows
         """
         title_key, columns = sheet_definition
         title = self.localized_strings.get(title_key, title_key)
         if title in self.workbook.sheetnames:
             self.workbook.remove(self.workbook[title])
         if not rows:
-            return
+            return None
         sheet = self.workbook.create_sheet(title=title)
         self._write_headers(sheet, columns)
         widths = [0] * len(columns)
@@ -610,6 +718,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                     widths[index], len(self._set_cell(cell, column, value))
                 )
         self.lay_out_sheet(sheet, columns, widths, f"{__title__}_{name}")
+        return sheet
 
     # ------------ Tracking ---------------------
 
@@ -952,11 +1061,11 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             )
             cell.style = "Hyperlink"
             return label
-        if column.kind == "date" and isinstance(value, datetime):
+        if column.kind in ("date", "datetime") and isinstance(value, datetime):
             # Excel stores no time zone
             cell.value = value.replace(tzinfo=None)
-            cell.number_format = NUMBER_FORMATS["date"]
-            return "0000-00-00"
+            cell.number_format = NUMBER_FORMATS[column.kind]
+            return NUMBER_FORMATS[column.kind]
         if column.kind == "size":
             cell.value = value
             cell.number_format = self.size_number_format
