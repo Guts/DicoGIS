@@ -133,6 +133,7 @@ caption: Contribute
 development/contribute
 development/environment
 development/architecture
+development/database
 development/tests
 development/documentation
 development/translation

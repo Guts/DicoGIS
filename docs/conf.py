@@ -123,6 +123,7 @@ exclude_patterns = [
     "output/*",
     # generated, only included by other pages
     "usage/_*.md",
+    "development/_*.md",
     # generated: sample datasets and outputs, to download
     "_samples",
 ]
@@ -347,6 +348,16 @@ def generate_outputs_tables(_):
     write_if_changed(docs_dir / "usage/_samples_command.md", f"```sh\n{command}\n```\n")
 
 
+def generate_database_model(_):
+    """Generate the model of the local database from its migrations, included by
+    development/database.md."""
+    from database_model import database_model
+
+    write_if_changed(
+        Path(__file__).parent / "development/_database_model.md", database_model()
+    )
+
+
 def _command_lines(command: list[str]) -> list[list[str]]:
     """Split a command line, one option and its value per line.
 
@@ -378,4 +389,5 @@ def setup(app):
     app.connect("builder-inited", run_apidoc)
     app.connect("builder-inited", generate_cli_reference)
     app.connect("builder-inited", generate_outputs_tables)
+    app.connect("builder-inited", generate_database_model)
     app.connect("autodoc-process-docstring", drop_pyqt_signal_docstring)

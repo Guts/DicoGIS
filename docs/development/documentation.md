@@ -40,6 +40,7 @@ Some pages are generated from the code when the build starts (`builder-inited` e
 | `docs/_samples/` | sample datasets made up by `docs/samples.py`, and the outputs of DicoGIS on them: files to download, examples of the metadata read |
 | `docs/usage/_xlsx_columns.md`, `docs/usage/_iso19139_fields.md` | the serializers, by `docs/reference_tables.py`, which holds the descriptions of the columns and fields; the examples come from the workbook of the samples |
 | `docs/usage/_samples_command.md` | the command run on the samples |
+| `docs/development/_database_model.md` | the migrations of the local database, by `docs/database_model.py` |
 | `docs/misc/dependencies.md`, `docs/misc/licenses.md` | the installed packages, by pipdeptree and pip-licenses, in the CI only |
 
 A column of the workbook or a field of the ISO 19139 records added without its description in `docs/reference_tables.py` makes the build fail.
