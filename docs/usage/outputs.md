@@ -6,7 +6,7 @@ What DicoGIS writes for each output format (`--output-format`, or the selector b
 
 `excel`: one `.xlsx` file, with one sheet per kind of dataset analyzed, after a summary.
 
-The summary, first sheet, tells how the workbook was made (DicoGIS and GDAL versions, date and duration, folder, PostGIS services and ignored schemas, formats, options) and what it holds: the datasets, layers, features, size and warnings of each kind of dataset, linked to its sheet, then the datasets by format, by coordinate reference system and by geometry type, each a table and its bar chart. A layer of a file database counts as a dataset there. Its values are numbers, not formulas: they don't follow a change made in the other sheets.
+The summary, first sheet, tells how the workbook was made (DicoGIS and GDAL versions, date and duration, folder, PostGIS services and ignored schemas, formats, options) and what it holds: the datasets, layers, features, size and warnings of each kind of dataset, linked to its sheet, then the [datasets to fix](#datasets-in-error), if any, then the datasets by format, by coordinate reference system and by geometry type, each a table and its bar chart. A layer of a file database counts as a dataset there. Its values are numbers, not formulas: they don't follow a change made in the other sheets.
 
 Each sheet is an Excel table: banded rows, a filter on each column, first row and column frozen. Counts, sizes, coordinates and dates are numbers, formatted but sortable. The extent is in WGS 84, comparable from a dataset to another. A dataset read with an error or a warning (an empty layer...) has its name highlighted and the message in the last column. A comment on a header explains a column whose content isn't obvious: dates of the files rather than of the data, extent in WGS 84, code of the coordinate reference system and its registry, size with the dependencies, errors, dataset model, status since the last inventory, types of a field name in the dictionary, warnings of the summary. Printed, a sheet fits the width of an A4 page, in landscape, with its headers on each page.
 
@@ -20,6 +20,20 @@ With a [reference of recurring attributes](./reference_attributes.md#enriching-t
 With the [tracking of the datasets](./settings.md#tracking-of-the-datasets-experimental) enabled (experimental), each sheet of datasets has a second column, `Since last inventory`, with the status of the dataset, of the layer for a file database, and a last sheet, `Changes`, lists every dataset not unchanged: new, touched, modified, moved (with its former location), gone or in error.
 
 The columns of each sheet, with examples: see [Metadata read](./metadata.md). Example: {download}`dicogis_samples.xlsx <../_samples/dicogis_samples.xlsx>`.
+
+### Datasets in error
+
+A dataset read with an error or a warning is listed on the summary, under `Datasets to fix`, after the counts (whose warnings link there): first the number of datasets by reason, each with an action suggested to fix them, then each dataset, its name linking to its row, a link to its folder and the message. The first 50 are listed, the others counted: filter the last column of the sheets to see them all (`DICOGIS_XLSX_SUMMARY_MAX_ERRORS` changes that number, see [settings](./settings.md#shared-cli-and-gui)).
+
+| Reason | Suggested action |
+| :----- | :--------------- |
+| No feature in this data | Check that the data must be empty; otherwise, load it again from its source or delete it. |
+| Corrupt file | Open the file in QGIS; if it fails too, restore it from a backup or its source. |
+| `GDAL: CPLE_OpenFailed`, `GDAL: CPLE_FileIO`, `FileNotFoundError`, `PermissionError` | Check that the file exists, is readable by the account running DicoGIS and isn't locked by another program. |
+| `GDAL: CPLE_NotSupported` | Format or variant not supported by the GDAL of DicoGIS: convert the data (GeoPackage) or upgrade GDAL. |
+| `UnicodeDecodeError` | Check the encoding of the texts (`.cpg` file of a Shapefile) and save it again in UTF-8. |
+| Relation unreadable as a layer (PostGIS) | Check that the relation is a table or a view readable by the account of the service (`SELECT` privilege, declared geometry). |
+| Any other | Open the data in QGIS to reproduce the error; if QGIS reads it, [report a bug](https://github.com/Guts/DicoGIS/issues/) with the message. |
 
 ## JSON files
 

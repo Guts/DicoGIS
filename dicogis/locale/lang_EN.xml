@@ -173,5 +173,20 @@
     <dataset_model_note>Dataset model of the reference followed by the dataset, with its version and, in brackets, the share of the fields of the model found in the dataset.</dataset_model_note>
     <tracking_status_note>Compared to the last inventory of the same folder or service. new: never seen. unchanged: same files. touched: files saved again, same content. modified: fields, objects, extent or coordinate reference system changed. moved: same content, elsewhere. error: not read. Datasets gone are in the "Changes" sheet.</tracking_status_note>
     <attr_types_note>Types met for this field name, with their count when there are several: a field typed differently from a dataset to another is to harmonize.</attr_types_note>
-    <sum_warnings_note>Datasets read with an error or a warning (empty layer, unreadable file…). The message is in the last column of their sheet.</sum_warnings_note>
+    <sum_warnings_note>Datasets read with an error or a warning (empty layer, unreadable file…). The message is in the last column of their sheet, and the link leads to the list of the datasets to fix.</sum_warnings_note>
+<!-- Output file: datasets to fix, on the summary -->
+    <summary_errors>Datasets to fix</summary_errors>
+    <errors_help>How to fix these errors (documentation)</errors_help>
+    <err_reason>Reason</err_reason>
+    <err_action>Suggested action</err_action>
+    <err_message>Message</err_message>
+    <errors_more>… and {} others: filter the last column of the sheets to see them.</errors_more>
+    <err_postgis_layer>Relation unreadable as a layer</err_postgis_layer>
+    <fix_empty>Check that the data must be empty; otherwise, load it again from its source or delete it.</fix_empty>
+    <fix_corrupt>Open the file in QGIS; if it fails too, restore it from a backup or its source.</fix_corrupt>
+    <fix_postgis_layer>Check that the relation is a table or a view readable by the account of the service (SELECT privilege, declared geometry).</fix_postgis_layer>
+    <fix_open>Check that the file exists, is readable by this account and isn't locked by another program.</fix_open>
+    <fix_not_supported>Format or variant not supported by this GDAL: convert the data (GeoPackage) or upgrade GDAL.</fix_not_supported>
+    <fix_encoding>Check the encoding of the texts (.cpg file of a Shapefile) and save it again in UTF-8.</fix_encoding>
+    <fix_other>Open the data in QGIS to reproduce the error; if QGIS reads it, report a bug to DicoGIS.</fix_other>
 </lang>
