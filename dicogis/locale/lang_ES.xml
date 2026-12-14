@@ -173,5 +173,20 @@
     <dataset_model_note>Modelo de datos del referencial seguido por el conjunto, con su versión y, entre paréntesis, la parte de los campos del modelo encontrados en el conjunto.</dataset_model_note>
     <tracking_status_note>Comparado con el último inventario de la misma carpeta o servicio. nuevo: nunca visto. sin cambios: mismos archivos. tocado: archivos guardados de nuevo, mismo contenido. modificado: campos, objetos, extensión o sistema de coordenadas cambiados. movido: mismo contenido, en otro lugar. con error: no leído. Los conjuntos desaparecidos están en la hoja «Cambios».</tracking_status_note>
     <attr_types_note>Tipos encontrados para este nombre de campo, con su número cuando hay varios: un mismo campo con tipos distintos de un conjunto a otro debe armonizarse.</attr_types_note>
-    <sum_warnings_note>Conjuntos leídos con un error o una advertencia (capa vacía, archivo ilegible…). El mensaje está en la última columna de su hoja.</sum_warnings_note>
+    <sum_warnings_note>Conjuntos leídos con un error o una advertencia (capa vacía, archivo ilegible…). El mensaje está en la última columna de su hoja, y el enlace lleva a la lista de los datos a corregir.</sum_warnings_note>
+<!-- Output file: datasets to fix, on the summary -->
+    <summary_errors>Datos a corregir</summary_errors>
+    <errors_help>Cómo corregir estos errores (documentación)</errors_help>
+    <err_reason>Motivo</err_reason>
+    <err_action>Acción sugerida</err_action>
+    <err_message>Mensaje</err_message>
+    <errors_more>… y {} más: filtrar la última columna de las hojas para verlos.</errors_more>
+    <err_postgis_layer>Relación ilegible como capa</err_postgis_layer>
+    <fix_empty>Comprobar que los datos deben estar vacíos; si no, cargarlos de nuevo desde su fuente o eliminarlos.</fix_empty>
+    <fix_corrupt>Abrir el archivo en QGIS; si también falla, restaurarlo desde una copia de seguridad o su fuente.</fix_corrupt>
+    <fix_postgis_layer>Comprobar que la relación es una tabla o una vista legible por la cuenta del servicio (privilegio SELECT, geometría declarada).</fix_postgis_layer>
+    <fix_open>Comprobar que el archivo existe, es legible por esta cuenta y no está bloqueado por otro programa.</fix_open>
+    <fix_not_supported>Formato o variante no soportado por este GDAL: convertir los datos (GeoPackage) o actualizar GDAL.</fix_not_supported>
+    <fix_encoding>Comprobar la codificación de los textos (archivo .cpg de un Shapefile) y guardarlo de nuevo en UTF-8.</fix_encoding>
+    <fix_other>Abrir los datos en QGIS para reproducir el error; si QGIS los lee, informar de un error a DicoGIS.</fix_other>
 </lang>

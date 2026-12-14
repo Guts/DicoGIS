@@ -16,11 +16,21 @@ from functools import lru_cache
 from pathlib import Path
 
 # 3rd party
+import pytest
 from openpyxl import load_workbook
 
 # project
 from dicogis.export.to_xlsx import MetadatasetSerializerXlsx
-from dicogis.export.xlsx_summary import MAX_DISTRIBUTION_VALUES, SummaryCounts, _top
+from dicogis.export.xlsx_summary import (
+    DEFAULT_ACTION,
+    ERROR_ACTIONS,
+    ERRORS_HELP_URL,
+    MAX_DISTRIBUTION_VALUES,
+    MAX_ERRORS_ENV_VAR,
+    SummaryCounts,
+    SummaryWriter,
+    _top,
+)
 from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.inventory_context import InventoryContext
 from dicogis.models.metadataset import (
@@ -164,6 +174,87 @@ def test_warnings_header_explained(tmp_path):
     assert comments == {texts["sum_warnings"]: texts["sum_warnings_note"]}
 
 
+def test_datasets_in_error_by_reason_with_an_action(tmp_path):
+    rows = _summary_rows(_write(tmp_path))
+
+    texts = _texts()
+    assert rows[texts["err_reason"]] == (
+        texts["sum_datasets"],
+        texts["err_action"],
+        *[None] * 4,
+    )
+    assert rows["No feature in this data."][:2] == (1, texts["fix_empty"])
+
+
+def test_dataset_in_error_linked_to_its_row_and_folder(tmp_path):
+    sheet = load_workbook(_write(tmp_path))["Summary"]
+    (name,) = (cell for cell in sheet["A"] if cell.value == "network / nodes")
+
+    assert name.hyperlink.location == "'File databases'!A3"
+    folder = sheet.cell(name.row, 2)
+    assert folder.value == _texts()["browse"]
+    assert folder.hyperlink.target == Path("data").absolute().as_uri()
+    assert sheet.cell(name.row, 3).value == "No feature in this data."
+    (help_link,) = (c for c in sheet["A"] if c.value == _texts()["errors_help"])
+    assert help_link.hyperlink.target == ERRORS_HELP_URL
+
+
+def test_warnings_link_to_the_datasets_in_error(tmp_path):
+    sheet = load_workbook(_write(tmp_path))["Summary"]
+    (heading,) = (c for c in sheet["A"] if c.value == _texts()["summary_errors"])
+
+    warnings = [cell for cell in sheet["G"] if cell.hyperlink is not None]
+    assert [cell.value for cell in warnings] == [1]
+    assert warnings[0].hyperlink.location == f"'Summary'!A{heading.row}"
+
+
+def test_datasets_in_error_listed_up_to_a_maximum(tmp_path, monkeypatch):
+    monkeypatch.setenv(MAX_ERRORS_ENV_VAR, "0")
+
+    rows = _summary_rows(_write(tmp_path))
+
+    assert "network / nodes" not in rows
+    assert _texts()["errors_more"].format(1) in rows
+
+
+def test_no_datasets_in_error_no_section(tmp_path):
+    output = tmp_path / "inventory.xlsx"
+    serializer = MetadatasetSerializerXlsx(
+        localized_strings=_texts(), output_path=output
+    )
+    serializer.serialize_metadaset(_vector())
+    serializer.post_serializing()
+
+    assert _texts()["summary_errors"] not in _summary_rows(output)
+
+
+def test_reason_of_an_error():
+    writer = SummaryWriter(None, _texts(), {}, "0")
+
+    assert writer.reason("err_corrupt") == "Corrupt file"
+    assert writer.reason("4") == "GDAL: CPLE_OpenFailed"
+    assert writer.reason("PermissionError") == "PermissionError"
+    assert writer.reason(None) == _texts()["sum_unknown"]
+
+
+@pytest.mark.parametrize("language", ["EN", "FR", "ES"])
+def test_actions_and_errors_translated(language: str):
+    texts = _texts(language)
+
+    for key in (
+        *ERROR_ACTIONS.values(),
+        DEFAULT_ACTION,
+        "summary_errors",
+        "errors_help",
+        "err_reason",
+        "err_action",
+        "err_message",
+        "err_postgis_layer",
+    ):
+        assert texts.get(key), key
+    assert "{}" in texts["errors_more"]
+
+
 def test_kind_of_dataset_links_to_its_sheet(tmp_path):
     sheet = load_workbook(_write(tmp_path))["Summary"]
     links = {
@@ -190,7 +281,8 @@ def test_distributions_count_the_layers(tmp_path):
 def test_distributions_are_tables_with_a_chart(tmp_path):
     sheet = load_workbook(_write(tmp_path))["Summary"]
 
-    assert len(sheet.tables) == 4
+    # counts, datasets in error by reason and each of them, 3 distributions
+    assert len(sheet.tables) == 6
     # charts aren't read back by openpyxl: counted in the archive
     with zipfile.ZipFile(tmp_path / "inventory.xlsx") as archive:
         charts = [name for name in archive.namelist() if "charts/chart" in name]

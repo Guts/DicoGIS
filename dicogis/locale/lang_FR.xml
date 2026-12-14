@@ -173,5 +173,20 @@
     <dataset_model_note>Modèle de données du référentiel suivi par le jeu, avec sa version et, entre parenthèses, la part des champs du modèle trouvés dans le jeu.</dataset_model_note>
     <tracking_status_note>Comparé au dernier inventaire du même dossier ou service. nouveau : jamais vu. inchangé : mêmes fichiers. touché : fichiers réenregistrés, même contenu. modifié : champs, objets, emprise ou système de coordonnées changés. déplacé : même contenu, ailleurs. en erreur : non lu. Les jeux disparus sont dans la feuille « Changements ».</tracking_status_note>
     <attr_types_note>Types rencontrés pour ce nom de champ, avec leur nombre quand il y en a plusieurs : un même champ typé différemment d'un jeu à l'autre est à harmoniser.</attr_types_note>
-    <sum_warnings_note>Jeux lus avec une erreur ou un avertissement (couche vide, fichier illisible…). Le message est dans la dernière colonne de leur feuille.</sum_warnings_note>
+    <sum_warnings_note>Jeux lus avec une erreur ou un avertissement (couche vide, fichier illisible…). Le message est dans la dernière colonne de leur feuille, et le lien mène à la liste des données à corriger.</sum_warnings_note>
+<!-- Output file: datasets to fix, on the summary -->
+    <summary_errors>Données à corriger</summary_errors>
+    <errors_help>Comment corriger ces erreurs (documentation)</errors_help>
+    <err_reason>Raison</err_reason>
+    <err_action>Action suggérée</err_action>
+    <err_message>Message</err_message>
+    <errors_more>… et {} autres : filtrer la dernière colonne des feuilles pour les voir.</errors_more>
+    <err_postgis_layer>Relation illisible comme couche</err_postgis_layer>
+    <fix_empty>Vérifier que la donnée doit être vide ; sinon, la recharger depuis sa source ou la supprimer.</fix_empty>
+    <fix_corrupt>Ouvrir le fichier dans QGIS ; s'il échoue aussi, le restaurer depuis une sauvegarde ou sa source.</fix_corrupt>
+    <fix_postgis_layer>Vérifier que la relation est une table ou une vue lisible par le compte du service (droit SELECT, géométrie déclarée).</fix_postgis_layer>
+    <fix_open>Vérifier que le fichier existe, est lisible par ce compte et n'est pas verrouillé par un autre logiciel.</fix_open>
+    <fix_not_supported>Format ou variante non pris en charge par ce GDAL : convertir la donnée (GeoPackage) ou mettre GDAL à jour.</fix_not_supported>
+    <fix_encoding>Vérifier l'encodage des textes (fichier .cpg d'un Shapefile) et le réenregistrer en UTF-8.</fix_encoding>
+    <fix_other>Ouvrir la donnée dans QGIS pour reproduire l'erreur ; si QGIS la lit, signaler un bug à DicoGIS.</fix_other>
 </lang>

@@ -19,9 +19,12 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
+from os import getenv
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 # 3rd party library
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.chart import BarChart, Reference
 from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.shapes import GraphicalProperties
@@ -33,8 +36,10 @@ from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 # project
-from dicogis.__about__ import __title__, __version__
+from dicogis.__about__ import __title__, __uri_homepage__, __version__
 from dicogis.utils.environment import get_gdal_version
+from dicogis.utils.formatters import repair_gdal_text
+from dicogis.utils.paths import absolute_path
 
 
 if TYPE_CHECKING:
@@ -60,6 +65,41 @@ MAX_DISTRIBUTION_VALUES = 8
 
 # size of the comment explaining a header, in points
 NOTE_SIZE = (320, 120)
+
+# datasets in error listed on the summary, the others counted: an environment variable
+# sets it
+MAX_ERRORS_ENV_VAR = "DICOGIS_XLSX_SUMMARY_MAX_ERRORS"
+MAX_ERRORS_DEFAULT = 50
+# page of the documentation telling how to fix the datasets in error
+ERRORS_HELP_URL = f"{__uri_homepage__}usage/outputs.html#datasets-in-error"
+
+# type of error (key of the translated strings, GDAL error number, exception) ->
+# key of the action suggested to fix it
+ERROR_ACTIONS: dict[str, str] = {
+    "err_nobjet": "fix_empty",
+    "err_corrupt": "fix_corrupt",
+    "err_postgis_layer": "fix_postgis_layer",
+    "3": "fix_open",  # CPLE_FileIO
+    "4": "fix_open",  # CPLE_OpenFailed
+    "6": "fix_not_supported",  # CPLE_NotSupported
+    "FileNotFoundError": "fix_open",
+    "PermissionError": "fix_open",
+    "UnicodeDecodeError": "fix_encoding",
+}
+DEFAULT_ACTION = "fix_other"
+# GDAL error numbers (CPLErrorNum) -> name, for the reasons of the errors
+GDAL_ERRORS: dict[str, str] = {
+    "1": "CPLE_AppDefined",
+    "2": "CPLE_OutOfMemory",
+    "3": "CPLE_FileIO",
+    "4": "CPLE_OpenFailed",
+    "5": "CPLE_IllegalArg",
+    "6": "CPLE_NotSupported",
+    "7": "CPLE_AssertionFailed",
+    "8": "CPLE_NoWriteAccess",
+    "9": "CPLE_UserInterrupt",
+    "10": "CPLE_ObjectNull",
+}
 
 # sheet id -> key of the kind of dataset in the translated strings
 KINDS: dict[str, str] = {
@@ -95,6 +135,28 @@ class KindCounts:
     warnings: int = 0
 
 
+@dataclass(frozen=True)
+class DatasetInError:
+    """Dataset, or layer, read with an error or a warning.
+
+    Attributes:
+        sheet_id: id of its sheet
+        row: index of its row in its sheet
+        name: name of the dataset, with its layer for a file database
+        folder: folder of its files, None for a table
+        error_type: type of the error: key of the translated strings, GDAL error
+            number or name of an exception
+        message: message of the error, as written in its row
+    """
+
+    sheet_id: str
+    row: int
+    name: str
+    folder: Path | None
+    error_type: str | None
+    message: str
+
+
 @dataclass
 class SummaryCounts:
     """Counts of the datasets written in the workbook, made while writing.
@@ -105,6 +167,7 @@ class SummaryCounts:
         crs: rows by CRS, as (code, name), None when unknown
         geometries: rows by geometry type
         models: rows by dataset model followed, with its version
+        errors: rows written with an error or a warning
     """
 
     kinds: dict[str, KindCounts] = field(default_factory=dict)
@@ -112,6 +175,7 @@ class SummaryCounts:
     crs: Counter = field(default_factory=Counter)
     geometries: Counter = field(default_factory=Counter)
     models: Counter = field(default_factory=Counter)
+    errors: list[DatasetInError] = field(default_factory=list)
 
     def add_dataset(self, sheet_id: str, size: int | None) -> None:
         """Count a dataset.
@@ -124,7 +188,14 @@ class SummaryCounts:
         counts.datasets += 1
         counts.size += size or 0
 
-    def add_row(self, sheet_id: str, values: dict, warning: str | None) -> None:
+    def add_row(
+        self,
+        sheet_id: str,
+        values: dict,
+        warning: str | None,
+        row: int | None = None,
+        error_type: object = None,
+    ) -> None:
         """Count a row written: a dataset, or a layer of a file database, which
         counts as a dataset in the distributions.
 
@@ -132,6 +203,8 @@ class SummaryCounts:
             sheet_id: id of its sheet
             values: values of the row, keyed like the columns
             warning: message of an error or a warning
+            row: index of the row, to link a dataset in error to it
+            error_type: type of the error or the warning
         """
         counts = self.kinds.setdefault(sheet_id, KindCounts())
         counts.layers += 1
@@ -144,6 +217,41 @@ class SummaryCounts:
             self.geometries[values["geometrie"]] += 1
         if values.get("dataset_model_title"):
             self.models[values["dataset_model_title"]] += 1
+        if warning and row is not None:
+            self.errors.append(
+                self._in_error(sheet_id, values, warning, row, error_type)
+            )
+
+    @staticmethod
+    def _in_error(
+        sheet_id: str, values: dict, warning: str, row: int, error_type: object
+    ) -> DatasetInError:
+        """Describe a row written with an error or a warning.
+
+        Args:
+            sheet_id: id of its sheet
+            values: values of the row, keyed like the columns
+            warning: message of the error or the warning
+            row: index of the row
+            error_type: type of the error or the warning
+
+        Returns:
+            the dataset in error
+        """
+        name = values.get("nomfic") or values.get("table_name") or "?"
+        if sheet_id == "sgbd" and values.get("schema"):
+            name = f"{values['schema']}.{name}"
+        if values.get("feats_class"):
+            name = f"{name} / {values['feats_class']}"
+        path = values.get("path")
+        return DatasetInError(
+            sheet_id=sheet_id,
+            row=row,
+            name=name,
+            folder=Path(path).parent if path else None,
+            error_type=str(error_type) if error_type not in (None, "") else None,
+            message=warning,
+        )
 
 
 # ##############################################################################
@@ -165,6 +273,18 @@ def note(text: str) -> Comment:
     return comment
 
 
+def max_errors_listed() -> int:
+    """Number of datasets in error listed on the summary.
+
+    Returns:
+        `DICOGIS_XLSX_SUMMARY_MAX_ERRORS`, the default when unset or invalid
+    """
+    try:
+        return max(0, int(getenv(MAX_ERRORS_ENV_VAR, MAX_ERRORS_DEFAULT)))
+    except ValueError:
+        return MAX_ERRORS_DEFAULT
+
+
 def _duration(seconds: float) -> str:
     """Duration, as 2.4 s or 3 min 12 s.
 
@@ -178,6 +298,18 @@ def _duration(seconds: float) -> str:
         return f"{seconds:.1f} s"
     minutes, seconds = divmod(round(seconds), 60)
     return f"{minutes} min {seconds:02d} s"
+
+
+def _clean(text: str) -> str:
+    """Text that can be written in a cell.
+
+    Args:
+        text: text, maybe from GDAL
+
+    Returns:
+        the text, repaired and without the characters Excel refuses
+    """
+    return ILLEGAL_CHARACTERS_RE.sub("", repair_gdal_text(text))
 
 
 def _top(counter: Counter, other: str) -> list[tuple]:
@@ -222,6 +354,8 @@ class SummaryWriter:
         self.sheet: Worksheet | None = None
         self.row = 1
         self.layer_note: str | None = None
+        # cells of the warnings of each kind, linked to the datasets in error
+        self.warning_cells: list = []
 
     def text(self, key: str) -> str:
         """Translated string.
@@ -272,6 +406,7 @@ class SummaryWriter:
         )
         self.write_context(context, options, reference)
         self.write_counts(summary)
+        self.write_errors(summary)
         other = self.text("sum_other")
         self.write_distribution(
             "by_format",
@@ -447,6 +582,8 @@ class SummaryWriter:
             for column, value in enumerate(values, start=3):
                 cell = self.sheet.cell(self.row, column, value)
                 cell.number_format = self.size_number_format if column == 6 else "#,##0"
+            if counts.warnings:
+                self.warning_cells.append(cell)
         # a table needs a row besides its headers
         self.add_table("datasets", f"A{first}:G{max(self.row, first + 1)}")
         # wide enough for the translated headers, with their filter button, and the
@@ -472,6 +609,102 @@ class SummaryWriter:
             cell.font = Font(bold=True)
             cell.number_format = self.size_number_format if column == 6 else "#,##0"
         self.row += 2
+
+    def reason(self, error_type: str | None) -> str:
+        """Reason of an error, from its type.
+
+        Args:
+            error_type: key of the translated strings, GDAL error number or name of
+                an exception
+
+        Returns:
+            translated reason, or name of the GDAL error or of the exception
+        """
+        if error_type is None:
+            return self.text("sum_unknown")
+        if translated := self.strings.get(error_type):
+            return translated.strip()
+        if error_type in GDAL_ERRORS:
+            return f"GDAL: {GDAL_ERRORS[error_type]}"
+        return error_type
+
+    def write_errors(self, summary: SummaryCounts) -> None:
+        """Write the datasets read with an error or a warning: their count by reason
+        with the action suggested to fix them, then each of them, linked to its row
+        and its folder. The warnings of the counts link here.
+
+        Args:
+            summary: counts of the datasets written
+        """
+        if not summary.errors:
+            return
+        anchor = f"'{self.sheet.title}'!A{self.row}"
+        for cell in self.warning_cells:
+            cell.hyperlink = Hyperlink(ref=cell.coordinate, location=anchor)
+            cell.style = "Hyperlink"
+            cell.number_format = "#,##0"
+        self.heading("summary_errors", note=f"{len(summary.errors):,}")
+        help_link = self.sheet.cell(self.row, 1, self.text("errors_help"))
+        help_link.hyperlink = ERRORS_HELP_URL
+        help_link.style = "Hyperlink"
+        self.row += 2
+
+        # by reason, the most common first, with what to do
+        reasons = Counter(
+            (
+                self.reason(error.error_type),
+                ERROR_ACTIONS.get(error.error_type or "", DEFAULT_ACTION),
+            )
+            for error in summary.errors
+        )
+        first = self.row
+        for column, key in enumerate(("err_reason", "sum_datasets", "err_action"), 1):
+            self.sheet.cell(first, column, self.text(key))
+        for (reason, action), count in reasons.most_common():
+            self.row += 1
+            self.sheet.cell(self.row, 1, reason)
+            self.sheet.cell(self.row, 2, count).number_format = "#,##0"
+            self.sheet.cell(self.row, 3, self.text(action))
+        self.add_table("errors_by_reason", f"A{first}:C{self.row}")
+        self.row += 2
+
+        # each of them, up to the maximum: the others are in the sheets
+        listed = summary.errors[: max_errors_listed()]
+        if listed:
+            first = self.row
+            for column, key in enumerate(("attr_dataset", "theme", "err_message"), 1):
+                self.sheet.cell(first, column, self.text(key))
+            for error in listed:
+                self.row += 1
+                self.write_error(error)
+            self.add_table("errors", f"A{first}:C{self.row}")
+            self.row += 1
+        if hidden := len(summary.errors) - len(listed):
+            self.sheet.cell(
+                self.row, 1, self.text("errors_more").format(hidden)
+            ).font = Font(color=MUTED_COLOR, italic=True)
+            self.row += 1
+        self.row += 1
+
+    def write_error(self, error: DatasetInError) -> None:
+        """Write a dataset in error: its name linked to its row, its folder, the
+        message.
+
+        Args:
+            error: dataset in error
+        """
+        name = self.sheet.cell(self.row, 1, _clean(error.name))
+        sheet_title = self.sheet_titles.get(error.sheet_id)
+        if sheet_title:
+            name.hyperlink = Hyperlink(
+                ref=name.coordinate, location=f"'{sheet_title}'!A{error.row}"
+            )
+            name.style = "Hyperlink"
+        if error.folder is not None:
+            folder = self.sheet.cell(self.row, 2, self.text("browse"))
+            folder.hyperlink = absolute_path(error.folder).as_uri()
+            folder.style = "Hyperlink"
+        self.sheet.cell(self.row, 3, _clean(error.message))
 
     def write_distribution(
         self, heading_key: str, label: str, items: list[tuple], name: str

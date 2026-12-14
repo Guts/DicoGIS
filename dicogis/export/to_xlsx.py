@@ -891,7 +891,13 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             **self.layer_values(metadataset),
         }
 
-    def write_row(self, sheet_id: str, values: dict, warning: str | None) -> int:
+    def write_row(
+        self,
+        sheet_id: str,
+        values: dict,
+        warning: str | None,
+        error_type: object = None,
+    ) -> int:
         """Write a row of values at the end of a sheet, each in its column.
 
         Args:
@@ -899,6 +905,8 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             values: values keyed like the columns, the missing ones left empty
             warning: message of an error or a warning, shown in the last column
                 and flagging the row
+            error_type: type of the error or the warning, picking the action
+                suggested in the summary
 
         Returns:
             index of the row written
@@ -907,7 +915,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
         columns = self.columns_of(sheet_id)
         row_index = sheet.max_row + 1
         widths = self._widths[sheet_id]
-        self.summary.add_row(sheet_id, values, warning)
+        self.summary.add_row(sheet_id, values, warning, row_index, error_type)
         if warning:
             values = {**values, columns[-1].key: warning}
 
@@ -1000,7 +1008,12 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
             }
         else:
             values = {**self.file_values(metadataset), **self.layer_values(metadataset)}
-        row_index = self.write_row(sheet_id, values, warning=warning)
+        row_index = self.write_row(
+            sheet_id,
+            values,
+            warning=warning,
+            error_type=metadataset.processing_error_type,
+        )
         self._remember_row(metadataset.stable_location, sheet_id, row_index)
         return row_index
 
@@ -1083,7 +1096,12 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 logger.warning(
                     f"'{metadataset.name}' ({metadataset.path_as_str}) has no layers."
                 )
-            row_index = self.write_row("filedb", file_values, warning=warning)
+            row_index = self.write_row(
+                "filedb",
+                file_values,
+                warning=warning,
+                error_type=metadataset.processing_error_type,
+            )
             self._remember_row(metadataset.stable_location, "filedb", row_index)
             return row_index
 
@@ -1093,6 +1111,7 @@ class MetadatasetSerializerXlsx(MetadatasetSerializerBase):
                 "filedb",
                 {**file_values, "feats_class": layer.name, **self.layer_values(layer)},
                 warning=self.error_message(layer),
+                error_type=layer.processing_error_type,
             )
             self._remember_row(metadataset.layer_location(layer), "filedb", row_index)
         return row_index
