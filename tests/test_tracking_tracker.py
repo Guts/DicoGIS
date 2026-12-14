@@ -23,6 +23,7 @@ import pytest
 
 # project
 from dicogis.models.database_connection import DatabaseConnection
+from dicogis.models.feature_attributes import AttributeField
 from dicogis.models.metadataset import (
     MetaDatabaseFlat,
     MetaDatabaseTable,
@@ -30,7 +31,12 @@ from dicogis.models.metadataset import (
     MetaVectorDataset,
 )
 from dicogis.storage.database import open_database
-from dicogis.tracking.tracker import DatasetChange, ScanTracker, TrackingStatus
+from dicogis.tracking.tracker import (
+    ChangedAspect,
+    DatasetChange,
+    ScanTracker,
+    TrackingStatus,
+)
 
 
 # ##############################################################################
@@ -365,3 +371,79 @@ def test_other_objects_elsewhere_are_new_not_moved(
 
     assert _status(changes, added) == TrackingStatus.NEW
     assert _status(changes, removed) == TrackingStatus.GONE
+
+
+def _change(changes: dict[str, DatasetChange], path: Path) -> DatasetChange:
+    return changes[MetaDataset(path=path).stable_location]
+
+
+def test_first_scan_compared_to_nothing(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    shp = _write(data / "a.shp")
+
+    first = _scan(connection, tmp_path, [(_vector(shp), SHP)])
+    second = _scan(connection, tmp_path, [(_vector(shp), SHP)])
+
+    assert _change(first, shp).compared_to is None
+    started_at = connection.execute(
+        "SELECT started_at FROM tracking_scan ORDER BY id LIMIT 1"
+    ).fetchone()[0]
+    assert _change(second, shp).compared_to == started_at
+
+
+def test_modified_tells_the_number_of_objects(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    shp = _write(data / "a.shp")
+    _scan(connection, tmp_path, [(_vector(shp, features=3), SHP)])
+
+    change = _change(
+        _scan(connection, tmp_path, [(_vector(shp, features=4), SHP)]), shp
+    )
+
+    assert change.changed == (ChangedAspect.FEATURES_COUNT,)
+    assert change.features_count == (4, 3)
+
+
+def test_modified_tells_the_fields(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    shp = _write(data / "a.shp")
+    fields = [AttributeField(name="id", data_type="Integer")]
+    _scan(connection, tmp_path, [(_vector(shp, feature_attributes=fields), SHP)])
+
+    fields = [*fields, AttributeField(name="name", data_type="String")]
+    change = _change(
+        _scan(connection, tmp_path, [(_vector(shp, feature_attributes=fields), SHP)]),
+        shp,
+    )
+
+    assert change.changed == (ChangedAspect.FIELDS,)
+    assert change.features_count is None
+
+
+def test_modified_tells_the_objects(
+    connection: sqlite3.Connection, tmp_path: Path, data: Path
+):
+    shp = _write(data / "a.shp")
+    _scan(connection, tmp_path, [(_vector(shp, features_signature="before"), SHP)])
+
+    change = _change(
+        _scan(connection, tmp_path, [(_vector(shp, features_signature="after"), SHP)]),
+        shp,
+    )
+
+    assert change.changed == (ChangedAspect.FEATURES,)
+
+
+def test_modified_otherwise(connection: sqlite3.Connection, tmp_path: Path, data: Path):
+    shp = _write(data / "a.shp")
+    _scan(connection, tmp_path, [(_vector(shp, geometry_type="Point"), SHP)])
+
+    change = _change(
+        _scan(connection, tmp_path, [(_vector(shp, geometry_type="Polygon"), SHP)]),
+        shp,
+    )
+
+    assert change.changed == (ChangedAspect.OTHER,)

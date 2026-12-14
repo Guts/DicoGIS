@@ -16,7 +16,7 @@ modified, moved, gone or in error. A canceled scan is never a reference.
 import logging
 import sqlite3
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -56,6 +56,15 @@ class TrackingStatus(StrEnum):
     ERROR = "error"  # could not be read
 
 
+class ChangedAspect(StrEnum):
+    """What changed in a dataset modified."""
+
+    FIELDS = "fields"  # fields added, removed, renamed or retyped
+    FEATURES_COUNT = "features_count"  # number of objects
+    FEATURES = "features"  # objects, as many of them
+    OTHER = "other"  # extent, coordinate reference system, geometry type, format...
+
+
 @dataclass(frozen=True)
 class DatasetChange:
     """Status of a dataset at the end of a scan.
@@ -64,11 +73,19 @@ class DatasetChange:
         location: where the dataset lives, see `MetaDataset.stable_location`
         status: compared to the previous scan
         moved_from: previous location of a dataset that moved
+        changed: what changed in a dataset modified
+        features_count: number of objects, at this scan and at the previous one,
+            for a dataset modified
+        compared_to: start of the previous scan, ISO 8601 in UTC, None for the
+            first scan of its scope
     """
 
     location: str
     status: TrackingStatus
     moved_from: str | None = None
+    changed: tuple[ChangedAspect, ...] = ()
+    features_count: tuple[int | None, int | None] | None = None
+    compared_to: str | None = None
 
 
 class ScanTracker:
@@ -210,7 +227,7 @@ class ScanTracker:
             the scan, or None if this is the first one
         """
         return self.connection.execute(
-            "SELECT id, formats FROM tracking_scan "
+            "SELECT id, formats, started_at FROM tracking_scan "
             "WHERE scope = ? AND status = 'completed' AND id < ? "
             "ORDER BY id DESC LIMIT 1",
             (self.scope, self.scan_id),
@@ -247,6 +264,7 @@ class ScanTracker:
         previous_formats = (
             frozenset(reference["formats"].split(",")) if reference else frozenset()
         )
+        compared_to = reference["started_at"] if reference else None
 
         # gone: seen by the reference scan, not by this one, while its format was
         # analyzed by both (otherwise unchecking a format would make it gone)
@@ -265,21 +283,19 @@ class ScanTracker:
         for location, state in current.items():
             # None: no reader said, as for a dataset read without error
             if state["processing_succeeded"] == 0:
-                changes.append(DatasetChange(location, TrackingStatus.ERROR))
+                change = DatasetChange(location, TrackingStatus.ERROR)
             elif location in previous:
-                changes.append(
-                    DatasetChange(location, self._compare(state, previous[location]))
-                )
+                change = self._change(location, state, previous[location])
             elif moved_from := self._moved_from(state, gone):
                 del gone[moved_from]
-                changes.append(
-                    DatasetChange(location, TrackingStatus.MOVED, moved_from)
-                )
+                change = DatasetChange(location, TrackingStatus.MOVED, moved_from)
             else:
-                changes.append(DatasetChange(location, TrackingStatus.NEW))
+                change = DatasetChange(location, TrackingStatus.NEW)
+            changes.append(replace(change, compared_to=compared_to))
 
         changes.extend(
-            DatasetChange(location, TrackingStatus.GONE) for location in gone
+            DatasetChange(location, TrackingStatus.GONE, compared_to=compared_to)
+            for location in gone
         )
         return sorted(changes, key=lambda change: change.location)
 
@@ -310,6 +326,44 @@ class ScanTracker:
         if state["storage_fingerprint"] != previous["storage_fingerprint"]:
             return TrackingStatus.TOUCHED
         return TrackingStatus.UNCHANGED
+
+    @classmethod
+    def _change(cls, location: str, state: dict, previous: dict) -> DatasetChange:
+        """Status of a dataset seen by both scans, with what changed if modified.
+
+        Args:
+            location: location of the dataset
+            state: its state at this scan
+            previous: its state at the previous scan
+
+        Returns:
+            its change
+        """
+        status = cls._compare(state, previous)
+        if status != TrackingStatus.MODIFIED:
+            return DatasetChange(location, status)
+        count, previous_count = state["features_count"], previous["features_count"]
+        changed = []
+        if state["schema_signature"] != previous["schema_signature"]:
+            changed.append(ChangedAspect.FIELDS)
+        if count != previous_count:
+            changed.append(ChangedAspect.FEATURES_COUNT)
+        elif (
+            state["features_signature"]
+            and previous["features_signature"]
+            and state["features_signature"] != previous["features_signature"]
+        ):
+            changed.append(ChangedAspect.FEATURES)
+        if not changed:
+            changed.append(ChangedAspect.OTHER)
+        return DatasetChange(
+            location,
+            status,
+            changed=tuple(changed),
+            features_count=(count, previous_count)
+            if ChangedAspect.FEATURES_COUNT in changed
+            else None,
+        )
 
     @classmethod
     def _moved_from(cls, state: dict, gone: dict[str, dict]) -> str | None:

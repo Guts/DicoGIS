@@ -118,9 +118,10 @@ def test_completed_scans_compare(tmp_path: Path, database: Path) -> None:
 
     with tracked_scan("scope", {"esri_shapefile"}, database) as tracker:
         record_dataset(tracker, dataset, "esri_shapefile")
-    assert tracker.changes == [
-        DatasetChange(dataset.stable_location, TrackingStatus.UNCHANGED)
-    ]
+    (change,) = tracker.changes
+    assert change.status == TrackingStatus.UNCHANGED
+    # compared to the start of the first scan
+    assert change.compared_to is not None
     assert _scans(database) == [("scope", "completed"), ("scope", "completed")]
 
 

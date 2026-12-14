@@ -374,6 +374,7 @@ class SummaryWriter:
         context: InventoryContext | None,
         options: list[str],
         reference: Sequence[tuple[str, object]] = (),
+        tracking: Sequence[tuple[str, int]] = (),
     ) -> None:
         """Write the summary sheet, first of the workbook, replacing the one written
         at a previous save (the CLI saves after the files, then after the tables).
@@ -384,6 +385,8 @@ class SummaryWriter:
             options: options of the workbook, as text (sizes, paths)
             reference: rows telling the reference of attributes used, (key of the
                 label, value). Defaults to none: no reference.
+            tracking: datasets by status since the last inventory, (translated
+                status, count). Defaults to none: untracked.
         """
         title = self.text("sheet_summary")
         if title in self.workbook.sheetnames:
@@ -407,6 +410,12 @@ class SummaryWriter:
         self.write_context(context, options, reference)
         self.write_counts(summary)
         self.write_errors(summary)
+        self.write_distribution(
+            "by_tracking_status",
+            self.text("tracking_status"),
+            list(tracking),
+            "tracking",
+        )
         other = self.text("sum_other")
         self.write_distribution(
             "by_format",

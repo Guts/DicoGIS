@@ -189,4 +189,14 @@
     <fix_not_supported>Formato o variante no soportado por este GDAL: convertir los datos (GeoPackage) o actualizar GDAL.</fix_not_supported>
     <fix_encoding>Comprobar la codificación de los textos (archivo .cpg de un Shapefile) y guardarlo de nuevo en UTF-8.</fix_encoding>
     <fix_other>Abrir los datos en QGIS para reproducir el error; si QGIS los lee, informar de un error a DicoGIS.</fix_other>
+<!-- Output file: changes since the last inventory -->
+    <tracking_details>Qué cambió</tracking_details>
+    <tracking_compared_to>Comparado con el análisis del</tracking_compared_to>
+    <tracking_compared_to_note>Inicio del inventario anterior de la misma carpeta o servicio, con el que se compara este conjunto. «primer análisis»: ningún inventario anterior, todos los conjuntos son nuevos.</tracking_compared_to_note>
+    <tracking_first_scan>primer análisis</tracking_first_scan>
+    <by_tracking_status>Desde el último inventario</by_tracking_status>
+    <tracking_fields>campos</tracking_fields>
+    <tracking_features_count>objetos: {before} → {after}</tracking_features_count>
+    <tracking_features>objetos modificados, mismo número</tracking_features>
+    <tracking_other>extensión, SRC, geometría o formato</tracking_other>
 </lang>

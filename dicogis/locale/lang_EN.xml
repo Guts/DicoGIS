@@ -189,4 +189,14 @@
     <fix_not_supported>Format or variant not supported by this GDAL: convert the data (GeoPackage) or upgrade GDAL.</fix_not_supported>
     <fix_encoding>Check the encoding of the texts (.cpg file of a Shapefile) and save it again in UTF-8.</fix_encoding>
     <fix_other>Open the data in QGIS to reproduce the error; if QGIS reads it, report a bug to DicoGIS.</fix_other>
+<!-- Output file: changes since the last inventory -->
+    <tracking_details>What changed</tracking_details>
+    <tracking_compared_to>Compared to the scan of</tracking_compared_to>
+    <tracking_compared_to_note>Start of the previous inventory of the same folder or service, to which this dataset is compared. "first scan": no previous inventory, every dataset is new.</tracking_compared_to_note>
+    <tracking_first_scan>first scan</tracking_first_scan>
+    <by_tracking_status>Since last inventory</by_tracking_status>
+    <tracking_fields>fields</tracking_fields>
+    <tracking_features_count>objects: {before} → {after}</tracking_features_count>
+    <tracking_features>objects edited, same number</tracking_features>
+    <tracking_other>extent, CRS, geometry or format</tracking_other>
 </lang>
