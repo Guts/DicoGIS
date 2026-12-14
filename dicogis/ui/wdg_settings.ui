@@ -182,13 +182,13 @@
    <item>
     <widget class="QGroupBox" name="grp_reference">
      <property name="title">
-      <string>Reference of attributes</string>
+      <string>Recurring attributes</string>
      </property>
-     <layout class="QFormLayout" name="reference_layout">
-      <property name="rowWrapPolicy">
-       <enum>QFormLayout::WrapLongRows</enum>
-      </property>
-      <item row="0" column="0" colspan="2">
+     <property name="checkable">
+      <bool>true</bool>
+     </property>
+     <layout class="QGridLayout" name="reference_layout">
+      <item row="0" column="0" colspan="4">
        <widget class="QLabel" name="lbl_reference_hint">
         <property name="wordWrap">
          <bool>true</bool>
@@ -212,7 +212,53 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="0" colspan="2">
+      <item row="1" column="2">
+       <widget class="QPushButton" name="btn_reference_browse">
+        <property name="dicogis_icon" stdset="0">
+         <string notr="true">folder-open</string>
+        </property>
+        <property name="text">
+         <string>Browse</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QPushButton" name="btn_reference_test">
+        <property name="dicogis_icon" stdset="0">
+         <string notr="true">book-check</string>
+        </property>
+        <property name="text">
+         <string>Test</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="4">
+       <widget class="QLabel" name="lbl_reference_test_result">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="textInteractionFlags">
+         <set>Qt::TextSelectableByMouse</set>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="lbl_reference_context_mode">
+        <property name="text">
+         <string>Context of the attributes:</string>
+        </property>
+        <property name="buddy">
+         <cstring>cbb_reference_context_mode</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1" colspan="3">
+       <widget class="QComboBox" name="cbb_reference_context_mode"/>
+      </item>
+      <item row="4" column="0" colspan="4">
        <widget class="QLabel" name="lbl_reference_imposed">
         <property name="visible">
          <bool>false</bool>
