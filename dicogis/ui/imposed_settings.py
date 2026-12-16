@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 # words in the name of a variable holding a secret, never shown
 SECRET_ENV_VAR_WORDS: tuple[str, ...] = ("KEY", "PASSWORD", "SECRET", "TOKEN")
-SECRET_MASK = "********"  # noqa: S105  # nosec B105  # shown instead of a secret
+MASKED_VALUE = "********"  # shown instead of a secret
 
 # ##############################################################################
 # ########## Functions #############
@@ -135,7 +135,7 @@ def mark_imposed(widget: QWidget, label: QLabel | None, env_var: str) -> None:
         label: its label; None for a checkbox or a group, which hold their own
         env_var: name of the variable imposing it
     """
-    value = SECRET_MASK if is_secret(env_var) else getenv(env_var, "")
+    value = MASKED_VALUE if is_secret(env_var) else getenv(env_var, "")
     if isinstance(widget, QGroupBox):
         _impose_group(widget, env_var, value)
         return
