@@ -40,7 +40,7 @@ from dicogis.ui.color_scheme import (
 )
 from dicogis.ui.error_color import set_error_color
 from dicogis.ui.imposed_settings import (
-    SECRET_MASK,
+    MASKED_VALUE,
     get_env_value,
     get_widget_value,
     is_secret,
@@ -243,7 +243,7 @@ class SettingsWidget(QWidget):
             if not var_name.startswith("DICOGIS_"):
                 continue
             if is_secret(var_name):
-                var_value = SECRET_MASK
+                var_value = MASKED_VALUE
             logger.debug(f"{var_name}={var_value}")
             self.wdg_env_vars.add_row(var_name, var_value)
         self.wdg_env_vars.tbw_content.resizeColumnToContents(0)

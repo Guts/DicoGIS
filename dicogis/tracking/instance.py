@@ -40,6 +40,11 @@ logger = logging.getLogger(__name__)
 
 INSTANCE_ID_FILENAME = "instance_id"
 RECORD_USER_ENV_VAR = "DICOGIS_TRACKING_RECORD_USER"
+# one query per access rather than a column name formatted into the SQL
+_UPDATE_ACCESS: dict[str, str] = {
+    "read": "UPDATE tracking_instance SET last_read_at = ? WHERE id = ?",
+    "write": "UPDATE tracking_instance SET last_write_at = ? WHERE id = ?",
+}
 
 
 # ############################################################################
@@ -115,7 +120,6 @@ def register_instance(
     """
     instance_id = get_instance_id(app_dir)
     now = datetime.now(UTC).isoformat(timespec="seconds")
-    access_column = "last_read_at" if access == "read" else "last_write_at"
     connection.execute(
         "INSERT INTO tracking_instance "
         "(id, hostname, user_name, os, dicogis_version, qgis_version, first_seen_at) "
@@ -135,7 +139,7 @@ def register_instance(
         },
     )
     connection.execute(
-        f"UPDATE tracking_instance SET {access_column} = ? WHERE id = ?",  # noqa: S608
+        _UPDATE_ACCESS[access],
         (now, instance_id),
     )
     connection.commit()
