@@ -54,6 +54,8 @@ The `Help` menu opens the documentation (`F1`), the issue tracker, the settings 
 
 The dropdown at the right of the menu bar switches the interface and the output between English, Français and Español.
 
+At opening, DicoGIS uses the language of QGIS when it runs inside QGIS, otherwise the language chosen last time, or the language of the system at first use. English is used when the language isn't available. `DICOGIS_UI_LANGUAGE` (`EN`, `FR`, `ES`) imposes the language at opening in both cases.
+
 ## Settings and logs
 
 Choices are saved at each run and when the settings are validated, in `options.ini`, and restored at the next start, with the size and position of the window, saved when closing. API keys and passwords are never saved: `Show` displays the one typed, to check it.

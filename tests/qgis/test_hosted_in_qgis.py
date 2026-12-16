@@ -87,3 +87,36 @@ def test_window_leaves_qgis_as_it_was(qtbot, monkeypatch: pytest.MonkeyPatch):
         translator
     )
     assert notified == []
+
+
+def test_window_speaks_the_language_of_qgis(
+    qtbot, monkeypatch: pytest.MonkeyPatch, isolated_user_settings: Path
+):
+    """The window opens in the language of QGIS, whatever options.ini saved."""
+    from qgis.core import QgsSettings
+
+    from dicogis.ui.mw_dicogis import DicoGIS
+
+    monkeypatch.delenv("DICOGIS_UI_LANGUAGE", raising=False)
+    isolated_user_settings.parent.mkdir(parents=True, exist_ok=True)
+    isolated_user_settings.write_text("[basics]\ndef_codelang = EN\n", encoding="utf-8")
+    settings = QgsSettings()
+    previous = (
+        settings.value("locale/userLocale"),
+        settings.value("locale/overrideFlag"),
+    )
+    settings.setValue("locale/userLocale", "es_ES")
+    settings.setValue("locale/overrideFlag", True)
+    try:
+        window = DicoGIS()
+        qtbot.addWidget(window)
+        assert window.get_selected_language() == "ES"
+        window.close()
+    finally:
+        for key, value in zip(
+            ("locale/userLocale", "locale/overrideFlag"), previous, strict=True
+        ):
+            if value is None:
+                settings.remove(key)
+            else:
+                settings.setValue(key, value)

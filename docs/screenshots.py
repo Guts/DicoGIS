@@ -49,6 +49,7 @@ environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 environ["HOME"] = tempfile.mkdtemp()
 environ["USER"] = environ["LOGNAME"] = "dicogis"
 environ.setdefault("DICOGIS_UI_STYLE", "Fusion")
+environ.setdefault("DICOGIS_UI_LANGUAGE", "EN")  # captures in English
 
 # ############################################################################
 # ########## Functions #############

@@ -38,3 +38,19 @@ def qgis_application_is_running() -> bool:
         return isinstance(qgs_application.instance(), qgs_application)
     except Exception:
         return False
+
+
+def qgis_locale() -> str | None:
+    """Locale of the running QGIS, the language of its interface.
+
+    Never imports QGIS itself, like qgis_application_is_running().
+
+    Returns:
+        the locale set in QGIS's options (fr_FR, en_US...), None outside QGIS
+    """
+    if not qgis_application_is_running():
+        return None
+    try:
+        return sys.modules["qgis.core"].QgsApplication.locale() or None
+    except Exception:
+        return None
