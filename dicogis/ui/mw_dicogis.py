@@ -84,6 +84,7 @@ from dicogis.ui.qt_compat.QtWidgets import (
     QWidget,
 )
 from dicogis.ui.themed_icons import apply_icons, themed_icon
+from dicogis.ui.ui_language import startup_language
 from dicogis.ui.workers import (
     FolderScanWorker,
     PostgisProcessingWorker,
@@ -178,7 +179,12 @@ class DicoGIS(QMainWindow):
 
         # -- Variables --
         self.num_folders = 0
-        self.def_lang = "EN"  # default language to start
+        # language at opening: QGIS's inside QGIS, else the saved one (see ui_language)
+        self.def_lang = startup_language(
+            saved_language=self.settings.config.get(
+                "basics", "def_codelang", fallback=None
+            )
+        )
         self.localized_strings = {}  # texts dictionary
         # last output name filled in by default, to tell it from a name typed by
         # the user, which is kept
@@ -313,6 +319,8 @@ class DicoGIS(QMainWindow):
                 logger.error(
                     f"Load settings failed: option or section is missing. Trace: {err}"
                 )
+            # the saved language yields to QGIS's and to DICOGIS_UI_LANGUAGE
+            self.set_selected_language(self.def_lang)
 
         self.retranslate_ui()
 
