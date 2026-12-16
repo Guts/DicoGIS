@@ -48,7 +48,7 @@ def read_db_conf(dbconf_path: Path) -> list | dict:
                 "host": "database_server_url",
                 "port": "5432",
                 "username": "db_user_name",
-                "password": "db_user_password",
+                "password": "<db_user_password>",
                 "schemas": "db_schemas",
                 "esri_sde": False,
             }
