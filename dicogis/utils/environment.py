@@ -79,7 +79,7 @@ def _command_output(*command: str, merge_stderr: bool = False) -> str | None:
         return None
     try:
         # fixed arguments and an absolute executable path: no untrusted input
-        return subprocess.check_output(  # noqa: S603
+        return subprocess.check_output(  # noqa: S603  # nosec B603
             [executable, *command[1:]],
             stderr=subprocess.STDOUT if merge_stderr else None,
             text=True,

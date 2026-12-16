@@ -17,7 +17,7 @@ import gettext
 import logging
 from functools import lru_cache
 from pathlib import Path
-from xml.etree import ElementTree as ET
+from xml.etree import ElementTree as ET  # nosec B405 - parses package files only
 
 # package
 from dicogis.constants import AvailableLocales
@@ -149,7 +149,7 @@ def _parse_language_file(lang_file: Path) -> dict[str, str]:
         text key -> translated text. Callers must copy it before changing it.
     """
     # the parsed file is the package's own locale data, not untrusted input
-    xml = ET.parse(lang_file)  # noqa: S314
+    xml = ET.parse(lang_file)  # noqa: S314  # nosec B314
     return {elem.tag: elem.text for elem in xml.getroot().iter()}
 
 
