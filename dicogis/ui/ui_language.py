@@ -24,6 +24,7 @@ from dicogis.ui.imposed_settings import get_env_value
 from dicogis.ui.qt_compat.QtCore import QLocale
 from dicogis.utils.qgis_runtime import qgis_locale
 
+
 # ##############################################################################
 # ############ Globals ############
 # #################################
