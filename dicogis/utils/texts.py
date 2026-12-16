@@ -17,7 +17,7 @@ import gettext
 import logging
 from functools import lru_cache
 from pathlib import Path
-from xml.etree import ElementTree as ET  # nosec B405 - parses package files only
+from xml.etree import ElementTree as ET  # nosec B405  # package files only
 
 # package
 from dicogis.constants import AvailableLocales

@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 # words in the name of a variable holding a secret, never shown
 SECRET_ENV_VAR_WORDS: tuple[str, ...] = ("KEY", "PASSWORD", "SECRET", "TOKEN")
-SECRET_MASK = "********"  # noqa: S105  # nosec B105 - shown instead of a secret
+SECRET_MASK = "********"  # noqa: S105  # nosec B105  # shown instead of a secret
 
 # ##############################################################################
 # ########## Functions #############
