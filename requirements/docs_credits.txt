@@ -62,10 +62,10 @@ packaging==26.4 \
     #   nab-markersets
     #   nab-project
     #   nab-provider
-pip-licenses==5.5.5 \
-    --hash=sha256:60750c006adf7a0910347b726e8ee9fee3bc8d2e7c8307a5c4ec0776c8e2a276 \
-    --hash=sha256:f4c4c6d9e6a03612cf59f29f19dc8ab54904d82e055b8e191498f2279a224e14
-    # via -r requirements/docs_credits.in
+pip-licenses==6.0.2 \
+    --hash=sha256:06f77da568f4dc3a4addd2a997f4abfbf2baafcc0d4069931b65b533f6e3fa52 \
+    --hash=sha256:079fdb626680dd3a445f18bcd1e4660891be083e1685a1ec9568610c0efee00c
+    # via -r docs_credits.in
 pipdeptree==4.2.16 \
     --hash=sha256:00fe62154bc559fcfd474e7460cfa8f8f0a9041fcc450cb014db5fb278d53d56 \
     --hash=sha256:07b9fd1678bc7a6bc31ee2d8e80576a84ba9a43406b7aeee82acda965aefd383 \
@@ -97,7 +97,7 @@ pipdeptree==4.2.16 \
     --hash=sha256:e0cbc0061320ed331415d8561bdc8f5a13a0c4d3e47358a0a6df370264e3cf97 \
     --hash=sha256:f5974df3c16ab63fd5eb734e66943bd3bc2e3a2a050b56aa172ddbf1ea5cd260 \
     --hash=sha256:fc0d996e8a5b37958b1ab91ec622c887872cd6413bb80b1972091169dea30404
-    # via -r requirements/docs_credits.in
+    # via -r docs_credits.in
 prettytable==3.19.0 \
     --hash=sha256:0ecedd6d9a560b330503bef15791b77954fa46b7123203d91e463330b61959ba \
     --hash=sha256:66d0eaf75f21198e92ce09e59a12c140be76c78b8a89252e7e87ac8994f96383
